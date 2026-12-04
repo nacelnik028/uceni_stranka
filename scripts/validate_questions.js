@@ -45,6 +45,7 @@ const groups = [
   { file: 'osy_2_rocnik_exercises.js', variable: 'OPERATING_SYSTEMS_2_EXERCISES' },
   { file: 'zdb_sql_server_exercises.js', variable: 'DATABASE_2_EXERCISES' },
   { file: 'nemcina_doplneni_exercises.js', variable: 'GERMAN_2_EXERCISES' },
+  { file: 'godot_exercises.js', variable: 'GODOT_EXERCISES' },
 ];
 
 const allowedTypes = new Set(['choice', 'multi', 'match', 'order', 'scenario', 'diagnostic', 'classification', 'compare', 'image-choice', 'text', 'code', 'fill', 'number', 'conversion', 'cloze', 'spot']);

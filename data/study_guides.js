@@ -600,3 +600,344 @@ window.STUDY_GUIDES.push(
     sourceLabel: 'Podklad: Notion ZDB – MS SQL Server', source: 'materialy/databaze/zdroj/notion-ms-sql-server.md'
   }
 );
+
+// Godot – GDScript (Godot 4): přehledy k samostudiu. Hlavně ukázky kódu, teorie jen kolik je potřeba.
+window.STUDY_GUIDES.push(...(() => {
+  // Ukázka kódu; odsazení se srovná podle nejméně odsazeného řádku.
+  const code = (src) => {
+    const lines = String(src).replace(/^\n+|\s+$/g, '').split('\n');
+    const indent = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
+    return lines.map(l => l.slice(indent)).join('\n');
+  };
+  const src = { sourceLabel: 'Podklad: GDScript v Godotu 4 (shrnutí oficiální dokumentace)', source: 'materialy/godot/zdroj/gdscript-godot4.md' };
+  return [
+    {
+      id: 'godot-promenne', subject: 'Godot', topic: 'Proměnné a typy',
+      title: 'GDScript: proměnné a typy', minutes: 4,
+      intro: 'GDScript je jazyk Godotu podobný Pythonu: bloky se odsazují a za if, for nebo func je dvojtečka. Proměnná se zakládá slovem var, konstanta slovem const.',
+      sections: [
+        { title: 'Základ', points: ['var x = 5 – proměnná bez pevného typu, později může obsahovat cokoli.', 'var x: int = 5 – statický typ; hodnotu jiného typu do ní Godot nepustí.', 'var x := 5 – typ se odvodí z hodnoty (tady int, u 5.0 by to byl float).', 'const MAX_HP = 100 – konstanta, nejde změnit.', 'Základní typy: int (celé číslo), float (desetinné), bool (true / false), String (text), null (nic).'] },
+        { title: 'Ukázka', code: code(`
+          extends Node
+
+          const MAX_HP = 100
+          var hp: int = MAX_HP
+          var jmeno := "Rex"
+          var rychlost := 250.0
+
+          func _ready() -> void:
+              hp -= 30
+              print(jmeno, " má ", hp, " HP")   # Rex má 70 HP
+              print("HP: " + str(hp))          # HP: 70
+        `) },
+        { title: 'Převody', points: ['str(42) → "42", int("12") → 12, float("2.5") → 2.5.', 'int(7.9) → 7 – desetinná část se usekne, nezaokrouhluje se.', 'print(a, b) spojí argumenty bez mezery. Text a číslo jde spojit přes + jen se str().'] },
+        { title: 'Kde kód běží', text: 'Příkazy musí být uvnitř funkce. Úryvky v úlohách bez func si představ uvnitř func _ready(), která se spustí, jakmile je uzel ve scéně. Editor Godotu odsazuje tabulátorem, v úlohách je odsazení zobrazené mezerami.' }
+      ],
+      mistake: 'GDScript nemá ++ ani --, piš hp += 1. A "Skóre: " + 10 skončí chybou – číslo nejdřív převeď přes str().',
+      ...src
+    },
+    {
+      id: 'godot-operatory', subject: 'Godot', topic: 'Operátory a výpočty',
+      title: 'GDScript: operátory a výpočty', minutes: 3,
+      intro: 'Počítá se jako v matematice, jen pozor na dělení celých čísel.',
+      sections: [
+        { title: 'Operátory', points: ['+ − * / jako v matematice, ** je mocnina (2 ** 3 = 8).', 'int / int dá int: 7 / 2 = 3. Stačí jedno desetinné číslo: 7 / 2.0 = 3.5.', '% je zbytek po dělení celých čísel (7 % 2 = 1), pro desetinná čísla je fmod().', 'x += 5, x -= 5, x *= 2, x /= 2 – zkrácené přiřazení.', 'Porovnání: == != < > <= >=. Logika: and, or, not (nebo &&, ||, !).'] },
+        { title: 'Ukázka', code: code(`
+          var utok = 12
+          var obrana = 5
+          var poskozeni = max(utok - obrana, 1)   # 7
+          var hp = clamp(130, 0, 100)             # 100
+          var kostka = randi_range(1, 6)          # 1 až 6
+          var sude = 10 % 2 == 0                  # true
+        `) },
+        { title: 'Užitečné funkce', points: ['abs(-5) = 5, min(a, b), max(a, b), clamp(x, min, max).', 'randi_range(a, b) – náhodné celé číslo včetně obou mezí; randf() – desetinné číslo 0 až 1.', 'Násobení a dělení mají přednost před sčítáním, jiné pořadí zajistí závorky.'] }
+      ],
+      mistake: 'Průměr (a + b) / 2 u celých čísel usekne desetiny. Pro přesný výsledek děl 2.0.',
+      ...src
+    },
+    {
+      id: 'godot-podminky', subject: 'Godot', topic: 'Podmínky a match',
+      title: 'GDScript: if, elif, else a match', minutes: 3,
+      intro: 'Podmínka vybere, který kód se provede. Na víc pevných hodnot je přehlednější match.',
+      sections: [
+        { title: 'if, elif, else', code: code(`
+          if hp <= 0:
+              print("Konec hry")
+          elif hp < 30:
+              print("Málo života")
+          else:
+              print("V pořádku")
+
+          var stav = "živý" if hp > 0 else "mrtvý"
+        `) },
+        { title: 'match a enum', code: code(`
+          enum Stav { STOJI, BEZI, SKACE }   # 0, 1, 2
+          var stav = Stav.BEZI
+
+          match stav:
+              Stav.STOJI:
+                  print("stojí")
+              Stav.BEZI, Stav.SKACE:
+                  print("hýbe se")
+              _:
+                  print("něco jiného")
+        `) },
+        { title: 'Co si zapamatovat', points: ['Za podmínkou je dvojtečka, tělo je odsazené.', 'Provede se jen první platná větev, další elif se už nekontrolují.', 'Místo switch je match; víc hodnot se odděluje čárkou, _ znamená „cokoli jiného“.', 'Jako false se chová 0, "", [], {} a null.'] }
+      ],
+      mistake: '= přiřazuje, == porovnává. if stav = "pauza": je chyba.',
+      ...src
+    },
+    {
+      id: 'godot-cykly', subject: 'Godot', topic: 'Cykly',
+      title: 'GDScript: cykly for a while', minutes: 3,
+      intro: 'for projde čísla, pole nebo text, while opakuje, dokud platí podmínka.',
+      sections: [
+        { title: 'Ukázka', code: code(`
+          for i in range(3):          # 0, 1, 2
+              print(i)
+          for i in range(1, 10, 2):   # 1, 3, 5, 7, 9
+              print(i)
+          for i in 3:                 # zkratka za range(3)
+              print(i)
+          for nepritel in ["slime", "netopýr"]:
+              print(nepritel)
+          for znak in "abc":          # i přes znaky textu
+              print(znak)
+
+          var energie = 10
+          while energie > 0:
+              energie -= 3
+        `) },
+        { title: 'Co si zapamatovat', points: ['range(n) začíná nulou a n už nezahrnuje.', 'break cyklus ukončí, continue přeskočí na další krok.', 'Záporný krok počítá dolů: range(5, 0, -1) → 5, 4, 3, 2, 1.'] },
+        { title: 'Cyklus a hra', text: 'Hra se překreslí až po doběhnutí kódu. Nekonečný while (třeba se zapomenutou změnou proměnné) proto hru zmrazí. Opakování v čase (každý snímek, každou sekundu) patří do _process nebo do Timeru, ne do while.' }
+      ],
+      mistake: 'range(1, 5) obsahuje jen 1 až 4 – horní mez se nepočítá.',
+      ...src
+    },
+    {
+      id: 'godot-funkce', subject: 'Godot', topic: 'Funkce',
+      title: 'GDScript: funkce', minutes: 4,
+      intro: 'Funkce pojmenuje kus kódu, aby šel volat opakovaně. Může přijímat parametry a vracet výsledek.',
+      sections: [
+        { title: 'Ukázka', code: code(`
+          func secti(a: int, b: int) -> int:
+              return a + b
+
+          func pozdrav(jmeno: String = "hráči") -> void:
+              print("Ahoj, " + jmeno)
+
+          func _ready() -> void:
+              print(secti(2, 3))      # 5
+              pozdrav()               # Ahoj, hráči
+              pozdrav("Evo")          # Ahoj, Evo
+        `) },
+        { title: 'Co si zapamatovat', points: ['func jméno(parametry) -> typ: – za -> je typ výsledku, void znamená „nic nevrací“.', 'Parametr s = hodnotou je nepovinný.', 'Proměnná založená ve funkci platí jen v ní. Sdílené hodnoty dej na úroveň skriptu (var mimo funkce).', 'Čísla a text se do funkce kopírují, pole a slovníky se předávají odkazem – funkce je může změnit.', 'Funkce _ready, _process a podobné volá Godot sám, ostatní voláš ty.'] },
+        { title: 'Funkce v proměnné (lambda)', code: code(`
+          var dvakrat = func(x): return x * 2
+          print(dvakrat.call(4))      # 8
+        `) }
+      ],
+      mistake: 'Funkce s -> void nesmí vracet hodnotu a funkce s -> int musí vrátit int ve všech větvích.',
+      ...src
+    },
+    {
+      id: 'godot-pole', subject: 'Godot', topic: 'Pole (Array)',
+      title: 'GDScript: pole (Array)', minutes: 4,
+      intro: 'Pole drží víc hodnot za sebou – inventář, seznam nepřátel, skóre.',
+      sections: [
+        { title: 'Ukázka', code: code(`
+          var batoh = ["meč", "štít"]
+          batoh.append("lektvar")     # přidá na konec
+          print(batoh[0])             # meč
+          print(batoh[-1])            # lektvar
+          print(batoh.size())         # 3
+          batoh.erase("štít")         # smaže podle hodnoty
+          batoh.remove_at(0)          # smaže podle indexu
+          print(batoh.has("meč"))     # false
+
+          var body: Array[int] = [40, 75, 60]
+          body.sort()                 # [40, 60, 75]
+        `) },
+        { title: 'Co si zapamatovat', points: ['Indexy začínají nulou, poslední prvek je [-1] nebo [size() - 1].', 'pop_back() poslední prvek odebere a vrátí; find(x) vrátí index, nebo -1.', 'b = a nekopíruje – obě proměnné ukazují na stejné pole. Kopie je a.duplicate().', 'filter(funkce) vybere prvky, map(funkce) je přepočítá; obě vrací nové pole.'] }
+      ],
+      mistake: 'Pole se 3 prvky nemá index 3. Přístup mimo rozsah shodí hru.',
+      ...src
+    },
+    {
+      id: 'godot-slovniky', subject: 'Godot', topic: 'Slovníky (Dictionary)',
+      title: 'GDScript: slovníky (Dictionary)', minutes: 3,
+      intro: 'Slovník ukládá dvojice klíč: hodnota. Hodí se na vlastnosti postavy, ceny v obchodě nebo inventář s počty.',
+      sections: [
+        { title: 'Ukázka', code: code(`
+          var hrac = {"jmeno": "Rex", "hp": 100}
+          print(hrac["jmeno"])           # Rex
+          hrac["hp"] -= 30               # změna hodnoty
+          hrac["mana"] = 50              # nový klíč
+          print(hrac.get("zlato", 0))    # 0 – klíč chybí
+          print(hrac.has("hp"))          # true
+
+          for klic in hrac:              # prochází klíče
+              print(klic, ": ", hrac[klic])
+        `) },
+        { title: 'Co si zapamatovat', points: ['Čtení chybějícího klíče přes [] je chyba, bezpečné je get(klíč, výchozí).', 'in a has() hledají mezi klíči, ne mezi hodnotami.', 'keys() a values() vrátí pole klíčů a hodnot, erase(klíč) klíč smaže, size() vrátí počet klíčů.'] },
+        { title: 'Inventář s počty', code: code(`
+          var inventar = {}
+
+          func pridej(predmet: String) -> void:
+              inventar[predmet] = inventar.get(predmet, 0) + 1
+        `) }
+      ],
+      mistake: 'Slovník se stejně jako pole předává odkazem. Kopii vytvoří duplicate().',
+      ...src
+    },
+    {
+      id: 'godot-retezce', subject: 'Godot', topic: 'Řetězce (String)',
+      title: 'GDScript: práce s textem', minutes: 3,
+      intro: 'Text (String) má metody na délku, velikost písmen, hledání i rozdělení. Formátování přes % vkládá čísla do textu.',
+      sections: [
+        { title: 'Metody', code: code(`
+          var t = "Godot"
+          print(t.length())              # 5
+          print(t[0])                    # G
+          print(t.to_upper())            # GODOT
+          print(t.substr(1, 3))          # odo  (od indexu 1, délka 3)
+          print("  Rex ".strip_edges())  # Rex
+          print(t.replace("o", "0"))     # G0d0t
+          print("o" in t)                # true
+          var casti = "a,b,c".split(",") # pole tří textů
+        `) },
+        { title: 'Formátování', code: code(`
+          print("%s má %d HP" % ["Rex", 40])   # Rex má 40 HP
+          print("%.2f" % 3.14159)               # 3.14
+          print("%03d" % 7)                     # 007
+        `) },
+        { title: 'Co si zapamatovat', points: ['Text jde psát v "uvozovkách" i v \'apostrofech\'.', 'Metody text nemění, vždy vracejí nový – výsledek si ulož.', 'Porovnání == rozlišuje velká a malá písmena.'] }
+      ],
+      mistake: '"Skóre: " + skore nefunguje, když je skore číslo. Použij str(skore) nebo formátování %d.',
+      ...src
+    },
+    {
+      id: 'godot-uzel', subject: 'Godot', topic: 'Skript uzlu',
+      title: 'GDScript: skript uzlu', minutes: 4,
+      intro: 'Skript se připojí k uzlu ve scéně a rozšiřuje ho. Godot pak sám volá jeho funkce _ready a _process.',
+      sections: [
+        { title: 'Ukázka', code: code(`
+          extends Node2D
+
+          @export var rychlost := 150.0              # nastavitelné v Inspektoru
+          @onready var popisek: Label = $UI/Skore    # uzel až ve chvíli, kdy existuje
+
+          var skore := 0
+
+          func _ready() -> void:                     # jednou, po vložení do scény
+              popisek.text = "Skóre: 0"
+
+          func _process(delta: float) -> void:       # každý snímek
+              position.x += rychlost * delta         # 150 px za sekundu
+        `) },
+        { title: 'Co si zapamatovat', points: ['extends určuje typ uzlu; skript pak může používat jeho vlastnosti (position, rotation, visible…).', 'delta je čas od minulého snímku v sekundách. Rychlost × delta je pohyb nezávislý na FPS.', '$Cesta je zkratka za get_node("Cesta") a hledá od uzlu se skriptem dolů. %Jmeno najde uzel s unikátním jménem.', 'Uzly z $ ukládej do proměnných přes @onready, jinak ještě neexistují.', 'queue_free() smaže uzel na konci snímku, get_children() vrátí pole dětí.'] },
+        { title: 'Kdy Godot volá funkce', points: ['_ready() – jednou; děti dřív než rodič.', '_process(delta) – každý snímek.', '_physics_process(delta) – v pevném kroku (výchozí 60× za sekundu), pro pohyb s fyzikou.', '_input(event) – při každé klávese, kliknutí nebo pohybu myši.'] }
+      ],
+      mistake: 'Překlep v názvu (_Ready, _proces) Godot neohlásí – funkce se prostě nikdy nezavolá.',
+      ...src
+    },
+    {
+      id: 'godot-pohyb', subject: 'Godot', topic: 'Vstup a pohyb',
+      title: 'GDScript: vstup a pohyb postavy', minutes: 5,
+      intro: 'Postava s fyzikou je CharacterBody2D: nastavíš jí velocity a zavoláš move_and_slide().',
+      sections: [
+        { title: 'Plošinovka', code: code(`
+          extends CharacterBody2D
+
+          const RYCHLOST = 300.0
+          const SILA_SKOKU = -400.0
+          const GRAVITACE = 980.0
+
+          func _physics_process(delta: float) -> void:
+              if not is_on_floor():
+                  velocity.y += GRAVITACE * delta
+              if Input.is_action_just_pressed("ui_accept") and is_on_floor():
+                  velocity.y = SILA_SKOKU
+              var smer := Input.get_axis("ui_left", "ui_right")
+              velocity.x = smer * RYCHLOST
+              move_and_slide()
+        `) },
+        { title: 'Vstup', points: ['is_action_pressed – platí, dokud je klávesa držená; is_action_just_pressed – jen v prvním snímku po stisku.', 'get_axis(záporná, kladná) vrací −1 až 1, get_vector(vlevo, vpravo, nahoru, dolů) vrací Vector2 s délkou nejvýš 1.', 'Vlastní akce (skok, strelba…) se přidávají v Nastavení projektu → Mapa vstupů.'] },
+        { title: 'Vektory', points: ['Osa y míří dolů: nahoru je záporné y, Vector2.UP = (0, -1).', 'Vector2(1, 2) + Vector2(3, 4) = Vector2(4, 6).', 'length() je délka, normalized() vrátí stejný směr s délkou 1.', 'Směr z A do B: (B - A).normalized().', 'velocity je v pixelech za sekundu; move_and_slide() delta započítá samo.'] }
+      ],
+      mistake: 'move_and_slide(velocity) a KinematicBody2D jsou z Godotu 3. V Godotu 4 je CharacterBody2D a move_and_slide() bez argumentu.',
+      ...src
+    },
+    {
+      id: 'godot-signaly', subject: 'Godot', topic: 'Signály a await',
+      title: 'GDScript: signály a await', minutes: 4,
+      intro: 'Signál je zpráva „něco se stalo“. Uzel ho vyšle a kdokoli se k němu může připojit, aniž by se uzly musely znát.',
+      sections: [
+        { title: 'Vlastní signál', code: code(`
+          # hrac.gd
+          signal zivoty_zmeneny(nove_zivoty: int)
+          signal zemrel
+
+          var zivoty := 3
+
+          func zasah() -> void:
+              zivoty -= 1
+              zivoty_zmeneny.emit(zivoty)
+              if zivoty <= 0:
+                  zemrel.emit()
+
+          # hra.gd
+          func _ready() -> void:
+              $Hrac.zivoty_zmeneny.connect(_on_hrac_zivoty_zmeneny)
+
+          func _on_hrac_zivoty_zmeneny(nove_zivoty: int) -> void:
+              $UI/Zivoty.text = str(nove_zivoty)
+        `) },
+        { title: 'Co si zapamatovat', points: ['signal signál deklaruje, emit() ho vyšle, connect(funkce) k němu připojí funkci.', 'Funkci předávej bez závorek: connect(_on_x), ne connect(_on_x()).', 'Připojená funkce musí přijmout tolik argumentů, kolik signál posílá.', 'Hotové signály: Button.pressed, Timer.timeout, Area2D.body_entered(body).', 'bind(hodnota) přibalí k funkci argument navíc.'] },
+        { title: 'Čekání s await', code: code(`
+          func odpocet() -> void:
+              for i in range(3, 0, -1):
+                  print(i)
+                  await get_tree().create_timer(1.0).timeout
+              print("Start!")
+        `), text: 'await funkci pozastaví, dokud signál nepřijde, a zbytek hry mezitím běží. Kdo zavolá odpocet() bez await, pokračuje hned dál.' }
+      ],
+      mistake: 'connect("pressed", self, "_on_pressed") a yield() jsou z Godotu 3, v Godotu 4 nefungují.',
+      ...src
+    },
+    {
+      id: 'godot-sceny', subject: 'Godot', topic: 'Scény, instance a třídy',
+      title: 'GDScript: scény, instance a třídy', minutes: 4,
+      intro: 'Střelu, minci nebo nepřítele navrhneš jednou jako scénu a v kódu z ní vyrábíš kopie (instance).',
+      sections: [
+        { title: 'Instance ze scény', code: code(`
+          const STRELA = preload("res://strela.tscn")
+
+          func vystrel() -> void:
+              var strela = STRELA.instantiate()      # nový uzel ze scény
+              strela.position = position
+              get_parent().add_child(strela)         # až teď je ve hře
+
+          func _on_body_entered(body: Node2D) -> void:
+              if body.is_in_group("nepratele"):
+                  body.queue_free()
+        `) },
+        { title: 'Vlastní třída', code: code(`
+          # zbran.gd
+          class_name Zbran
+          extends RefCounted
+
+          var poskozeni: int
+
+          func _init(p: int) -> void:
+              poskozeni = p
+
+          # jinde: var mec = Zbran.new(25)
+        `) },
+        { title: 'Co si zapamatovat', points: ['preload načte scénu už při načtení skriptu, load() až za běhu.', 'Ze scény vyrobí uzel instantiate(), z třídy new(). Bez add_child() se instance neobjeví.', 'Skupiny: add_to_group("nepratele"), is_in_group(), get_tree().get_nodes_in_group(), call_group().', 'class_name zaregistruje třídu; body is Nepritel testuje typ.', 'get_tree().change_scene_to_file("res://…") přepne scénu, reload_current_scene() ji spustí znovu.', 'Autoload (Nastavení projektu → Globální) zpřístupní skript všude pod jménem, třeba Global.skore.'] }
+      ],
+      mistake: 'instance() je z Godotu 3, v Godotu 4 je instantiate().',
+      ...src
+    }
+  ];
+})());

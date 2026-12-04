@@ -19,6 +19,21 @@ Statická webová aplikace pro procvičování školních materiálů. GitHub Pa
 - Anglický jazyk
 - Ekonomika
 - Občanská nauka
+- Godot (samostudium GDScriptu)
+
+## Godot – samostudium GDScriptu
+
+Modul **Godot** (`data/godot_exercises.js`, ID `godot-001`–`godot-157`) slouží k naučení psaní kódu v GDScriptu (Godot 4). Nejde o školní zápisy ani o teorii o editoru: skoro každá úloha pracuje s kódem. Podklad a zásady modulu jsou v `materialy/godot/zdroj/gdscript-godot4.md` (shrnutí oficiální dokumentace Godotu 4 s odkazy).
+
+- **157 úloh ve 12 tématech:** proměnné a typy, operátory, podmínky a `match`, cykly, funkce, pole, slovníky, řetězce, skript uzlu, vstup a pohyb, signály a `await`, scény a třídy.
+- **Typy úloh:**
+  - Co vypíše kód (výběr, číslo, krátká odpověď).
+  - Doplň kód (`cloze` přímo v bloku kódu).
+  - Najdi chybu (`spot` po řádcích).
+  - Seřaď řádky (`order`).
+  - Napiš kód (`text` s `codeAnswer: true`): Tab odsazuje a **Porovnat s řešením** ukáže tvůj kód vedle vzorového.
+- **Zápisy z Godotu 3** (`onready`, `yield`, `move_and_slide(velocity)`…) se objevují jen jako chyby k nalezení.
+- **12 studijních přehledů** (`godot-*` v `data/study_guides.js`) s ukázkami kódu.
 
 ## Zápisy 2. ročníku z Notionu
 
@@ -92,7 +107,7 @@ Pro přípravu na konkrétní písemku vzniká samostatná stránka v kořeni (`
 
 ## Studijní přehledy
 
-Na úvodu je odkaz **Nejdřív si připomenout učivo**, během režimu Učení také **Připomenout učivo**. Knihovna obsahuje 34 stručných přehledů pokrývajících všech patnáct předmětů. Není úplnou učebnicí všech témat. Obsahuje výklad, příklady, časté chyby a odkaz na podklad. Lze filtrovat podle předmětu a vyhledávat i bez diakritiky.
+Na úvodu je odkaz **Nejdřív si připomenout učivo**, během režimu Učení také **Připomenout učivo**. Knihovna obsahuje 46 stručných přehledů pokrývajících všech šestnáct předmětů. Není úplnou učebnicí všech témat. Obsahuje výklad, příklady, časté chyby a odkaz na podklad. Lze filtrovat podle předmětu a vyhledávat i bez diakritiky.
 
 **Procvičit téma** otevře novou sadu v režimu Učení pro konkrétní předmět a téma, s vymazaným hledáním a filtry typu a obtížnosti. Velikost sady odpovídá aktuální volbě. Při pouhém otevření přehledů ze studia se odpovědi nemění; **Zpět k rozpracované sadě** obnoví původní obrazovku bez překreslení otázek.
 
@@ -116,7 +131,7 @@ Rozhraní a ukládání spravují `study-ux.js` a `study-ux.css`. Doporučení k
 
 Společný vzhled je v `appearance.css`, načítaném za styly jednotlivých modulů. Obsahuje barvy obou motivů, karty s SVG ikonami, typografii, zvýraznění vybrané odpovědi a mobilní rozložení. Úvod zdůrazňuje jednu hlavní akci: rychlou sadu, nebo pokračování v rozpracované sadě. Pokračování a procvičení chyb se zobrazují, když jsou dostupné.
 
-Aktuální runtime obsahuje 1604 úloh v 15 předmětech, z toho 280 v Němčině a 499 ze zápisů 2. ročníku v Notionu. Přesné rozdělení podle předmětu a typu vypíše `node scripts/validate_questions.js`; počty na webu se odvozují přímo z aktivních dat.
+Aktuální runtime obsahuje 1761 úloh v 16 předmětech, z toho 280 v Němčině, 499 ze zápisů 2. ročníku v Notionu a 157 v modulu Godot. Přesné rozdělení podle předmětu a typu vypíše `node scripts/validate_questions.js`; počty na webu se odvozují přímo z aktivních dat.
 
 Modul **elektrotechnika** pokrývá elektrický proud, Ohmův zákon, rezistivitu a odpor vodiče a závislost odporu na teplotě. Obsahuje výběr odpovědí, přiřazování, výpočty, třídění, scénář a krátké vysvětlení s vlastní kontrolou. Přepis dodaných poznámek je v `materialy/elektrotechnika/zdroj/elektrotechnika.md`. U neúplného příkladu s měděným vinutím je pro výpočet výslovně zadáno zaokrouhlení α = 0,004 K⁻¹; tato hodnota na fotografii chybí.
 
@@ -154,6 +169,7 @@ procvicovna-github/
 │   ├── anglictina_exercises.js          # ANJ
 │   ├── ekonomika_exercises.js           # EKO
 │   ├── obcanska_nauka_exercises.js      # OBN
+│   ├── godot_exercises.js               # Godot – samostudium GDScriptu
 │   ├── study_guides.js
 │   └── test_prep.js                     # seznam stránek na testy pro úvod
 │
@@ -280,8 +296,8 @@ Typy aktuálně podporované aplikací:
 - `multi` – více správných možností (`choices` + `answers`)
 - `match` – párování (`pairs: [{ left, right }]`)
 - `order` – řazení (`order: [...]`)
-- `text` – otevřená odpověď / self-check
-- `fill` – krátké doplnění (`answer`)
+- `text` – otevřená odpověď / self-check; `codeAnswer: true` dá pole pro psaní kódu (neproporcionální písmo, Tab odsazuje) a vzorové řešení se zobrazí jako blok kódu
+- `fill` – krátké doplnění (`answer`); s `autoGrade: true` nezáleží na velikosti písmen ani počtu mezer, další uznávané tvary jdou do `accept: [...]`
 - `number` – číselná odpověď (`answer`)
 - `code` – spuštění Pythonu (`starterCode`, `solution`, `expectedOutput`)
 - `conversion` – převod mezi číselnými soustavami (`value`, `fromBase`, `toBase`, `answer`)

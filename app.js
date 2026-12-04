@@ -22,6 +22,8 @@ const state = {
     ...(Array.isArray(window.ENGLISH_EXERCISES) ? window.ENGLISH_EXERCISES : []),
     ...(Array.isArray(window.ECONOMICS_EXERCISES) ? window.ECONOMICS_EXERCISES : []),
     ...(Array.isArray(window.CIVICS_EXERCISES) ? window.CIVICS_EXERCISES : []),
+    // Samostudium: Godot – GDScript
+    ...(Array.isArray(window.GODOT_EXERCISES) ? window.GODOT_EXERCISES : []),
   ],
   answerVisible: false,
   view: 'home',
@@ -106,6 +108,13 @@ function czCount(n, one, few, many) {
 
 function difficultyText(value) {
   return DIFFICULTY_LABELS[Number(value)] || 'Neuvedená';
+}
+
+// Krátká odpověď: nezáleží na velikosti písmen ani počtu mezer; accept = další uznávané tvary.
+function shortAnswerCorrect(e, answer) {
+  const norm = value => String(value ?? '').trim().replace(/\s+/gu, ' ').toLowerCase();
+  const given = norm(answer);
+  return Boolean(given) && [e.answer, ...(e.accept || [])].some(value => norm(value) === given);
 }
 
 function shouldAutoGradeTextInput(exercise) {
@@ -287,7 +296,7 @@ function syncCodeEditors() {
 function setupCodeTabShortcut() {
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const textarea = event.target instanceof HTMLTextAreaElement && event.target.matches('textarea.code')
+    const textarea = event.target instanceof HTMLTextAreaElement && event.target.matches('textarea.code, textarea.code-answer')
       ? event.target
       : null;
     if (!textarea) return;
@@ -448,6 +457,8 @@ function normalizeExercises(list) {
     wrong: Array.isArray(e.wrong) ? e.wrong : [],
     corrections: e.corrections && typeof e.corrections === 'object' ? e.corrections : {},
     layout: e.layout === 'lines' ? 'lines' : 'words',
+    accept: Array.isArray(e.accept) ? e.accept : [],
+    codeAnswer: e.codeAnswer === true,
     difficulty: inferDifficulty(e),
     generated: e.generated === true,
   }));
@@ -597,7 +608,8 @@ function subjectIcon(subject) {
     'Počítačová grafika': '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
     'Anglický jazyk': '<path d="M4 5h8a3 3 0 0 1 0 6H4V5Zm0 6h9a3 3 0 0 1 0 6H4v-6Z"/><path d="M17 9h3m-1.5-1.5v3"/>',
     'Ekonomika': '<path d="M3 20h18M6 16v-5m5 5V8m5 8v-7m4-5-5 4-4-3-5 4"/>',
-    'Občanská nauka': '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6m0-5.2c.6-.5 1.3-.8 2-.8 2.2 0 4 1.8 4 4v2"/>'
+    'Občanská nauka': '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6m0-5.2c.6-.5 1.3-.8 2-.8 2.2 0 4 1.8 4 4v2"/>',
+    'Godot': '<path d="M6.5 7h11A4.5 4.5 0 0 1 22 11.5v2.2a3.3 3.3 0 0 1-5.9 2L14.6 14H9.4l-1.5 1.7a3.3 3.3 0 0 1-5.9-2v-2.2A4.5 4.5 0 0 1 6.5 7Z"/><path d="M6 11.5h4M8 9.5v4M15.5 10.5h.01M17.5 12.5h.01"/>'
   };
   return `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[subject] || paths['Literatura']}</svg>`;
 }
@@ -639,6 +651,7 @@ function subjectDescription(subject) {
     'Anglický jazyk': 'Předpony, první podmínka, spojovací výrazy a svět práce včetně žádosti o místo.',
     'Ekonomika': 'Výroba, zboží, výrobní činitelé, reprodukční proces, trh a spotřeba.',
     'Občanská nauka': 'Osobnost, motivace a učení.',
+    'Godot': 'GDScript v praxi: čti a piš kód – proměnné, podmínky, cykly, funkce, pole, slovníky, pohyb postavy a signály.',
     'Literatura': 'Literární období, autoři, díla a jejich postavy.',
     'Číslicová technika': 'Číselné soustavy, převody a Hornerovo schéma.',
     'elektrotechnika': 'Elektrický proud, Ohmův zákon, odpor vodiče a vliv teploty.',
@@ -666,7 +679,8 @@ function subjectAbbr(subject) {
     'Němčina': 'NJ',
     'Anglický jazyk': 'ANJ',
     'Ekonomika': 'EKO',
-    'Občanská nauka': 'OBN'
+    'Občanská nauka': 'OBN',
+    'Godot': 'GD'
   })[subject] || '';
 }
 
@@ -883,7 +897,9 @@ function solutionBlock(e) {
     if (e.answer) parts.push(part('Správná odpověď', `<div>${rich(e.answer)}</div>`));
     if (e.solution) parts.push(part('Vysvětlení', `<div>${rich(e.solution)}</div>`));
   } else {
-    if (e.answer) {
+    if (e.answer && e.codeAnswer) {
+      parts.push(part('Vzorové řešení', `<pre class="code-block">${esc(e.answer)}</pre>`));
+    } else if (e.answer) {
       const label = ['choice', 'scenario', 'image-choice', 'number', 'fill'].includes(e.type) ? 'Správná odpověď' : 'Řešení';
       parts.push(part(label, `<div>${rich(e.answer)}</div>`));
     }
@@ -1109,7 +1125,9 @@ function renderExercise(e, index) {
   } else {
     const autoGrade = shouldAutoGradeTextInput(e);
     inner = `
-      <textarea class="answer-input" data-answer="${id}" placeholder="Napiš svoji odpověď…"></textarea>
+      ${e.codeAnswer
+        ? `<textarea class="answer-input code-answer" data-answer="${id}" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Napiš kód… (Tab odsadí řádek)" aria-label="Tvůj kód"></textarea>`
+        : `<textarea class="answer-input" data-answer="${id}" placeholder="Napiš svoji odpověď…"></textarea>`}
       <div class="row" style="margin-top:10px">
         <button data-action="${autoGrade ? 'check-personality' : 'show-self-check'}" data-id="${id}">${state.mode === 'test' ? 'Zaznamenat odpověď' : (autoGrade ? 'Zkontrolovat' : 'Porovnat s řešením')}</button>
       </div>
@@ -1529,7 +1547,7 @@ function readExerciseResponse(e) {
   if ((e.type === 'text' || e.type === 'fill') && !e.autoGrade) return { answered: Boolean(answer), correct: null, graded: false };
   const expected = String(e.answer ?? '').trim();
   const numeric = e.type === 'number' && answer !== '' && expected !== '' && Number(answer.replace(',', '.')) === Number(expected.replace(',', '.'));
-  const correct = e.type === 'number' ? numeric : answer.toLowerCase() === expected.toLowerCase();
+  const correct = e.type === 'number' ? numeric : shortAnswerCorrect(e, answer);
   return { answered: Boolean(answer), correct, graded: true };
 }
 
@@ -1818,7 +1836,7 @@ function attachExerciseEvents() {
         const expected = String(e.answer ?? '').trim();
         const numeric = e.type === 'number' && answer !== '' && expected !== '' &&
           Number(answer.replace(',', '.')) === Number(expected.replace(',', '.'));
-        const correct = e.type === 'number' ? numeric : answer.toLowerCase() === expected.toLowerCase();
+        const correct = e.type === 'number' ? numeric : shortAnswerCorrect(e, answer);
         recordExerciseResult(e, { answered: answer !== '', correct, graded: true });
         if (state.mode === 'test') { renderNeutralFeedback(out, answer !== ''); return; }
         out.className = `output ${correct ? 'ok' : 'bad'}`;
@@ -1849,6 +1867,10 @@ function attachExerciseEvents() {
         recordExerciseResult(e, { answered: answer !== '', correct: null, graded: false });
         if (state.mode === 'test') { renderNeutralFeedback(out, answer !== ''); return; }
         out.className = 'output';
+        if (e.codeAnswer) {
+          out.innerHTML = `<div class="sol-label">Tvůj kód</div><pre class="code-block">${esc(answer || '(prázdné)')}</pre><div class="sol-label">Vzorové řešení</div><pre class="code-block">${esc(e.answer)}</pre>${e.solution ? `<div>${rich(e.solution)}</div>` : ''}<div class="small">Stejný výsledek jde často napsat víc způsoby. Porovnej hlavně logiku a zápis.</div>`;
+          return;
+        }
         out.textContent = `Tvoje odpověď: ${answer || '(prázdná)'}\n\nŘešení: ${e.answer || 'Řešení není uvedeno.'}`;
         return;
       }

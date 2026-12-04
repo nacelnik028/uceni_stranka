@@ -69,6 +69,7 @@
 [data-subject="Anglický jazyk"]{--subject-color:#f472b6}
 [data-subject="Ekonomika"]{--subject-color:#34d399}
 [data-subject="Občanská nauka"]{--subject-color:#facc15}
+[data-subject="Godot"]{--subject-color:#d78bff}
 :root[data-theme="light"] [data-subject="Programování"]{--subject-color:#2f62c8!important}
 :root[data-theme="light"] [data-subject="Vývoj webových aplikací"]{--subject-color:#14865a!important}
 :root[data-theme="light"] [data-subject="Databáze"]{--subject-color:#a36a00!important}
@@ -84,6 +85,7 @@
 :root[data-theme="light"] [data-subject="Anglický jazyk"]{--subject-color:#b02f7c!important}
 :root[data-theme="light"] [data-subject="Ekonomika"]{--subject-color:#0e7c5a!important}
 :root[data-theme="light"] [data-subject="Občanská nauka"]{--subject-color:#866a00!important}
+:root[data-theme="light"] [data-subject="Godot"]{--subject-color:#8b35c4!important}
 
 /* Text v barvě předmětu: ve světlém režimu o 20 % tmavší, aby splnil kontrast 4.5:1
    i u světlejších odstínů (Číslicová technika, Kybernetická bezpečnost, Operační systémy). */
@@ -302,6 +304,7 @@ a.card{color:var(--text);text-decoration:none}
 .guide-article h2{font:800 clamp(28px,4vw,40px)/1.1 var(--display);letter-spacing:-.04em}
 .guide-article h3{font-family:var(--display);letter-spacing:-.02em}
 .guide-article pre{background:var(--code);border-color:var(--line)}
+.guide-article pre code{display:block;padding:0;border:0;border-radius:0;background:none;font-size:14px;line-height:1.65;tab-size:4;white-space:pre;overflow-x:auto}
 .guide-mistake{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:0 14px 14px 0}
 
 /* ---------- Procvičování ---------- */
@@ -364,6 +367,10 @@ pre.code-block{background:var(--code);border-color:var(--line)}
 .order-chip{background:color-mix(in srgb,var(--accent) 12%,var(--panel-solid));border-color:color-mix(in srgb,var(--accent) 40%,transparent);animation:pop .35s var(--spring)}
 .answer-input,.conversion-panel{background:var(--code);border-color:var(--line2);border-radius:14px}
 .answer-input{font-size:16px}
+/* Psaní kódu (modul Godot): neproporcionální písmo, Tab odsadí řádek */
+.answer-input.code-answer{min-height:190px;font:14.5px/1.6 var(--mono);tab-size:4;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+@media(max-width:760px){.answer-input.code-answer{font-size:16px}}
+.output pre.code-block{margin:4px 0 10px;white-space:pre}
 .answer-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--input-focus)}
 .code-editor{border-radius:14px;border-color:var(--line2);background:var(--code)}
 .output{font-family:var(--sans);font-size:14px;line-height:1.65;border-radius:14px;background:var(--code);border-color:var(--line);padding:14px 16px;transition:background .3s,border-color .3s,color .3s}
