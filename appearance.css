@@ -272,6 +272,7 @@ a.card{color:var(--text);text-decoration:none}
 .test-card.past{opacity:.62}
 .test-card.past:hover{opacity:1}
 .test-subjects{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tests-empty{grid-column:1/-1;margin:0;padding:18px 20px;border:1px dashed var(--line2);border-radius:18px;color:var(--muted);font-size:14px}
 .test-archive{grid-column:1/-1;margin-top:4px}
 .test-archive summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0}
 .test-archive .cards{margin-top:12px}

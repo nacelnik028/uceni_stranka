@@ -17,9 +17,12 @@
   const when = n => n < 0 ? 'proběhl' : n === 0 ? 'dnes' : n === 1 ? 'zítra' : n <= 4 ? `za ${n} dny` : `za ${n} dní`;
   const plural = (n, one, few, many) => n === 1 ? one : (n >= 2 && n <= 4 ? few : many);
 
+  // Proběhlý test zůstává mezi kartami ještě týden, pak se schová pod „Starší testy“.
+  const HIDE_AFTER_DAYS = 7;
   const items = tests.map(t => ({ ...t, date: toDate(t.datum) })).map(t => ({ ...t, diff: dayDiff(t.date) }));
   const upcoming = items.filter(t => t.diff >= 0).sort((a, b) => a.date - b.date);
-  const past = items.filter(t => t.diff < 0).sort((a, b) => b.date - a.date);
+  const recent = items.filter(t => t.diff < 0 && t.diff >= -HIDE_AFTER_DAYS).sort((a, b) => b.date - a.date);
+  const older = items.filter(t => t.diff < -HIDE_AFTER_DAYS).sort((a, b) => b.date - a.date);
 
   const card = (t, i) => {
     const subjects = Array.isArray(t.predmety) ? t.predmety : [];
@@ -43,9 +46,12 @@
     </a>`;
   };
 
-  let html = upcoming.concat(past.slice(0, 3)).map(card).join('');
-  if (past.length > 3) {
-    html += `<details class="test-archive"><summary>Starší testy (${past.length - 3})</summary><div class="cards">${past.slice(3).map((t, i) => card(t, i)).join('')}</div></details>`;
+  const current = upcoming.concat(recent);
+  let html = current.length
+    ? current.map(card).join('')
+    : '<p class="tests-empty">Teď žádný test nečeká. Až přibude nový, objeví se tady.</p>';
+  if (older.length) {
+    html += `<details class="test-archive"><summary>Starší testy (${older.length})</summary><div class="cards">${older.map((t, i) => card(t, i)).join('')}</div></details>`;
   }
   box.innerHTML = html;
 })();

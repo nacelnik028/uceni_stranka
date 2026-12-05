@@ -68,7 +68,7 @@ Pro přípravu na konkrétní písemku vzniká samostatná stránka v kořeni (`
 - Nejlepší skóre v `localStorage`, ovládání klávesnicí (1–4, Enter, mezerník, šipky), funguje od šířky 360 px.
 - Obsah jen ze zápisů v Notionu (u literatury nic navíc z učebnic, u gramatiky jen to, co v zápisech je). Látku mimo zápisy přidávat jen na výslovné přání (u testu 19. 11. will / going to). Před stavbou stránky zápisy zkontrolovat přímo v Notionu. U gramatiky má každá otázka jedinou správnou možnost.
 
-**Pravidlo: každý test se přidá do sekce „Procvičování na testy“ na hlavní stránce.** Sekce je na úvodu hned pod úvodním panelem. Řadí nadcházející testy podle data, u nejbližších ukazuje „dnes“ / „zítra“, proběhlé dává za ně (starší než tři schová pod „Starší testy“).
+**Pravidlo: každý test se přidá do sekce „Procvičování na testy“ na hlavní stránce.** Sekce je na úvodu hned pod úvodním panelem. Řadí nadcházející testy podle data, u nejbližších ukazuje „dnes“ / „zítra“. Proběhlý test zůstane mezi kartami (se štítkem „proběhl“) ještě **týden po termínu**, pak se schová pod rozbalovací „Starší testy“. Stránka testu zůstává na webu a ze „Starších testů“ se na ni dá pořád proklik. Když žádný test nečeká, sekce ukáže „Teď žádný test nečeká“. Délku týdne mění konstanta `HIDE_AFTER_DAYS` v `test-prep.js`.
 
 - Seznam testů: `data/test_prep.js` (pole `window.TEST_PREP`). Nový test = nový záznam s poli `soubor`, `nazev`, `datum` (`RRRR-MM-DD`), `predmety` (názvy přesně jako v Procvičovně, určují barvu), `popis`, `otazek`, `karticek`.
 - Vykreslení: `test-prep.js`, vzhled v `appearance.css` (sekce „Procvičování na testy“).
