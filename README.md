@@ -23,9 +23,9 @@ Statická webová aplikace pro procvičování školních materiálů. GitHub Pa
 
 ## Godot – samostudium GDScriptu
 
-Modul **Godot** (`data/godot_exercises.js`, ID `godot-001`–`godot-157`) slouží k naučení psaní kódu v GDScriptu (Godot 4). Nejde o školní zápisy ani o teorii o editoru: skoro každá úloha pracuje s kódem. Podklad a zásady modulu jsou v `materialy/godot/zdroj/gdscript-godot4.md` (shrnutí oficiální dokumentace Godotu 4 s odkazy).
+Modul **Godot** (`data/godot_exercises.js`, ID `godot-001`–`godot-207`) slouží k naučení psaní kódu v GDScriptu (Godot 4). Nejde o školní zápisy ani o teorii o editoru: skoro každá úloha pracuje s kódem. Podklad a zásady modulu jsou v `materialy/godot/zdroj/gdscript-godot4.md` (shrnutí oficiální dokumentace Godotu 4 s odkazy).
 
-- **157 úloh ve 12 tématech:** proměnné a typy, operátory, podmínky a `match`, cykly, funkce, pole, slovníky, řetězce, skript uzlu, vstup a pohyb, signály a `await`, scény a třídy.
+- **207 úloh ve 12 tématech (63 typu „Napiš kód“):** proměnné a typy, operátory, podmínky a `match`, cykly, funkce, pole, slovníky, řetězce, skript uzlu, vstup a pohyb, signály a `await`, scény a třídy.
 - **Typy úloh:**
   - Co vypíše kód (výběr, číslo, krátká odpověď).
   - Doplň kód (`cloze` přímo v bloku kódu).
@@ -133,7 +133,7 @@ Společný vzhled je v `appearance.css`, načítaném za styly jednotlivých mod
 
 Než se stáhnou data (přes 1 MB skriptů v `data/`), ukazuje úvod načítací kostry (skeleton): šedé bloky místo statistik, pokroku, karty testu, pásu témat a karet předmětů. Kostry jsou přímo v `index.html` uvnitř kontejnerů `#testCards`, `#topicMarquee` a `#subjectCards` a skripty je samy přepíšou skutečným obsahem; styly jsou v `appearance.css` (sekce „Načítání: kostry“). Když se změní vzhled karet, uprav podle nich i kostry. Motiv se nastavuje hned v `<head>`, aby kostry neblikly v tmavém motivu.
 
-Aktuální runtime obsahuje 1761 úloh v 16 předmětech, z toho 280 v Němčině, 499 ze zápisů 2. ročníku v Notionu a 157 v modulu Godot. Přesné rozdělení podle předmětu a typu vypíše `node scripts/validate_questions.js`; počty na webu se odvozují přímo z aktivních dat.
+Aktuální runtime obsahuje 1811 úloh v 16 předmětech, z toho 280 v Němčině, 499 ze zápisů 2. ročníku v Notionu a 207 v modulu Godot. Přesné rozdělení podle předmětu a typu vypíše `node scripts/validate_questions.js`; počty na webu se odvozují přímo z aktivních dat.
 
 Modul **elektrotechnika** pokrývá elektrický proud, Ohmův zákon, rezistivitu a odpor vodiče a závislost odporu na teplotě. Obsahuje výběr odpovědí, přiřazování, výpočty, třídění, scénář a krátké vysvětlení s vlastní kontrolou. Přepis dodaných poznámek je v `materialy/elektrotechnika/zdroj/elektrotechnika.md`. U neúplného příkladu s měděným vinutím je pro výpočet výslovně zadáno zaokrouhlení α = 0,004 K⁻¹; tato hodnota na fotografii chybí.
 

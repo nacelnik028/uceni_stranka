@@ -7,6 +7,7 @@ Nejde o školní zápisy, ale o samostudium. Cílem je naučit se **psát a čí
 ## Zásady modulu
 
 - Skoro každá úloha pracuje s kódem: *co vypíše*, *doplň kód*, *najdi chybu*, *seřaď řádky*, *napiš kód* (porovnání se vzorovým řešením).
+- Nové úlohy se přidávají na konec `data/godot_exercises.js` (s `topic = …`), aby se neposunula ID dřívějších úloh a uložený postup.
 - Úryvky bez `func` běží uvnitř funkce (např. `_ready()`), protože příkazy v GDScriptu musí být ve funkci.
 - V úlohách je odsazení zobrazené čtyřmi mezerami. Editor Godotu standardně odsazuje tabulátorem; v jednom souboru se nesmí míchat obojí.
 - U „co vypíše“ se nepoužívají výpisy desetinných čísel s nulovou desetinnou částí (`print(5.0)`), protože jejich podoba se mezi verzemi Godotu liší.

@@ -1061,5 +1061,330 @@ window.GODOT_EXERCISES = (() => {
     '        add_child(n)',
   ].join('\n'), 'Postup je vždy stejný: načíst scénu, `instantiate()`, nastavit vlastnosti, `add_child()`.', 3);
 
+  /* ───────────── Další úlohy „Napiš kód“ ─────────────
+     Přidané na konec, aby se nezměnila ID dřívějších úloh (uložený postup). */
+  topic = 'Proměnné a typy';
+  w('Typované proměnné', 'Napiš tři proměnné se statickým typem: `rychlost` (float, 120.5), `je_nazivu` (bool, true) a `pozice` (Vector2 s hodnotou 0, 0).', [
+    'var rychlost: float = 120.5',
+    'var je_nazivu: bool = true',
+    'var pozice: Vector2 = Vector2(0, 0)',
+  ].join('\n'), 'Typ se píše za dvojtečku. Místo `Vector2(0, 0)` jde napsat i konstantu `Vector2.ZERO`.', 1);
+  w('Text na číslo', 'V proměnné `vstup` je text "42" (hráč ho napsal do políčka). Napiš dva řádky: převeď ho na celé číslo do proměnné `cislo` a vypiš `cislo + 8`.', [
+    'var cislo := int(vstup)',
+    'print(cislo + 8)',
+  ].join('\n'), 'Bez převodu by `vstup + 8` skončilo chybou (text + číslo). Totéž dělá `vstup.to_int()`.', 2);
+  w('Prohození hodnot', 'Máš `var a = 3` a `var b = 9`. Napiš kód, který hodnoty prohodí (a bude 9, b bude 3).', [
+    'var pom = a',
+    'a = b',
+    'b = pom',
+  ].join('\n'), 'Bez pomocné proměnné by se jedna hodnota ztratila. GDScript neumí zápis `a, b = b, a` z Pythonu.', 2);
+  w('Věta z proměnných', 'Máš `var jmeno := "Rex"` a `var level := 4`. Napiš jeden řádek, který vypíše `Rex má level 4`.', 'print(jmeno + " má level " + str(level))', 'Číslo je potřeba převést přes `str()`. Jiná možnost: `print("%s má level %d" % [jmeno, level])` nebo `print(jmeno, " má level ", level)`.', 1);
+
+  topic = 'Operátory a výpočty';
+  w('Minuty a sekundy', 'V `var cas := 135` jsou sekundy. Napiš kód, který vypíše čas ve tvaru minuty:sekundy, tedy `2:15`.', [
+    'var minuty := cas / 60',
+    'var sekundy := cas % 60',
+    'print(str(minuty) + ":" + str(sekundy))',
+  ].join('\n'), 'Celočíselné dělení dá celé minuty, `%` zbytek. Aby 125 s vypsalo `2:05` a ne `2:5`, použij `print("%d:%02d" % [minuty, sekundy])`.', 2);
+  w('Léčení s limitem', 'Napiš jeden řádek, který přičte `lecba` k `hp`, ale tak, aby hp nikdy nepřesáhlo `MAX_HP` a neklesla pod 0.', 'hp = clamp(hp + lecba, 0, MAX_HP)', '`clamp(hodnota, min, max)` hodnotu ořízne do rozsahu. Pro celá čísla existuje i `clampi()`. Stačilo by i `hp = min(hp + lecba, MAX_HP)`, pokud lecba není záporná.', 2);
+  w('Dvě kostky', 'Napiš kód, který hodí dvěma šestistěnnými kostkami (každá zvlášť, `randi_range`) a vypíše součet.', [
+    'var k1 := randi_range(1, 6)',
+    'var k2 := randi_range(1, 6)',
+    'print(k1 + k2)',
+  ].join('\n'), '`randi_range(1, 6)` zahrnuje obě meze. `randi_range(2, 12)` by nebylo totéž – součty by byly všechny stejně pravděpodobné.', 2);
+  w('Může zaútočit?', 'Napiš jeden řádek, který do nové proměnné `muze_utocit` uloží true, jen když je `energie` aspoň 10 a hráč není omráčený (`omraceny` je false).', 'var muze_utocit := energie >= 10 and not omraceny', 'Výsledek porovnání je přímo bool, `if` není potřeba. Místo `and`/`not` jde psát i `&&`/`!`.', 2);
+
+  topic = 'Podmínky a match';
+  w('Známka z bodů', 'Podle proměnné `body` (0–100) vypiš známku: 90 a víc → 1, 75 a víc → 2, 50 a víc → 3, jinak 5.', [
+    'if body >= 90:',
+    '    print(1)',
+    'elif body >= 75:',
+    '    print(2)',
+    'elif body >= 50:',
+    '    print(3)',
+    'else:',
+    '    print(5)',
+  ].join('\n'), 'Hranice jdou od nejvyšší. `elif` se zkouší jen tehdy, když předchozí podmínky neplatily, takže stačí jedna mez.', 2);
+  w('Směr podle klávesy', 'Proměnná `klavesa` obsahuje "w", "a", "s" nebo "d". Napiš `match`, který vypíše „nahoru“, „doleva“, „dolů“ nebo „doprava“. Pro cokoli jiného vypiš „neznámá klávesa“.', [
+    'match klavesa:',
+    '    "w":',
+    '        print("nahoru")',
+    '    "a":',
+    '        print("doleva")',
+    '    "s":',
+    '        print("dolů")',
+    '    "d":',
+    '        print("doprava")',
+    '    _:',
+    '        print("neznámá klávesa")',
+  ].join('\n'), '`_` je větev pro všechno ostatní (jako `default` v jiných jazycích). V `match` se nepíše `break`.', 2);
+  w('Stavy postavy', 'Napiš do skriptu enum `Stav` s hodnotami STOJI, BEZI a SKACE, proměnnou `stav` nastavenou na STOJI a funkci `_ready()`, která při stavu SKACE vypíše „ve vzduchu“.', [
+    'enum Stav { STOJI, BEZI, SKACE }',
+    '',
+    'var stav := Stav.STOJI',
+    '',
+    'func _ready() -> void:',
+    '    if stav == Stav.SKACE:',
+    '        print("ve vzduchu")',
+  ].join('\n'), 'K hodnotám se přistupuje přes jméno enumu: `Stav.SKACE`. Enum je čitelnější než čísla 0, 1, 2.', 2);
+  w('Výsledek jedním řádkem', 'Napiš jeden řádek, který do nové proměnné `text` uloží „vyhrál“, když `skore > 100`, jinak „prohrál“.', 'var text := "vyhrál" if skore > 100 else "prohrál"', 'Ternární výraz v GDScriptu: `A if podmínka else B`. Zápis `podmínka ? A : B` z jiných jazyků nefunguje.', 2);
+
+  topic = 'Cykly';
+  w('Odpočet', 'Napiš kód, který vypíše čísla 10, 9, 8 … 1 (každé na řádek) a nakonec „Start!“.', [
+    'for i in range(10, 0, -1):',
+    '    print(i)',
+    'print("Start!")',
+  ].join('\n'), 'Třetí argument `range` je krok. Horní mez se nezahrnuje, proto 0, aby poslední číslo bylo 1. „Start!“ je bez odsazení, tedy až po cyklu.', 2);
+  w('Součet přes while', 'Pomocí cyklu `while` spočítej součet čísel 1 až 100 a vypiš ho (5050).', [
+    'var i := 1',
+    'var soucet := 0',
+    'while i <= 100:',
+    '    soucet += i',
+    '    i += 1',
+    'print(soucet)',
+  ].join('\n'), 'Nezapomeň v `while` zvyšovat `i`, jinak cyklus nikdy neskončí a hra zamrzne.', 2);
+  w('První záporné číslo', 'Projdi pole `cisla`, vypiš první záporné číslo a hned cyklus ukonči.', [
+    'for c in cisla:',
+    '    if c < 0:',
+    '        print(c)',
+    '        break',
+  ].join('\n'), '`break` ukončí celý cyklus, takže se další záporná čísla už nevypíšou.', 2);
+  w('Schody z hvězdiček', 'Napiš cyklus, který vypíše čtyři řádky: `*`, `**`, `***`, `****`.', [
+    'for i in range(1, 5):',
+    '    print("*".repeat(i))',
+  ].join('\n'), '`repeat(n)` zopakuje text n-krát. Bez něj: vnitřní cyklus `for j in i:` přidává do proměnné `radek` po jedné hvězdičce a po něm `print(radek)`.', 3);
+
+  topic = 'Funkce';
+  w('Plocha obdélníku', 'Napiš funkci `plocha(sirka: float, vyska: float) -> float`, která vrátí plochu obdélníku.', [
+    'func plocha(sirka: float, vyska: float) -> float:',
+    '    return sirka * vyska',
+  ].join('\n'), 'Funkce výsledek vrací přes `return`, nevypisuje ho. Co s ním udělat, rozhodne ten, kdo ji zavolá.', 1);
+  w('Pozdrav s výchozí hodnotou', 'Napiš funkci `pozdrav(jmeno: String = "hráči")`, která vypíše `Ahoj, <jmeno>!`. Zavolání `pozdrav()` vypíše `Ahoj, hráči!`.', [
+    'func pozdrav(jmeno: String = "hráči") -> void:',
+    '    print("Ahoj, " + jmeno + "!")',
+  ].join('\n'), 'Výchozí hodnota se použije, když argument vynecháš. Parametry s výchozí hodnotou musí být až za povinnými.', 2);
+  w('Faktoriál', 'Napiš funkci `faktorial(n: int) -> int`. Např. `faktorial(5)` vrátí 120 (5 · 4 · 3 · 2 · 1).', [
+    'func faktorial(n: int) -> int:',
+    '    if n <= 1:',
+    '        return 1',
+    '    return n * faktorial(n - 1)',
+  ].join('\n'), 'Rekurzivní řešení: funkce volá sama sebe s menším číslem, dokud nedojde k 1. Jde to i cyklem: `var v = 1`, `for i in range(2, n + 1): v *= i`.', 3);
+  w('Poškození přes brnění', 'Napiš funkci `poskozeni(utok: int, brneni: int) -> int`, která vrátí `utok - brneni`, ale vždy aspoň 1.', [
+    'func poskozeni(utok: int, brneni: int) -> int:',
+    '    return max(utok - brneni, 1)',
+  ].join('\n'), '`max()` vybere větší číslo, takže výsledek nikdy neklesne pod 1. S `if`: když je rozdíl menší než 1, vrať 1.', 2);
+
+  topic = 'Pole (Array)';
+  w('Inventář', 'Vytvoř prázdné pole `inventar` typu `Array[String]`, přidej do něj "meč" a "lektvar" a vypiš počet předmětů.', [
+    'var inventar: Array[String] = []',
+    'inventar.append("meč")',
+    'inventar.append("lektvar")',
+    'print(inventar.size())',
+  ].join('\n'), 'Typované pole hlídá, aby se do něj dostal jen text. Počet prvků vrací `size()`, ne `length`.', 1);
+  w('Jen kladná čísla', 'Napiš funkci `kladna(cisla: Array) -> Array`, která vrátí nové pole jen s čísly většími než 0.', [
+    'func kladna(cisla: Array) -> Array:',
+    '    var vysledek = []',
+    '    for c in cisla:',
+    '        if c > 0:',
+    '            vysledek.append(c)',
+    '    return vysledek',
+  ].join('\n'), 'Původní pole zůstane beze změny. Kratší zápis: `return cisla.filter(func(c): return c > 0)`.', 2);
+  w('Klíč od dveří', 'Napiš podmínku: když pole `inventar` obsahuje "klíč", odeber ho z pole a vypiš „Dveře se otevřely“.', [
+    'if "klíč" in inventar:',
+    '    inventar.erase("klíč")',
+    '    print("Dveře se otevřely")',
+  ].join('\n'), '`in` (nebo `inventar.has("klíč")`) zjistí, jestli tam prvek je. `erase()` maže podle hodnoty, `remove_at()` podle indexu.', 2);
+  w('Průměr pole', 'Napiš funkci `prumer(cisla: Array) -> float`, která vrátí průměr čísel. Pro prázdné pole vrať 0.0.', [
+    'func prumer(cisla: Array) -> float:',
+    '    if cisla.is_empty():',
+    '        return 0.0',
+    '    var soucet = 0',
+    '    for c in cisla:',
+    '        soucet += c',
+    '    return float(soucet) / cisla.size()',
+  ].join('\n'), 'Bez kontroly prázdného pole by se dělilo nulou. `float()` zajistí desetinné dělení, jinak by 7 / 2 dalo 3.', 3);
+
+  topic = 'Slovníky (Dictionary)';
+  w('Výpis ceníku', 'Máš `var cenik = {"meč": 50, "štít": 30, "lektvar": 10}`. Napiš cyklus, který vypíše každý předmět ve tvaru `meč: 50`.', [
+    'for predmet in cenik:',
+    '    print(predmet + ": " + str(cenik[predmet]))',
+  ].join('\n'), '`for` přes slovník prochází klíče. Hodnotu získáš přes `cenik[predmet]`.', 2);
+  w('Cena bez chyby', 'Napiš funkci `cena(predmet: String) -> int`, která vrátí cenu ze slovníku `cenik`. Když předmět v ceníku není, vrátí -1. Nepoužívej `if`.', [
+    'func cena(predmet: String) -> int:',
+    '    return cenik.get(predmet, -1)',
+  ].join('\n'), '`get(klíč, výchozí)` vrátí výchozí hodnotu, když klíč chybí. `cenik[predmet]` by u chybějícího klíče skončilo chybou.', 2);
+  w('Kolikrát které slovo', 'Napiš funkci `spocitej(slova: Array) -> Dictionary`, která vrátí slovník, kolikrát se každé slovo v poli objevilo. Pro `["a", "b", "a"]` vrátí `{"a": 2, "b": 1}`.', [
+    'func spocitej(slova: Array) -> Dictionary:',
+    '    var pocty = {}',
+    '    for s in slova:',
+    '        pocty[s] = pocty.get(s, 0) + 1',
+    '    return pocty',
+  ].join('\n'), 'Trik je `get(s, 0)`: u nového slova začne na 0, u známého vezme dosavadní počet.', 3);
+  w('Nákup v obchodě', 'Hráč má `var penize := 70`. Napiš kód, který koupí "meč" z `cenik`: když má dost peněz, odečte cenu a vypíše „Koupeno“, jinak vypíše „Málo peněz“.', [
+    'if penize >= cenik["meč"]:',
+    '    penize -= cenik["meč"]',
+    '    print("Koupeno")',
+    'else:',
+    '    print("Málo peněz")',
+  ].join('\n'), 'Pozor na `>=` – když má hráč přesně tolik, kolik předmět stojí, nákup má projít.', 2);
+
+  topic = 'Řetězce (String)';
+  w('Iniciály', 'Napiš funkci `inicialy(jmeno: String, prijmeni: String) -> String`. Pro "Jan" a "Novák" vrátí `J.N.`.', [
+    'func inicialy(jmeno: String, prijmeni: String) -> String:',
+    '    return jmeno[0] + "." + prijmeni[0] + "."',
+  ].join('\n'), 'Text se indexuje jako pole, `jmeno[0]` je první znak (zase text). Jinak: `jmeno.left(1)`.', 2);
+  w('Obrácený text', 'Napiš funkci `obrat(text: String) -> String`, která vrátí text pozpátku. Pro "kolo" vrátí "olok".', [
+    'func obrat(text: String) -> String:',
+    '    var vysledek = ""',
+    '    for znak in text:',
+    '        vysledek = znak + vysledek',
+    '    return vysledek',
+  ].join('\n'), 'Každý další znak se přidá na začátek, takže se pořadí otočí. Jinak: cyklus `for i in range(text.length() - 1, -1, -1)` a `vysledek += text[i]`.', 3);
+  w('Rozdělení příkazu', 'Hráč napsal do konzole `var vstup = "jdi sever"`. Napiš kód, který text rozdělí podle mezery, první slovo uloží do `prikaz`, druhé do `smer` a obě vypíše.', [
+    'var casti = vstup.split(" ")',
+    'var prikaz = casti[0]',
+    'var smer = casti[1]',
+    'print(prikaz, " ", smer)',
+  ].join('\n'), '`split()` vrátí pole kusů textu. Ve skutečné hře nejdřív zkontroluj `casti.size()`, jinak by příkaz bez druhého slova spadl.', 2);
+  w('Skóre s nulami', 'Pro `var skore = 42` vypiš `Skóre: 00042` (vždy 5 číslic). Použij formátovací operátor `%`.', 'print("Skóre: %05d" % skore)', '`%05d` = celé číslo na 5 míst, zleva doplněné nulami. Jinak: `str(skore).pad_zeros(5)`.', 2);
+
+  topic = 'Skript uzlu';
+  w('Pohyb doprava', 'Napiš celý skript pro Node2D s proměnnou `rychlost` nastavitelnou v Inspektoru (výchozí 100.0), který uzel každý snímek posouvá doprava touto rychlostí v pixelech za sekundu.', [
+    'extends Node2D',
+    '',
+    '@export var rychlost: float = 100.0',
+    '',
+    'func _process(delta: float) -> void:',
+    '    position.x += rychlost * delta',
+  ].join('\n'), '`@export` zobrazí proměnnou v Inspektoru. Násobení `delta` zajistí stejnou rychlost při 30 i 144 FPS.', 2);
+  w('Popisek skóre', 'Uzel má podřízený Label pojmenovaný `Skore`. Napiš proměnnou `popisek`, která na něj odkazuje (až je uzel připravený), a funkci `_ready()`, která nastaví jeho text na „Skóre: 0“.', [
+    '@onready var popisek: Label = $Skore',
+    '',
+    'func _ready() -> void:',
+    '    popisek.text = "Skóre: 0"',
+  ].join('\n'), 'Bez `@onready` by se `$Skore` hledal dřív, než uzel existuje ve stromu, a proměnná by byla `null`.', 2);
+  w('Zmizení po třech sekundách', 'Napiš skript pro Node2D s proměnnou `zbyva := 3.0`, který v `_process` odpočítává čas a po 3 sekundách uzel smaže.', [
+    'extends Node2D',
+    '',
+    'var zbyva := 3.0',
+    '',
+    'func _process(delta: float) -> void:',
+    '    zbyva -= delta',
+    '    if zbyva <= 0:',
+    '        queue_free()',
+  ].join('\n'), '`delta` je čas od minulého snímku v sekundách, takže odečítáním dostaneš odpočet. Na totéž jde použít uzel Timer nebo `await get_tree().create_timer(3.0).timeout`.', 3);
+  w('Skrýt všechny děti', 'Napiš funkci `_ready()`, která projde všechny podřízené uzly a každý skryje.', [
+    'func _ready() -> void:',
+    '    for dite in get_children():',
+    '        dite.visible = false',
+  ].join('\n'), '`get_children()` vrací pole přímých dětí. Vlastnost `visible` mají jen viditelné uzly (Node2D, Control…), jinak by šlo použít `dite.hide()`.', 2);
+
+  topic = 'Vstup a pohyb';
+  w('Pohyb všemi směry', 'Napiš skript pro CharacterBody2D (pohled shora), který postavou pohybuje šipkami všemi směry (ui_left, ui_right, ui_up, ui_down) rychlostí 200.', [
+    'extends CharacterBody2D',
+    '',
+    'const RYCHLOST = 200.0',
+    '',
+    'func _physics_process(delta: float) -> void:',
+    '    var smer := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")',
+    '    velocity = smer * RYCHLOST',
+    '    move_and_slide()',
+  ].join('\n'), '`get_vector()` vrátí směr s délkou nejvýš 1, takže postava není šikmo rychlejší. Pořadí akcí: vlevo, vpravo, nahoru, dolů.', 3);
+  w('Skok s gravitací', 'Napiš `_physics_process` pro plošinovku (CharacterBody2D): gravitace 980 px/s², skok akcí "ui_accept" jen ze země rychlostí -400, pohyb do stran (ui_left, ui_right) rychlostí 250.', [
+    'const RYCHLOST = 250.0',
+    'const SKOK = -400.0',
+    'const GRAVITACE = 980.0',
+    '',
+    'func _physics_process(delta: float) -> void:',
+    '    if not is_on_floor():',
+    '        velocity.y += GRAVITACE * delta',
+    '    if Input.is_action_just_pressed("ui_accept") and is_on_floor():',
+    '        velocity.y = SKOK',
+    '    velocity.x = Input.get_axis("ui_left", "ui_right") * RYCHLOST',
+    '    move_and_slide()',
+  ].join('\n'), 'Gravitace je zrychlení, proto se do `velocity` přičítá krát `delta`. Skok je záporný, protože ve 2D roste y dolů.', 4);
+  w('Sprint', 'Napiš jeden řádek: proměnná `rychlost` bude 400.0, když hráč drží akci "sprint", jinak 200.0.', 'var rychlost := 400.0 if Input.is_action_pressed("sprint") else 200.0', '`is_action_pressed` platí po celou dobu držení. `is_action_just_pressed` jen ve snímku stisku – to se hodí na skok nebo výstřel.', 2);
+  w('Výstřel klávesou', 'V `_process` napiš podmínku, která při stisku akce "strelba" zavolá funkci `vystrel()`. Při držení klávesy se nesmí střílet každý snímek.', [
+    'func _process(delta: float) -> void:',
+    '    if Input.is_action_just_pressed("strelba"):',
+    '        vystrel()',
+  ].join('\n'), '`just_pressed` je true jen v jediném snímku, kdy hráč klávesu stiskl. S `is_action_pressed` by padala střela každý snímek.', 2);
+  w('Míření na myš', 'Napiš `_process` pro Node2D (např. dělo), ve kterém se uzel každý snímek natočí ke kurzoru myši.', [
+    'func _process(delta: float) -> void:',
+    '    look_at(get_global_mouse_position())',
+  ].join('\n'), '`look_at()` natočí osu x uzlu (doprava) k zadanému bodu. Proto má být sprite děla v klidu nakreslený mířící doprava.', 2);
+
+  topic = 'Signály a await';
+  w('Signál s parametrem', 'Napiš signál `skore_zmeneno` s parametrem `nove_skore: int`, proměnnou `skore := 0` a funkci `pridej_body(body: int)`, která body přičte a signál vyšle s novou hodnotou.', [
+    'signal skore_zmeneno(nove_skore: int)',
+    '',
+    'var skore := 0',
+    '',
+    'func pridej_body(body: int) -> void:',
+    '    skore += body',
+    '    skore_zmeneno.emit(skore)',
+  ].join('\n'), 'Hodnota z `emit()` se předá všem připojeným funkcím, třeba UI, které pak přepíše popisek.', 2);
+  w('Tlačítko Start', 'V `_ready()` připoj signál `pressed` tlačítka `$Start` k funkci `_on_start`. Tu funkci napiš tak, aby vypsala „Hra začíná“.', [
+    'func _ready() -> void:',
+    '    $Start.pressed.connect(_on_start)',
+    '',
+    'func _on_start() -> void:',
+    '    print("Hra začíná")',
+  ].join('\n'), 'Funkce se předává bez závorek – nevoláš ji, jen říkáš, kterou má Godot zavolat. Zápis `connect("pressed", self, "_on_start")` je z Godotu 3.', 2);
+  w('Sběr mince', 'Napiš skript pro Area2D mince: když do ní vstoupí těleso ve skupině "hrac", mince zmizí. Signál `body_entered` připoj v kódu.', [
+    'extends Area2D',
+    '',
+    'func _ready() -> void:',
+    '    body_entered.connect(_on_body_entered)',
+    '',
+    'func _on_body_entered(body: Node2D) -> void:',
+    '    if body.is_in_group("hrac"):',
+    '        queue_free()',
+  ].join('\n'), '`body_entered` předá těleso, které vstoupilo. Kontrola skupiny zajistí, že minci nesebere nepřítel.', 3);
+  w('Odpočet s pauzami', 'Napiš funkci `odpocet()`, která vypíše 3, 2, 1 s pauzou 1 sekunda po každém čísle a pak „Start!“. Použij `await` a `get_tree().create_timer()`.', [
+    'func odpocet() -> void:',
+    '    for i in range(3, 0, -1):',
+    '        print(i)',
+    '        await get_tree().create_timer(1.0).timeout',
+    '    print("Start!")',
+  ].join('\n'), '`await` funkci pozastaví, dokud časovač nevyšle `timeout`. Hra mezitím běží dál, nezamrzne.', 3);
+
+  topic = 'Scény, instance a třídy';
+  w('Vlastní třída Zbraň', 'Napiš soubor třídy `Zbran` (pomocí `class_name`, dědí z RefCounted) s proměnnými `jmeno: String` a `poskozeni: int`, které se nastaví v konstruktoru. Použití: `Zbran.new("Meč", 12)`.', [
+    'class_name Zbran',
+    'extends RefCounted',
+    '',
+    'var jmeno: String',
+    'var poskozeni: int',
+    '',
+    'func _init(p_jmeno: String, p_poskozeni: int) -> void:',
+    '    jmeno = p_jmeno',
+    '    poskozeni = p_poskozeni',
+  ].join('\n'), 'Konstruktor se v GDScriptu jmenuje `_init` a volá ho `new()`. Parametry mají jiné jméno než proměnné, aby je nepřekryly.', 3);
+  w('Boss dědí z nepřítele', 'Třída `Nepritel` (class_name, extends Node2D) má funkci `utok() -> int`, která vrací 5. Napiš skript bosse, který z ní dědí a jeho útok je dvojnásobek útoku rodiče.', [
+    'extends Nepritel',
+    '',
+    'func utok() -> int:',
+    '    return super() * 2',
+  ].join('\n'), '`extends` se jménem třídy z `class_name` z ní dědí. `super()` zavolá stejnojmennou funkci rodiče (totéž: `super.utok()`).', 3);
+  w('Bomba', 'Napiš funkci `bomba()`, která smaže všechny uzly ve skupině "nepratele".', [
+    'func bomba() -> void:',
+    '    for n in get_tree().get_nodes_in_group("nepratele"):',
+    '        n.queue_free()',
+  ].join('\n'), 'Kratší zápis: `get_tree().call_group("nepratele", "queue_free")` zavolá funkci na všech uzlech skupiny.', 2);
+  w('Střela do scény', 'Máš `const STRELA = preload("res://strela.tscn")`. Napiš funkci `vystrel()`, která vytvoří střelu, přidá ji do aktuální scény (`get_tree().current_scene`), ne jako dítě hráče, a umístí ji na pozici hráče (`global_position`).', [
+    'func vystrel() -> void:',
+    '    var s = STRELA.instantiate()',
+    '    get_tree().current_scene.add_child(s)',
+    '    s.global_position = global_position',
+  ].join('\n'), 'Kdyby byla střela dítě hráče, pohybovala by se s ním. Proto se přidává do scény a pozice se kopíruje přes `global_position`.', 3);
+  w('Restart a menu', 'Napiš dvě funkce: `restart()`, která znovu načte aktuální scénu, a `do_menu()`, která přepne na scénu "res://menu.tscn".', [
+    'func restart() -> void:',
+    '    get_tree().reload_current_scene()',
+    '',
+    'func do_menu() -> void:',
+    '    get_tree().change_scene_to_file("res://menu.tscn")',
+  ].join('\n'), 'Scény se přepínají přes SceneTree (`get_tree()`). V Godotu 3 se funkce jmenovala `change_scene()`.', 2);
+
   return list;
 })();
