@@ -131,6 +131,8 @@ Rozhraní a ukládání spravují `study-ux.js` a `study-ux.css`. Doporučení k
 
 Společný vzhled je v `appearance.css`, načítaném za styly jednotlivých modulů. Obsahuje barvy obou motivů, karty s SVG ikonami, typografii, zvýraznění vybrané odpovědi a mobilní rozložení. Úvod zdůrazňuje jednu hlavní akci: rychlou sadu, nebo pokračování v rozpracované sadě. Pokračování a procvičení chyb se zobrazují, když jsou dostupné.
 
+Než se stáhnou data (přes 1 MB skriptů v `data/`), ukazuje úvod načítací kostry (skeleton): šedé bloky místo statistik, pokroku, karty testu, pásu témat a karet předmětů. Kostry jsou přímo v `index.html` uvnitř kontejnerů `#testCards`, `#topicMarquee` a `#subjectCards` a skripty je samy přepíšou skutečným obsahem; styly jsou v `appearance.css` (sekce „Načítání: kostry“). Když se změní vzhled karet, uprav podle nich i kostry. Motiv se nastavuje hned v `<head>`, aby kostry neblikly v tmavém motivu.
+
 Aktuální runtime obsahuje 1761 úloh v 16 předmětech, z toho 280 v Němčině, 499 ze zápisů 2. ročníku v Notionu a 157 v modulu Godot. Přesné rozdělení podle předmětu a typu vypíše `node scripts/validate_questions.js`; počty na webu se odvozují přímo z aktivních dat.
 
 Modul **elektrotechnika** pokrývá elektrický proud, Ohmův zákon, rezistivitu a odpor vodiče a závislost odporu na teplotě. Obsahuje výběr odpovědí, přiřazování, výpočty, třídění, scénář a krátké vysvětlení s vlastní kontrolou. Přepis dodaných poznámek je v `materialy/elektrotechnika/zdroj/elektrotechnika.md`. U neúplného příkladu s měděným vinutím je pro výpočet výslovně zadáno zaokrouhlení α = 0,004 K⁻¹; tato hodnota na fotografii chybí.

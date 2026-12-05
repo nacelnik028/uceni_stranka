@@ -487,6 +487,47 @@ footer .footer-keys{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 @keyframes palette-in{from{opacity:0;transform:translateY(-10px) scale(.97)}}
 @keyframes float-up{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.05)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
 
+/* ---------- Načítání: kostry (skeleton) ----------
+   Kostry jsou přímo v index.html (statistiky, pokrok, testy, pás témat, předměty).
+   Než se stáhnou data, drží místo; skripty je pak přepíšou skutečným obsahem (innerHTML / textContent).
+   Lesk běží přes background-attachment:fixed, takže přejíždí všechny kostry naráz jako jeden pruh. */
+:root{--sk-base:color-mix(in srgb,var(--text) 7%,transparent);--sk-hi:color-mix(in srgb,var(--text) 14%,transparent)}
+:root[data-theme="light"]{--sk-base:color-mix(in srgb,var(--text) 8%,transparent);--sk-hi:rgba(255,255,255,.85)}
+.sk{display:block;border-radius:8px;background-color:var(--sk-base);background-image:linear-gradient(100deg,transparent 40%,var(--sk-hi) 50%,transparent 60%);background-size:200vw 100%;background-repeat:no-repeat;background-attachment:fixed;animation:sk-sweep 1.8s linear infinite}
+.sk.sk-num{display:inline-block;vertical-align:-.06em;width:var(--w,1.6em);height:.78em;border-radius:.22em;font-size:inherit}
+.sk-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sk-card{display:flex;flex-direction:column;min-width:0;min-height:248px;padding:22px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 86%,transparent),color-mix(in srgb,var(--panel-solid) 66%,transparent));box-shadow:var(--surface-shadow)}
+.sk-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.sk-icon{width:50px;height:50px;border-radius:15px}
+.sk-arrow{width:34px;height:34px;border-radius:50%}
+.sk-title{width:58%;height:20px;border-radius:7px}
+.sk-card:nth-child(3n+1) .sk-title{width:46%}
+.sk-card:nth-child(3n) .sk-title{width:68%}
+.sk-line{height:11px;margin-top:14px;border-radius:6px}
+.sk-line+.sk-line{margin-top:9px}
+.sk-line.short{width:72%}
+.sk-card:nth-child(even) .sk-line.short{width:54%}
+.sk-foot{margin-top:auto;padding-top:20px}
+.sk-meta{width:44%;height:10px;border-radius:5px}
+.sk-bar{height:6px;margin-top:14px;border-radius:99px}
+.sk-test{min-height:300px}
+.sk-test .sk-top{justify-content:flex-start}
+.sk-test .sk-arrow{margin-left:auto}
+.sk-pill{width:64px;height:26px;border-radius:999px}
+.sk-badges{display:flex;gap:6px;margin-top:14px}
+.sk-badge{width:76px;height:19px;border-radius:999px}
+.sk-badge+.sk-badge{width:104px}
+.sk-row{display:flex;gap:10px;width:max-content}
+.sk-row+.sk-row{margin-left:-70px}
+.sk-chip{width:150px;height:40px;border-radius:999px}
+.sk-chip:nth-child(4n+2){width:210px}
+.sk-chip:nth-child(4n+3){width:118px}
+.sk-chip:nth-child(4n){width:178px}
+.sk-week{height:30px;margin-bottom:14px;border-radius:7px}
+/* Kruh pokroku: dokud effects.js nespočítá skutečný stav (přidá html.fx-ready), neukazovat žádný oblouk. */
+:root:not(.fx-ready) .ring-fg{stroke-opacity:0}
+@keyframes sk-sweep{from{background-position:-130vw 0}to{background-position:30vw 0}}
+
 /* ---------- Responzivita ---------- */
 @media(min-width:761px){.study-title>div{position:relative;padding-right:200px}#studyGuidesButton{position:absolute;right:0;top:4px;margin-top:0;font-size:13px}}
 @media(max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{gap:32px}.search-trigger{min-width:0}.search-trigger .search-text{display:none}}
@@ -568,6 +609,7 @@ footer .footer-keys{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 }
 @media(max-width:600px){
   .cards{grid-template-columns:1fr}.card{padding:18px;border-radius:20px}.card-top{margin-bottom:12px}.card p{max-width:45ch}.card .card-meta{padding-top:12px}
+  .sk-card{padding:18px;border-radius:20px;min-height:214px}.sk-test{min-height:270px}.sk-top{margin-bottom:12px}.sk-foot{padding-top:16px}
   .guide-grid{grid-template-columns:1fr}
   .card-glyph{width:120px;height:120px}
 }
@@ -579,6 +621,7 @@ footer .footer-keys{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){
   .aurora,.grad-text,.stat strong,.start-panel::before,.brand-mark::after,.live-dot::after,.progress-fill::after,.rotator-word .caret,.player-stat.streak .player-icon span{animation:none!important}
   .card,.exercise,.guide-card,.set-stats,.output.ok,.output.bad,.order-chip,.toast,.palette,.palette-backdrop{animation:none!important}
+  .sk{animation:none!important;background-image:none}
   .marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
   .marquee-row{animation:none!important;width:auto}
   .marquee-row [data-dup]{display:none}
