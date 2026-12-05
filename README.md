@@ -104,6 +104,7 @@ Pro přípravu na konkrétní písemku vzniká samostatná stránka v kořeni (`
 | Stránka | Test | Obsah |
 |---|---|---|
 | [`test-cj-aj-2026-11-19.html`](test-cj-aj-2026-11-19.html) | ČJ a AJ, čt 19. 11. 2026 | ČJ: romantismus, 6 témat, 148 otázek jen ze zápisů. AJ: 5 témat, 189 otázek, nejvíc will / going to (53) a první podmínková věta (46). U obou i „Všechna témata“ (kvíz ze všech otázek, celý tahák, všechny kartičky) |
+| [`test-eko-zdb-2026-12-11.html`](test-eko-zdb-2026-12-11.html) | EKO a ZDB, pá 11. 12. 2026 | EKO (nabídka, poptávka, trh, cena): 5 témat, 110 otázek a 44 kartiček, nejvíc rovnovážná cena (22, v taháku graf nabídky a poptávky) a typy trhu a konkurence (38). Prostá / rozšířená / zúžená reprodukce a rozdělování jsou jen „Souvislost“ a do zkušebního testu nejdou. ZDB (MS SQL Server – klíčové komponenty, systémové databáze): 6 témat, 141 otázek a 63 kartiček, nejvíc služby Engine / Agent / Browser (28) a systémové databáze (35); edice jsou doplňující. Doplňovačky s čísly portů mají `exact: 1` (bez tolerance překlepu, aby TCP 1434 neprošlo za 1433) |
 
 ## Studijní přehledy
 

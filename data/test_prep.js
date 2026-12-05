@@ -12,5 +12,14 @@ window.TEST_PREP = [
     popis: "ČJ: romantismus – Lermontov, Puškin, Mácha, Tyl, Erben. AJ: will / going to, první podmínková věta, spojovací výrazy, předpony a svět práce.",
     otazek: 337,
     karticek: 191
+  },
+  {
+    soubor: "test-eko-zdb-2026-12-11.html",
+    nazev: "Ekonomika a databáze",
+    datum: "2026-12-11",
+    predmety: ["Ekonomika", "Databáze"],
+    popis: "EKO: trh, nabídka a poptávka, rovnovážná cena, typy trhu a konkurence. ZDB: MS SQL Server – služby, nástroje SSMS/SSIS/SSAS/SSRS, soubory MDF/NDF/LDF a systémové databáze.",
+    otazek: 251,
+    karticek: 107
   }
 ];
