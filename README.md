@@ -85,6 +85,8 @@ Pro přípravu na konkrétní písemku vzniká samostatná stránka v kořeni (`
 
 **Pravidlo: procvičování na test se počítá do denní série.** Každá odpověď v kvízu i každá kartička („Umím“ / „Ještě ne“) přičte 1 k dnešku v `procvicovna-activity:v1` v `localStorage`, stejně jako odpověď na hlavní stránce. Ta z toho počítá „dní v řadě“ i graf týdne. Klávesy `1`–`4` se berou podle fyzické klávesy (`e.code`), takže fungují i na české klávesnici (`+ ě š č`).
 
+**Pravidlo: zvuky na stránce testu.** Krátké tóny skládá prohlížeč sám (Web Audio API, modul `Sound` ve stránce), žádné zvukové soubory. Otočení kartičky = jemný švih, Umím / správně = „ding-ding“, Ještě ne / špatně = měkký nižší tón, všechny kartičky hotové nebo výsledek od 90 % = fanfára, výsledek 50–89 % = krátký tón, pod 50 % ticho. V ostrém režimu testu je během testu ticho. Přepínač 🔊 je v hlavičce vedle motivu, klávesa `M`; stav se pamatuje v `procvicovna-sound` v `localStorage` (výchozí zapnuto, při omezení pohybu v systému vypnuto). Každá nová stránka testu má zvuky taky.
+
 **Pravidlo: kontrola psaných odpovědí (doplňovačky).** Kontrolu dělá `Norm.check()` ve stránce testu. Správnou odpověď nesmí shodit drobnost v zápisu, špatná ale projít nesmí.
 
 - **Vždy:** nezáleží na velikosti písmen, diakritice, interpunkci, uvozovkách, mezerách ani na typu apostrofu (`’` = `'`).

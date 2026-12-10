@@ -143,6 +143,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px
 .theme-btn{border-color:var(--line);font-size:13px;color:var(--muted);padding:9px 12px}
 .theme-btn:hover{color:var(--text)}
 .theme-btn svg{transition:transform .5s var(--spring)}.theme-btn:hover svg{transform:rotate(25deg)}
+.sound-btn:hover svg{transform:scale(1.1)}
+.sound-btn[aria-pressed="false"]{opacity:.75}
 
 /* ---------- Drobečková navigace ---------- */
 .crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:8px 0 10px}
@@ -474,11 +476,12 @@ main{overflow-x:clip}
       <a href="#/eko" data-s="eko">Ekonomika</a>
       <a href="#/zdb" data-s="zdb">Databáze</a>
     </nav>
+    <button type="button" class="ghost theme-btn sound-btn" id="soundToggle" aria-label="Zvuky"></button>
     <button type="button" class="ghost theme-btn" id="themeToggle" aria-label="Přepnout motiv"></button>
   </div>
 </header>
 <main id="app" class="wrap" tabindex="-1"></main>
-<footer class="wrap foot">Klávesy: <kbd>1</kbd>–<kbd>4</kbd> výběr · <kbd>Enter</kbd> zkontrolovat / další · <kbd>Mezerník</kbd> otočit kartu · <kbd>←</kbd> Ještě ne · <kbd>→</kbd> Umím</footer>
+<footer class="wrap foot">Klávesy: <kbd>1</kbd>–<kbd>4</kbd> výběr · <kbd>Enter</kbd> zkontrolovat / další · <kbd>Mezerník</kbd> otočit kartu · <kbd>←</kbd> Ještě ne · <kbd>→</kbd> Umím · <kbd>M</kbd> zvuk</footer>
 <script>
 /* Pomocné konstruktory otázek
    M = výběr ze 4 možností (a = správně, w = 3 špatné), F = doplňovačka (a = uznávané odpovědi),
@@ -1396,6 +1399,88 @@ DATA.zdb = {
     } catch (e) { /* bez úložiště se série jen nezapíše */ }
   }
 
+  /* ---------- zvuky ----------
+     Krátké tóny skládá prohlížeč sám (Web Audio API), žádné zvukové soubory.
+     Zapnuto/vypnuto se pamatuje v localStorage („procvicovna-sound“). Výchozí stav:
+     zapnuto, jen při omezení pohybu v systému vypnuto, dokud si to člověk nezapne. */
+  var Sound = (function () {
+    var KEY = "procvicovna-sound", ctx = null, master = null, on;
+    var calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    try { var v = localStorage.getItem(KEY); on = v === null ? !calm : v === "1"; } catch (e) { on = !calm; }
+    function ac() {
+      if (!ctx) {
+        var A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+        try { ctx = new A(); } catch (e) { return null; }
+        master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination);
+      }
+      if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+      return ctx;
+    }
+    // jeden tón s měkkým náběhem a doznívání (bez lupnutí)
+    function tone(c, f, t, dur, type, vol, fEnd) {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(f, t);
+      if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    // „švih“ při otočení kartičky: krátký šum přes pásmový filtr, který jede nahoru
+    function swish(c, t) {
+      var dur = 0.14, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      var src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = buf; flt.type = "bandpass"; flt.Q.value = 1.2;
+      flt.frequency.setValueAtTime(700, t); flt.frequency.exponentialRampToValueAtTime(2600, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(master);
+      src.start(t); src.stop(t + dur + 0.02);
+    }
+    var SFX = {
+      flip: function (c, t) { swish(c, t); },
+      // správně / Umím: dva stoupající tóny „ding-ding“
+      yes: function (c, t) { tone(c, 880, t, 0.14, "sine", 0.16); tone(c, 1318.5, t + 0.075, 0.22, "sine", 0.14); },
+      // špatně / Ještě ne: jeden měkký klesající tón, žádný bzučák
+      no: function (c, t) { tone(c, 330, t, 0.24, "triangle", 0.13, 250); },
+      // výsledek 50–89 %: krátký příjemný tón
+      nice: function (c, t) { tone(c, 659.3, t, 0.16, "sine", 0.14); tone(c, 987.8, t + 0.1, 0.3, "sine", 0.12); },
+      // hotovo / výsledek od 90 %: fanfára C–E–G–C
+      done: function (c, t) {
+        [523.3, 659.3, 784, 1046.5].forEach(function (f, i) { tone(c, f, t + i * 0.09, i === 3 ? 0.45 : 0.16, "triangle", 0.12); });
+        tone(c, 1568, t + 0.27, 0.4, "sine", 0.05);
+      }
+    };
+    function play(name) {
+      if (!on || !SFX[name]) return;
+      var c = ac(); if (!c) return;
+      try { SFX[name](c, c.currentTime + 0.01); } catch (e) { /* bez zvuku */ }
+    }
+    function set(v) {
+      on = !!v;
+      try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) { /* jen pro tuto návštěvu */ }
+      paint();
+      if (on) play("yes"); // potvrzení (a odemčení zvuku v Safari)
+    }
+    var ON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.3 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+    var OFF_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>';
+    function paint() {
+      var b = document.getElementById("soundToggle"); if (!b) return;
+      b.innerHTML = (on ? ON_SVG : OFF_SVG) + '<span class="theme-label">' + (on ? "Zvuk" : "Ztlumeno") + "</span>";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-label", on ? "Vypnout zvuky (M)" : "Zapnout zvuky (M)");
+      b.title = b.getAttribute("aria-label");
+    }
+    paint();
+    var btn = document.getElementById("soundToggle");
+    if (btn) btn.addEventListener("click", function () { set(!on); });
+    return { play: play, toggle: function () { set(!on); } };
+  })();
+
   /* ---------- příprava dat ---------- */
   var SUBJECTS = ["eko", "zdb"];
   SUBJECTS.forEach(function (sk) {
@@ -1683,6 +1768,7 @@ DATA.zdb = {
     var it = cur(); if (!it || it.done || !it.revealed) return;
     var txt = $("#ans").value.trim();
     record(it, ok, (ok ? "věděl jsem" : "nevěděl jsem") + (txt ? " – „" + txt + "“" : ""));
+    if (!Q.strict) Sound.play(ok ? "yes" : "no");
     $$(".self .btn", Q.mount).forEach(function (b) { b.disabled = true; if ((b.dataset.k === "1") === ok) b.classList.add("chosen"); else b.classList.add("dimmed"); });
     $("#ans").disabled = true;
     var fb = $("#fb"); fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "bad");
@@ -1692,6 +1778,7 @@ DATA.zdb = {
   }
   function showFb(ok, correct, extra) {
     var it = cur(), fb = $("#fb");
+    Sound.play(ok ? "yes" : "no");
     fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "bad");
     fb.innerHTML = '<div class="fb-h">' + (ok ? "✓ Správně!" : "✗ Špatně") + "</div>" +
       (correct ? '<div class="fb-a">Správná odpověď: <b>' + correct + "</b></div>" : "") +
@@ -1727,6 +1814,7 @@ DATA.zdb = {
       if (b[Q.key] == null || pct > b[Q.key]) { newBest = b[Q.key] != null; b[Q.key] = pct; store.set("best", b); }
     }
     var secs = Math.round((Date.now() - Q.t0) / 1000);
+    if (n) Sound.play(pct >= 90 ? "done" : pct >= 50 ? "nice" : "");
     var grade = pct >= 90 ? "Výborně!" : pct >= 75 ? "Dobře, ještě kousek." : pct >= 50 ? "Půl napůl – zopakuj chyby." : "Projdi tahák a zkus to znovu.";
     var label = Q.mode === "retry" ? "Opakování chyb" : Q.mode === "mistakes" ? "Moje chyby" : Q.mode === "test" ? "Zkušební test" + (Q.strict ? " (ostrý režim)" : "") : "Kvíz";
     Q.mount.innerHTML =
@@ -1845,11 +1933,12 @@ DATA.zdb = {
     if (pctOld !== pctNew) { void bar.offsetWidth; bar.style.width = pctNew + "%"; }
   }
   var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  function flip() { if (!C || !C.queue.length || C.busy) return; C.flipped = !C.flipped; $("#card").classList.toggle("on", C.flipped); }
+  function flip() { if (!C || !C.queue.length || C.busy) return; C.flipped = !C.flipped; $("#card").classList.toggle("on", C.flipped); Sound.play("flip"); }
   // Umím → karta s razítkem odletí doprava; Ještě ne → odletí doleva a vrátí se na konec balíčku
   function cardAnswer(yes) {
     if (!C || !C.queue.length || C.busy) return;
     recordActivity();
+    Sound.play(yes ? "yes" : "no");
     var deck = C;
     var finish = function () {
       if (C !== deck) return; // mezitím se přešlo jinam
@@ -1876,6 +1965,7 @@ DATA.zdb = {
   function cardNo() { cardAnswer(false); }
   function cardsDone() {
     var miss = Object.keys(C.missed).map(Number);
+    Sound.play("done");
     C.mount.innerHTML = '<section class="result"><div class="ring" style="--p:100"><span>✓</span></div><div><h2>Hotovo!</h2><p>Všech ' + C.total + " karet je za tebou. Napoprvé správně: " + (C.total - miss.length) + " z " + C.total + ".</p></div></section>" +
       '<div class="acts"><button type="button" class="btn primary" id="again">Znovu všechny</button>' +
       (miss.length ? '<button type="button" class="btn" id="hard">Jen ty, co nešly napoprvé (' + miss.length + ")</button>" : "") + "</div>";
@@ -1889,6 +1979,7 @@ DATA.zdb = {
     if (e.altKey || e.metaKey) return;
     var t = e.target || {}, tag = (t.tagName || "").toUpperCase();
     var typing = tag === "INPUT" || tag === "TEXTAREA";
+    if (!typing && !e.ctrlKey && (e.code === "KeyM" || e.key === "m" || e.key === "M")) { e.preventDefault(); Sound.toggle(); return; }
     if (view === "quiz" && cur()) return quizKey(e, t, tag, typing);
     if (view === "cards" && C && C.queue.length) return cardKey(e, typing);
     if (view === "testsetup" && e.key === "Enter" && tag !== "BUTTON" && tag !== "A" && !typing) { var g = $("#go"); if (g) { e.preventDefault(); g.click(); } }
