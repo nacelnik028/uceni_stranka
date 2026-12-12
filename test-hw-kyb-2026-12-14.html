@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#05080a">
 <!-- Stejná ikona jako favicon.svg hlavní stránky, vložená přímo (funguje i offline bez dalších souborů) -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236cb6ff'/%3E%3Cpath d='m17 32 10 10 20-22' fill='none' stroke='%2306121f' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<title>Procvičování na testy 14. 12. – HW a KYB</title>
+<title>Procvičování na testy 14. 12. – HW, KYB a OSY</title>
 <!-- Jeden samostatný soubor: funguje offline, bez instalace. Vzhled převzatý z hlavní stránky Procvičovny (appearance.css).
      Písma se načtou jen online; offline se použije systémové písmo. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,8 +63,10 @@
 /* Barvy předmětů – stejné jako na hlavní stránce */
 [data-subject="Hardware"]{--subject-color:#ff6b5a}
 [data-subject="Kybernetická bezpečnost"]{--subject-color:#34e0c8}
+[data-subject="Operační systémy"]{--subject-color:#4fd0ff}
 :root[data-theme="light"] [data-subject="Hardware"]{--subject-color:#c23a2a}
 :root[data-theme="light"] [data-subject="Kybernetická bezpečnost"]{--subject-color:#0b8a7a}
+:root[data-theme="light"] [data-subject="Operační systémy"]{--subject-color:#0b7fb0}
 
 /* ---------- Základ ---------- */
 *{box-sizing:border-box}
@@ -138,6 +140,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px
 .top-right{display:flex;align-items:center;gap:8px}
 .tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel-solid) 70%,transparent)}
 .tabs a{display:flex;align-items:center;min-height:38px;padding:6px 14px;border-radius:10px;color:var(--muted);font-weight:600;font-size:14px;text-decoration:none}
+.t-short{display:none}
 .tabs a:hover{color:var(--text);background:var(--hover)}
 .tabs a[aria-current="page"]{background:var(--btn-grad);color:var(--ink);box-shadow:0 8px 22px -10px var(--accent-glow)}
 .theme-btn{border-color:var(--line);font-size:13px;color:var(--muted);padding:9px 12px}
@@ -419,6 +422,7 @@ main{overflow-x:clip}
 @media(max-width:480px){
   .brand-text{display:none}
   .tabs a{padding:6px 12px}
+  .t-long{display:none}.t-short{display:inline}
   .hero h1{font-size:44px}
   .stat{padding:12px}
   .stat strong{font-size:24px}
@@ -458,8 +462,9 @@ main{overflow-x:clip}
   </a>
   <div class="top-right">
     <nav class="tabs" aria-label="Předmět">
-      <a href="#/hw" data-s="hw">Hardware</a>
+      <a href="#/hw" data-s="hw"><span class="t-long">Hardware</span><span class="t-short">HW</span></a>
       <a href="#/kyb" data-s="kyb">Kyber</a>
+      <a href="#/osy" data-s="osy">OSY</a>
     </nav>
     <button type="button" class="ghost theme-btn sound-btn" id="soundToggle" aria-label="Zvuky"></button>
     <button type="button" class="ghost theme-btn" id="themeToggle" aria-label="Přepnout motiv"></button>
@@ -1627,6 +1632,454 @@ DATA.kyb = {
   ]
 };
 
+/* OPERAČNÍ SYSTÉMY – UEFI: z prezentace OrgPad „OSY - 2. ročník“ (cesta UEFI) a ze zápisu UEFI v Notionu */
+DATA.osy = {
+  name: "Operační systémy",
+  subject: "Operační systémy",
+  heroPre: "Na test z",
+  heroWord: "UEFI",
+  lead: "UEFI: firmware a čip, fáze startu, boot manager a bootloader, BCD a Secure Boot. Z prezentace v OrgPadu a z tvého zápisu v Notionu.",
+  testInfo: "25 náhodných otázek z pěti témat, nejvíc na fáze startu (SEC, PEI, DXE, BDS) a na to, jak se spouští Windows a Linux.",
+  openInTest: 2,
+  quotas: { zakl: 4, cip: 5, faze: 6, boot: 5, sec: 5 },
+  topics: [
+/* ───────────────────────── 1. UEFI A ZÁKLADNÍ POJMY ───────────────────────── */
+{
+  id: "zakl", title: "UEFI a základní pojmy", sub: "firmware, Setup, boot manager, bootloader",
+  sheet: `
+<h3>UEFI</h3>
+<ul>
+<li><b>Unified Extensible Firmware Interface</b> – moderní firmware základní desky.</li>
+<li>Připravuje hardware počítače <b>před spuštěním operačního systému</b>.</li>
+<li>Funguje jako <b>rozhraní mezi hardwarem a OS</b>, spravuje spouštění (bootování) a umožňuje měnit základní nastavení počítače.</li>
+</ul>
+
+<h3>Nebo také takhle</h3>
+<ul>
+<li><b>UEFI je standard, který určuje, jak firmware počítače předává řízení operačnímu systému a jaké služby při tom poskytuje jeho zavaděči.</b></li>
+<li>Po zapnutí počítače se jako první spustí <b>firmware základní desky</b>: připraví hardware, vybere zaváděcí položku a spustí <b>zavaděč (bootloader)</b> OS.</li>
+<li>Bootloader může při své práci využívat <b>služby firmwaru</b>, například pro čtení souborů z disku.</li>
+<li><b>UEFI stanovuje pravidla, podle kterých firmware a zavaděč spolupracují</b> – výrobci desek i tvůrci OS se tak řídí stejnou specifikací.</li>
+</ul>
+
+<h3>Základní pojmy</h3>
+<div class="tablewrap"><table class="stack">
+<tr><th>Pojem</th><th>Význam</th></tr>
+<tr><td><b>UEFI</b></td><td>standard, podle kterého spolupracují firmware a zavaděč</td></tr>
+<tr><td><b>Firmware UEFI</b></td><td>SW v počítači, který tento standard implementuje a zajišťuje počáteční start</td></tr>
+<tr><td><b>Čip SPI flash</b></td><td>fyzická paměť/čip na základní desce, ve které je firmware typicky uložen</td></tr>
+<tr><td><b>UEFI Setup</b></td><td>konfigurační program firmwaru – změna nastavení počítače, např. pořadí zavádění OS</td></tr>
+<tr><td><b>Boot manager</b></td><td>správce zavádění – vybírá, <b>který OS</b> a s jakými parametry bude spuštěn</td></tr>
+<tr><td><b>Bootloader</b></td><td>zavaděč – <b>načte jádro</b> a další součásti, připraví parametry zavádění a <b>předá řízení jádru OS</b></td></tr>
+</table></div>
+<div class="warn"><b>Boot manager a bootloader</b> mohou být dva samostatné programy/soubory, nebo mohou být obě role <b>sloučeny do jednoho programu</b>.</div>`,
+  qs: [
+    F("Rozepiš zkratku UEFI: ___ (anglicky)", ["Unified Extensible Firmware Interface"], "UEFI = Unified Extensible Firmware Interface."),
+    M("Co je <b>UEFI</b>?", "moderní firmware základní desky", ["souborový systém pro disky SSD", "jádro operačního systému Windows", "ovladač grafické karty"], "UEFI je moderní firmware základní desky, který připravuje HW před spuštěním OS."),
+    M("Kdy UEFI připravuje hardware počítače?", "před spuštěním operačního systému", ["až po přihlášení uživatele", "jen při instalaci ovladačů", "až po spuštění jádra OS"], "Firmware připraví hardware ještě před spuštěním OS."),
+    M("Mezi čím funguje UEFI jako rozhraní?", "mezi hardwarem a operačním systémem", ["mezi uživatelem a aplikací", "mezi dvěma počítači v síti", "mezi procesorem a pevným diskem"], "UEFI funguje jako rozhraní mezi hardwarem a OS."),
+    M("Co podle prezentace UEFI jako <b>standard</b> určuje?", "jak firmware předává řízení OS a jaké služby při tom poskytuje zavaděči", ["jak se formátuje disk na NTFS", "jak vypadá plocha Windows", "jakou rychlostí běží procesor"], "UEFI je standard, který určuje, jak firmware předává řízení OS a jaké služby poskytuje jeho zavaděči."),
+    M("Co se po zapnutí počítače spustí <b>jako první</b>?", "firmware základní desky", ["jádro OS", "bootloader", "antivirový program"], "Po zapnutí se jako první spustí firmware základní desky."),
+    M("Co firmware po zapnutí dělá? Vyber správné pořadí.", "připraví HW → vybere zaváděcí položku → spustí bootloader", ["spustí bootloader → připraví HW → vybere položku", "načte jádro → připraví HW → spustí bootloader", "vybere položku → spustí jádro → připraví HW"], "Firmware připraví hardware, vybere zaváděcí položku a spustí zavaděč OS."),
+    M("K čemu může bootloader využít <b>služby firmwaru</b>?", "například ke čtení souborů z disku", ["k nastavení tapety", "ke stažení aktualizací z internetu", "k vytvoření uživatelského účtu"], "Bootloader může při své práci využívat služby firmwaru, např. čtení souborů z disku."),
+    M("Proč je dobré, že UEFI je <b>specifikace</b>?", "výrobci desek i tvůrci OS se řídí stejnými pravidly", ["každý výrobce si může udělat vlastní pravidla", "díky tomu není potřeba operační systém", "aby šel počítač spustit bez procesoru"], "UEFI stanovuje pravidla spolupráce firmwaru a zavaděče – výrobci desek a tvůrci OS se řídí stejnou specifikací."),
+    M("Co je <b>firmware UEFI</b>?", "SW v počítači, který implementuje standard UEFI a zajišťuje počáteční start", ["fyzický čip na desce", "konfigurační program firmwaru", "soubor s jádrem OS"], "Firmware UEFI = software, který standard implementuje a zajišťuje počáteční start."),
+    M("Co je <b>UEFI Setup</b>?", "konfigurační program firmwaru, kde lze měnit nastavení počítače", ["zavaděč operačního systému", "databáze zakázaných zavaděčů", "instalátor Windows"], "UEFI Setup je konfigurační program firmwaru, např. pro změnu pořadí zavádění."),
+    M("Co lze typicky změnit v <b>UEFI Setupu</b>?", "pořadí zavádění OS", ["heslo k Wi-Fi síti", "barvu ikon na ploše", "velikost písma v prohlížeči"], "Příklad z prezentace: pořadí zavádění OS."),
+    M("Co dělá <b>boot manager</b>?", "vybírá, který OS a s jakými parametry bude spuštěn", ["načte jádro a předá mu řízení", "uchovává firmware na desce", "ověřuje podpisy aktualizací db"], "Boot manager = správce zavádění, vybírá OS a parametry."),
+    M("Co dělá <b>bootloader</b>?", "načte jádro, připraví parametry zavádění a předá řízení jádru OS", ["vybírá jen pořadí disků", "mění nastavení v UEFI Setupu", "maže soubory z disku"], "Bootloader = zavaděč, načte jádro a předá mu řízení."),
+    M("Musí být boot manager a bootloader dva samostatné programy?", "ne – mohou být sloučeny do jednoho programu", ["ano, vždy", "ano, jinak OS nenaběhne", "ne – bootloader vůbec neexistuje"], "Mohou to být dva samostatné programy, nebo mohou být obě role sloučené do jednoho programu."),
+    F("Česky se bootloaderu říká ___.", ["zavaděč", "zavaděč OS", "zavaděč operačního systému"], "Bootloader = zavaděč."),
+    F("Konfigurační program firmwaru se jmenuje UEFI ___.", ["Setup"], "UEFI Setup.", { exact: 1 }),
+    O("Vysvětli rozdíl mezi boot managerem a bootloaderem.", "<b>Boot manager</b> (správce zavádění) vybírá, <b>který OS</b> a s jakými parametry se spustí. <b>Bootloader</b> (zavaděč) <b>načte jádro</b> a další součásti, připraví parametry a <b>předá řízení jádru</b>. Mohou být samostatné, nebo sloučené v jednom programu."),
+    O("Co dělá firmware po zapnutí počítače (3 kroky)?", "1. <b>připraví hardware</b>, 2. <b>vybere zaváděcí položku</b>, 3. <b>spustí zavaděč (bootloader)</b> OS. Bootloader pak může využívat služby firmwaru, např. čtení souborů z disku.")
+  ],
+  cards: [
+    ["UEFI", "<b>Unified Extensible Firmware Interface</b> – moderní firmware základní desky"],
+    ["Co UEFI dělá", "připraví HW <b>před spuštěním OS</b>, je rozhraním HW ↔ OS, řídí bootování"],
+    ["UEFI jako standard", "určuje, jak firmware <b>předává řízení OS</b> a jaké služby poskytuje zavaděči"],
+    ["Co se spustí jako první", "<b>firmware základní desky</b>"],
+    ["Firmware UEFI", "SW, který standard <b>implementuje</b> a zajišťuje počáteční start"],
+    ["Čip SPI flash", "fyzická paměť na desce, kde je <b>uložen firmware</b>"],
+    ["UEFI Setup", "konfigurační program firmwaru (např. <b>pořadí zavádění</b>)"],
+    ["Boot manager", "správce zavádění – <b>vybere OS</b> a parametry"],
+    ["Bootloader", "zavaděč – <b>načte jádro</b> a předá mu řízení"],
+    ["Boot manager + bootloader", "dva programy, nebo <b>sloučené v jednom</b>"]
+  ]
+},
+/* ───────────────────────── 2. UEFI JAKO ČIP ───────────────────────── */
+{
+  id: "cip", title: "UEFI jako čip a co je v něm", sub: "SPI NOR flash, FV, FFS, NVRAM, Setup",
+  sheet: `
+<h3>UEFI jako čip (HW)</h3>
+<ul>
+<li>Po zapnutí musí procesor začít vykonávat kód <b>ještě před inicializací RAM</b> a zpřístupněním úložiště (např. SSD).</li>
+<li>Tento kód je součástí <b>firmwaru základní desky – UEFI</b>.</li>
+<li>Je uložen v <b>nevolatilní paměti SPI NOR flash</b> – „čip UEFI“.</li>
+<li><b>SPI</b> (<i>Serial Peripheral Interface</i>) označuje komunikační rozhraní.</li>
+<li>Nastavení firmwaru se dělá v konfiguračním rozhraní <b>UEFI Setup</b>.</li>
+<li>Část kódu UEFI se používá už v raných fázích startu; <b>po zprovoznění RAM</b> může firmware další moduly <b>rozbalit do RAM</b> a odtud je spouštět.</li>
+<li><b>UEFI PI</b> (<i>Platform Initialization</i>) popisuje, jak spolu komunikují moduly uvnitř samotného firmwaru.</li>
+</ul>
+
+<h3>Firmware základní desky</h3>
+<p>Programový kód a data, které procesor používá k inicializaci zařízení a spuštění OS: <b>moduly inicializace RAM</b>, <b>ovladače firmwaru</b>, <b>UEFI Boot Manager</b> ad.</p>
+
+<h3>Skutečné čipy (fotky z prezentace)</h3>
+<ul>
+<li><b>Winbond</b> na desce ASUS P8H67 – černý <b>osmivývodový</b> čip, paměť SPI flash s firmwarem desky.</li>
+<li><b>Macronix MX25L6406E</b> v notebooku Lenovo ThinkPad X220 – osmivývodová SPI NOR flash, <b>64 Mbit (8 MiB)</b>, na pouzdře „MXIC 25L6406E“.</li>
+</ul>
+
+<h3>Co je uloženo ve flash paměti čipu</h3>
+<ul>
+<li>Obsah čipu tvoří <b>binární obraz</b>.</li>
+<li>Podle UEFI PI se kód a data organizují do <b>firmwarových svazků</b> (<i>Firmware Volumes</i>, <b>FV</b>).</li>
+<li>Svazek může obsahovat soubory ve formátu <b>FFS</b> (<i>Firmware File System</i>); soubory mohou mít vykonatelný kód, data nebo komprimované sekce. Rozmístění závisí na platformě a výrobci.</li>
+</ul>
+<p><b>Typický obsah:</b></p>
+<ol>
+<li><b>Počáteční kód a moduly SEC/PEI</b> – raný start a inicializace základních prostředků, hlavně RAM.</li>
+<li><b>Jádro DXE a ovladače firmwaru</b> – zařízení a služby před spuštěním OS (přístup k úložišti, grafický výstup).</li>
+<li><b>UEFI Boot Manager a UEFI Setup</b> – Boot Manager vybírá a spouští zaváděcí položku, Setup mění konfiguraci platformy.</li>
+<li><b>Výchozí konfigurace a persistentní proměnné</b> – tovární hodnoty + úložiště pro uložené změny (např. <b>pořadí startu</b>, <b>databáze Secure Bootu</b>).</li>
+<li><b>Komponenty pro obnovu</b> – obnova po poškození nebo nezdařené aktualizaci firmwaru.</li>
+</ol>
+<div class="warn">Jeden čip může obsahovat i <b>oblasti pro další komponenty</b>. U Intelu určuje rozložení <b>Intel Flash Descriptor</b>: vedle oblasti <code>BIOS</code> (firmware UEFI) může být např. oblast pro <b>Intel Management Engine</b>. Obsah čipu je tedy širší než samotný UEFI.</div>
+
+<h3>Nastavení v UEFI Setupu</h3>
+<ul>
+<li>Změněnou konfiguraci firmware zapíše do <b>persistentního úložiště</b> – na běžném PC je to <b>vyhrazená oblast téže SPI flash</b>, kde je kód firmwaru (NVRAM).</li>
+<li>UEFI definuje atribut <code>EFI_VARIABLE_NON_VOLATILE</code> – proměnná „<b>přežije vypnutí</b>“.</li>
+<li>Způsob uložení volí implementace; některé hodnoty, např. <code>BootOrder</code>, mají <b>standardizovaný význam</b>. Výrobce může mít i vlastní proměnné.</li>
+</ul>
+<div class="warn"><b>Vyjmutí baterie RTC a obnovení výchozích hodnot jsou dva různé mechanismy.</b> Flash si obsah uchová <b>i bez baterie</b>. Když deska po <b>Clear CMOS</b> obnoví část nastavení, je to resetovací mechanismus dané desky – rozsah závisí na výrobci a modelu.</div>`,
+  qs: [
+    M("V jaké paměti je uložen firmware UEFI?", "v nevolatilní paměti SPI NOR flash", ["v operační paměti RAM", "v cache procesoru", "na oddílu NTFS systémového disku"], "Firmware UEFI je v nevolatilní paměti SPI NOR flash – čipu UEFI."),
+    M("Co znamená, že paměť je <b>nevolatilní</b>?", "uchová obsah i bez napájení", ["po vypnutí se vymaže", "je rychlejší než cache", "lze do ní zapisovat jen jednou"], "Nevolatilní paměť si data drží i po vypnutí."),
+    F("Rozepiš zkratku SPI: Serial ___ Interface", ["Peripheral"], "SPI = Serial Peripheral Interface – komunikační rozhraní.", { exact: 1 }),
+    M("Co označuje zkratka <b>SPI</b>?", "komunikační rozhraní", ["typ procesoru", "souborový systém", "databázi klíčů"], "SPI (Serial Peripheral Interface) je komunikační rozhraní."),
+    M("Proč musí být kód UEFI v samostatném čipu a ne na SSD?", "procesor ho musí vykonávat ještě před inicializací RAM a zpřístupněním úložiště", ["protože SSD je příliš malé", "protože Windows SSD nepodporují", "protože čip je levnější než disk"], "Po zapnutí musí CPU vykonávat kód dřív, než je připravená RAM a úložiště."),
+    M("Co může firmware udělat <b>po zprovoznění RAM</b>?", "rozbalit další moduly do RAM a spouštět je odtud", ["smazat obsah čipu", "vypnout procesor", "přepsat disk"], "Po zprovoznění RAM může firmware další moduly rozbalit do RAM a odtud je spouštět."),
+    M("Co popisuje <b>UEFI PI</b> (Platform Initialization)?", "jak spolu komunikují moduly uvnitř samotného firmwaru", ["jak se instaluje Windows", "jak funguje Wi-Fi", "jak se šifrují soubory na NTFS"], "UEFI PI popisuje komunikaci modulů uvnitř firmwaru."),
+    M("Co patří do <b>firmwaru základní desky</b>?", "moduly inicializace RAM, ovladače firmwaru, UEFI Boot Manager", ["jádro ntoskrnl.exe a ovladače Windows", "Microsoft Office", "profil uživatele"], "Firmware desky = kód a data k inicializaci zařízení a spuštění OS."),
+    M("Kolik vývodů má čip Winbond i Macronix z prezentace?", "8", ["2", "16", "64"], "Oba jsou osmivývodové čipy SPI flash."),
+    M("Jakou kapacitu má čip <b>Macronix MX25L6406E</b>?", "64 Mbit (8 MiB)", ["64 GB", "8 Mbit (1 MiB)", "512 MiB"], "MX25L6406E: SPI NOR flash 64 Mbit = 8 MiB."),
+    M("Co tvoří obsah čipu UEFI?", "binární obraz", ["textový soubor s nastavením", "oddíl NTFS", "databáze SQL"], "Obsah čipu tvoří binární obraz."),
+    M("Do čeho se podle UEFI PI organizují kód a data firmwaru?", "do firmwarových svazků (Firmware Volumes)", ["do složek NTFS", "do oddílů GPT", "do tabulek BCD"], "Kód a data se organizují do firmwarových svazků – FV."),
+    F("Zkratka firmwarového svazku (Firmware Volume): ___", ["FV"], "FV = Firmware Volume.", { exact: 1 }),
+    F("Zkratka souborového systému firmwaru (Firmware File System): ___", ["FFS"], "FFS = Firmware File System.", { exact: 1 }),
+    M("Co mohou obsahovat soubory FFS?", "vykonatelný kód, data nebo komprimované sekce", ["jen obrázky loga", "jen hesla uživatelů", "jen ovladače tiskáren"], "Soubory mohou obsahovat vykonatelný kód, data nebo komprimované sekce."),
+    M("Co <b>nepatří</b> k typickému obsahu čipu UEFI?", "jádro Windows ntoskrnl.exe", ["moduly SEC/PEI", "jádro DXE a ovladače firmwaru", "UEFI Boot Manager a UEFI Setup"], "Jádro OS je na disku. V čipu je SEC/PEI, DXE, Boot Manager + Setup, konfigurace a komponenty pro obnovu."),
+    M("Kde jsou uložené <b>pořadí startu</b> a <b>databáze Secure Bootu</b>?", "v persistentních proměnných v čipu", ["v souboru BCD na disku", "v RAM", "v registru Windows"], "Patří do „výchozí konfigurace a persistentních proměnných“ ve flash."),
+    M("K čemu slouží <b>komponenty pro obnovu</b> v čipu?", "k obnově po poškození nebo nezdařené aktualizaci firmwaru", ["k obnově smazaných souborů", "k obnovení hesla Windows", "k obnově Wi-Fi spojení"], "U podporovaných modelů umožňují obnovu po poškození nebo nezdařené aktualizaci firmwaru."),
+    M("Co u platformy Intel určuje rozložení flash paměti?", "Intel Flash Descriptor", ["BootOrder", "BCD", "Platform Key"], "Rozložení flash určuje Intel Flash Descriptor."),
+    M("Co kromě oblasti <code>BIOS</code> může být na stejném čipu?", "oblast pro firmware Intel Management Engine", ["oddíl EFI System Partition", "jádro Linuxu", "stránkovací soubor"], "Čip může obsahovat i oblast pro Intel ME – obsah čipu je širší než samotný UEFI."),
+    M("Kam firmware zapíše změny provedené v <b>UEFI Setupu</b>?", "do persistentního úložiště – vyhrazené oblasti téže SPI flash", ["do RAM", "do souboru na ploše", "do cache procesoru"], "Na běžném PC je to vyhrazená oblast stejné SPI flash, v níž je kód firmwaru."),
+    M("Co vyjadřuje atribut <code>EFI_VARIABLE_NON_VOLATILE</code>?", "že proměnná přežije vypnutí", ["že proměnná je jen pro čtení", "že proměnná je zašifrovaná", "že proměnná se smaže po restartu"], "Atribut EFI_VARIABLE_NON_VOLATILE = proměnná „přežije“ vypnutí."),
+    M("Která proměnná má <b>standardizovaný</b> význam (pořadí startu)?", "BootOrder", ["BootColor", "WinOrder", "SetupKey"], "BootOrder má standardizovaný význam."),
+    M("Co se stane s nastavením ve flash, když vyndáš <b>baterii RTC</b>?", "flash si obsah uchová i bez baterie", ["vše se okamžitě smaže", "smaže se celý firmware", "počítač už nenaběhne"], "Vyjmutí baterie RTC a obnovení výchozích hodnot jsou dva různé mechanismy; flash obsah drží i bez baterie."),
+    M("Na čem závisí, co obnoví funkce <b>Clear CMOS</b>?", "na výrobci a modelu desky", ["na verzi Windows", "na velikosti RAM", "na typu monitoru"], "Je to resetovací mechanismus dané desky – rozsah závisí na výrobci a modelu."),
+    O("Vyjmenuj typický obsah flash paměti čipu UEFI (5 položek).", "1. <b>počáteční kód a moduly SEC/PEI</b>, 2. <b>jádro DXE a ovladače firmwaru</b>, 3. <b>UEFI Boot Manager a UEFI Setup</b>, 4. <b>výchozí konfigurace a persistentní proměnné</b> (BootOrder, databáze Secure Bootu), 5. <b>komponenty pro obnovu</b>."),
+    O("Kam se ukládá nastavení z UEFI Setupu a co se stane po vyjmutí baterie RTC?", "Do <b>persistentního úložiště</b> – vyhrazené oblasti <b>téže SPI flash</b> (proměnné s atributem EFI_VARIABLE_NON_VOLATILE). Flash si obsah drží <b>i bez baterie</b>; obnovení výchozích hodnot (Clear CMOS) je jiný mechanismus a jeho rozsah záleží na výrobci desky.")
+  ],
+  cards: [
+    ["Kde je firmware UEFI", "v nevolatilní paměti <b>SPI NOR flash</b> (čip UEFI)"],
+    ["SPI", "<b>Serial Peripheral Interface</b> – komunikační rozhraní"],
+    ["Proč čip, ne SSD", "CPU musí běžet <b>před inicializací RAM</b> a úložiště"],
+    ["Po zprovoznění RAM", "firmware <b>rozbalí moduly do RAM</b> a spouští je odtud"],
+    ["UEFI PI", "Platform Initialization – komunikace <b>modulů uvnitř firmwaru</b>"],
+    ["Čip Winbond", "ASUS P8H67, <b>8 vývodů</b>, SPI flash"],
+    ["Macronix MX25L6406E", "ThinkPad X220, SPI NOR flash <b>64 Mbit = 8 MiB</b>"],
+    ["Obsah čipu", "<b>binární obraz</b>"],
+    ["FV", "<b>Firmware Volume</b> – firmwarový svazek"],
+    ["FFS", "<b>Firmware File System</b> – formát souborů ve svazku"],
+    ["Typický obsah čipu", "SEC/PEI, DXE + ovladače, Boot Manager + Setup, proměnné, obnova"],
+    ["Intel Flash Descriptor", "určuje <b>rozložení flash</b> (oblast BIOS, Intel ME…)"],
+    ["Kam jde nastavení ze Setupu", "do <b>vyhrazené oblasti téže SPI flash</b>"],
+    ["EFI_VARIABLE_NON_VOLATILE", "proměnná <b>přežije vypnutí</b>"],
+    ["BootOrder", "proměnná s <b>pořadím startu</b>, standardizovaná"],
+    ["Baterie RTC vs flash", "flash si data drží <b>i bez baterie</b>; Clear CMOS je jiný mechanismus"]
+  ]
+},
+/* ───────────────────────── 3. FÁZE STARTU ───────────────────────── */
+{
+  id: "faze", title: "Fáze startu: SEC, PEI, DXE, BDS", sub: "od resetu procesoru po výběr zavaděče",
+  sheet: `
+<h3>Průběh startu (obrázek z prezentace + tvůj zápis)</h3>
+<ol>
+<li><b>Reset procesoru</b> – PSU dodá desce proud, po stabilizaci se spustí procesor a vymaže své <b>registry</b>. Předem daná <b>jump instrukce „reset vector“</b> spustí kód na začátku <b>SPI flash</b> čipu (Winbond, Macronix…), kde je UEFI.</li>
+<li><b>SEC a PEI</b> – raný start a inicializace RAM. Kód fází je ve <b>Firmware Volume (FV)</b> části čipu (UEFI PI).</li>
+<li><b>DXE</b> – ovladače a služby firmwaru.</li>
+<li><b>BDS</b> – výběr zaváděcí položky.</li>
+<li><b>Vybraná položka</b> – uživatel (nebo nastavená priorita) zvolí, který zavaděč se spustí: <b>Windows Boot Manager</b> <code>bootmgfw.efi</code> nebo <b>Ubuntu</b> <code>shimx64.efi</code>.</li>
+</ol>
+
+<h3>SEC – Security Phase (bezpečnostní fáze)</h3>
+<ul>
+<li><b>Úplně první kód</b> spuštěný po zapnutí nebo restartu; nastaví paměť v procesoru (zejména <b>cache</b>).</li>
+<li>Základní inicializace hardwaru a <b>ověření integrity firmwaru</b>.</li>
+<li>Vypnou se <b>interrupts</b> (přerušení).</li>
+<li><b>Cache-as-RAM (CAR)</b> – CPU využije svoji L2/L3 cache jako provizorní RAM.</li>
+<li>Ověří podpis následujícího kódu (<b>Root of Trust</b>).</li>
+</ul>
+
+<h3>PEI – Pre-EFI Initialization (předinicializační fáze)</h3>
+<ul>
+<li>Připravuje základní hardware (hlavně <b>MB, CPU, RAM</b>) pro další kroky – <b>inicializace a test RAM</b>.</li>
+<li><b>PEI dispečer</b> vyhledává, ověřuje a spouští moduly <b>PEIM</b> (Pre-EFI Initialization Modules) z firmwarových svazků.</li>
+<li><b>Boot Mode Services</b> zjistí, jde-li o studený start (cold boot), restart, nebo probuzení ze spánku.</li>
+<li>Fyzická detekce, konfigurace a <b>trénink RAM</b>; pak se <b>Cache-as-RAM uzavře</b>.</li>
+<li>Informace o hardwaru shromáždí do <b>HOB</b> (Hand-Off Blocks) a předá řízení i seznam HOB další fázi.</li>
+</ul>
+
+<h3>DXE – Driver Execution Environment</h3>
+<ul>
+<li>Klíčová fáze, kdy se inicializují <b>ovladače hardwaru</b> a <b>systémové služby</b> nutné pro spuštění OS.</li>
+<li><b>Inicializace HW</b> – ovladače pro sběrnice (<b>PCIe, USB</b>), řadiče disků (<b>NVMe, SATA</b>), síťové karty a grafické výstupy (čipset, grafické karty, úložiště).</li>
+<li><b>Poskytování služeb</b> – vznikají <b>Boot Services</b> (služby při startu) a <b>Runtime Services</b> (běží i po startu OS, např. práce s proměnnými UEFI nebo systémovým časem). Práce se souborovým systémem EFI, NVRAM, Secure Boot.</li>
+<li><b>Správa zabezpečení</b> – ověřují se digitální podpisy ovladačů a zavaděčů (<b>Secure Boot</b>), aby se nespustil škodlivý kód (<b>bootkity/rootkity</b>) před startem OS.</li>
+</ul>
+
+<h3>BDS – Boot Device Selection</h3>
+<ul>
+<li>Inicializuje se obrazovka, grafický výstup a klávesnice (logo výrobce, UEFI prostředí/„BIOS menu“).</li>
+<li>Vyhledá zaváděcí položky v <b>NVRAM</b> a na oddílu EFI (ESP); použije priority <code>BootOrder</code> a zobrazí nabídku zavaděčů.</li>
+<li>Prohledá disky a najde <b>EFI System Partition (ESP)</b> naformátovanou na <b>FAT32</b> a v ní zavaděč OS.</li>
+<li>UEFI načte zavaděč do RAM – <code>bootmgfw.efi</code> (Windows) / <code>shimx64.efi</code> (Linux).</li>
+<li>Zavaděč přečte z disku jádro – <code>ntoskrnl.exe</code> (Windows) / <code>vmlinuz</code> (Linux) – a <b>předá řízení kernelu</b>.</li>
+</ul>`,
+  qs: [
+    M("Jaké je správné pořadí fází startu UEFI?", "SEC → PEI → DXE → BDS", ["PEI → SEC → BDS → DXE", "DXE → SEC → PEI → BDS", "BDS → DXE → PEI → SEC"], "Reset → SEC → PEI → DXE → BDS → vybraná položka (zavaděč)."),
+    M("Co se stane po zapnutí jako úplně první (před SEC)?", "reset procesoru – CPU se nastaví do výchozího stavu a začne provádět kód firmwaru", ["spustí se bootmgfw.efi", "načte se jádro OS", "zobrazí se přihlašovací obrazovka"], "Reset procesoru: po zapnutí nebo restartu se CPU nastaví do výchozího stavu a začne provádět kód UEFI."),
+    M("Jak se jmenuje instrukce, která po resetu spustí kód na začátku SPI flash?", "reset vector", ["boot order", "root of trust", "hand-off block"], "Předem daná jump instrukce „reset vector“ skočí na začátek kódu v SPI flash."),
+    F("Rozepiš zkratku SEC: ___ Phase", ["Security"], "SEC = Security Phase – bezpečnostní fáze.", { exact: 1 }),
+    M("Co dělá fáze <b>SEC</b>?", "první kód po zapnutí – nastaví paměť v procesoru (cache) a ověří integritu firmwaru", ["načítá ovladače USB a grafiky", "vybírá zaváděcí položku", "načítá jádro Windows"], "SEC je úplně první kód; nastaví cache a ověří integritu firmwaru."),
+    M("Co je <b>Cache-as-RAM (CAR)</b>?", "CPU používá svou L2/L3 cache jako provizorní RAM", ["RAM se používá jako cache disku", "zálohování RAM na disk", "typ paměťového modulu"], "V SEC ještě není RAM připravená, takže CPU použije cache jako provizorní RAM."),
+    M("Proč je v SEC potřeba Cache-as-RAM?", "operační paměť RAM ještě není inicializovaná", ["protože RAM je příliš pomalá", "protože cache je větší než RAM", "kvůli úspoře energie"], "RAM se inicializuje až v PEI – do té doby slouží cache jako RAM."),
+    M("Co se v SEC děje s <b>přerušeními (interrupts)</b>?", "vypnou se", ["zapnou se všechna", "přesměrují se na disk", "nic, v SEC přerušení neexistují"], "V SEC se vypnou interrupts."),
+    F("Ověření podpisu dalšího kódu v SEC se označuje jako Root of ___", ["Trust"], "Root of Trust – kořen důvěry.", { exact: 1 }),
+    F("Rozepiš zkratku PEI: Pre-EFI ___", ["Initialization", "Initialisation"], "PEI = Pre-EFI Initialization – předinicializační fáze.", { exact: 1 }),
+    M("Co hlavně připravuje fáze <b>PEI</b>?", "základní hardware – desku, CPU a hlavně RAM", ["síťové připojení k internetu", "uživatelské účty", "grafické rozhraní Windows"], "PEI připravuje základní HW (MB, CPU, RAM) – inicializace a test RAM."),
+    M("Co dělá <b>PEI dispečer</b>?", "vyhledává, ověřuje a spouští moduly PEIM z firmwarových svazků", ["spouští služby Windows", "maže staré zavaděče", "vybírá OS v nabídce"], "PEI dispečer pracuje s moduly PEIM (Pre-EFI Initialization Modules)."),
+    M("Co zjišťují <b>Boot Mode Services</b>?", "zda jde o studený start, restart nebo probuzení ze spánku", ["jaký OS je nainstalován", "kolik je volného místa na disku", "zda je zapnutý Secure Boot"], "Boot Mode Services detekují cold boot, restart nebo probuzení ze spánku."),
+    M("V které fázi probíhá detekce, konfigurace a <b>trénink RAM</b>?", "PEI", ["SEC", "DXE", "BDS"], "Trénink RAM je v PEI; potom se Cache-as-RAM uzavře."),
+    M("Co jsou <b>HOB</b>?", "Hand-Off Blocks – struktury s informacemi o HW, které PEI předá další fázi", ["databáze zakázaných zavaděčů", "soubory jádra Linuxu", "oddíly na disku"], "PEI shromáždí informace o HW do HOB a předá je DXE."),
+    F("Rozepiš zkratku DXE: Driver ___ Environment", ["Execution"], "DXE = Driver Execution Environment.", { exact: 1 }),
+    M("Co se děje ve fázi <b>DXE</b>?", "inicializují se ovladače hardwaru a systémové služby nutné pro spuštění OS", ["inicializuje se RAM", "nastaví se cache jako RAM", "spouští se jádro Windows"], "DXE = ovladače (PCIe, USB, NVMe, SATA, síť, grafika) a služby firmwaru."),
+    M("Pro co DXE načítá ovladače?", "sběrnice PCIe a USB, řadiče NVMe a SATA, síťové karty a grafiku", ["Microsoft Word", "tiskové fronty Windows", "uživatelské profily"], "DXE načítá ovladače pro sběrnice, řadiče disků, síťové karty a grafické výstupy."),
+    M("Které služby UEFI <b>běží i po startu OS</b>?", "Runtime Services", ["Boot Services", "Boot Mode Services", "PEI Services"], "Runtime Services běží i po startu OS (proměnné UEFI, systémový čas); Boot Services jen při startu."),
+    M("Co patří do <b>Runtime Services</b>?", "práce s proměnnými UEFI nebo se systémovým časem", ["trénink RAM", "nastavení Cache-as-RAM", "vypnutí přerušení"], "Příklad Runtime Services: proměnné UEFI, systémový čas."),
+    M("Proti čemu chrání ověřování podpisů ovladačů a zavaděčů v DXE?", "proti spuštění bootkitů/rootkitů ještě před startem OS", ["proti přehřátí procesoru", "proti výpadku proudu", "proti zaplnění disku"], "Secure Boot v DXE brání spuštění škodlivého kódu (bootkitů/rootkitů) před OS."),
+    F("Rozepiš zkratku BDS: Boot Device ___", ["Selection"], "BDS = Boot Device Selection.", { exact: 1 }),
+    M("Co dělá fáze <b>BDS</b>?", "vyhledá zaváděcí položky (NVRAM, ESP) a podle BootOrder vybere zavaděč", ["inicializuje RAM", "ověřuje integritu firmwaru jako první kód", "načítá ovladače PCIe"], "BDS = výběr zaváděcí položky podle priorit BootOrder, zobrazení nabídky zavaděčů."),
+    M("Na jakém souborovém systému je <b>EFI System Partition (ESP)</b>?", "FAT32", ["NTFS", "ext4", "exFAT"], "BDS najde ESP naformátovanou na FAT32 a v ní zavaděč."),
+    F("Zkratka oddílu EFI System Partition: ___", ["ESP"], "ESP = EFI System Partition.", { exact: 1 }),
+    M("Kdo rozhodne o <b>vybrané položce</b> po BDS?", "uživatel nebo nastavená priorita", ["jádro OS", "antivirový program", "fáze SEC"], "Uživatel (nebo nastavená priorita) zvolí, který zavaděč se spustí."),
+    M("Jak se jmenuje jádro Windows, které načte zavaděč?", "ntoskrnl.exe", ["bootmgfw.efi", "svchost.exe", "vmlinuz"], "Windows: ntoskrnl.exe; Linux: vmlinuz."),
+    M("V které fázi se zobrazí logo výrobce desky a UEFI prostředí („BIOS menu“)?", "BDS", ["SEC", "PEI", "až po startu OS"], "V BDS se inicializuje obrazovka, grafika a klávesnice."),
+    O("Popiš fáze startu UEFI od resetu po zavaděč.", "<b>Reset</b> – CPU vymaže registry, reset vector skočí do SPI flash. <b>SEC</b> – první kód, vypnutí přerušení, Cache-as-RAM, ověření dalšího kódu (Root of Trust). <b>PEI</b> – PEI dispečer + PEIM, Boot Mode Services, trénink RAM, HOB. <b>DXE</b> – ovladače (PCIe, USB, NVMe, SATA, síť, grafika), Boot/Runtime Services, Secure Boot. <b>BDS</b> – BootOrder, najde ESP (FAT32) a zavaděč. Pak <b>bootmgfw.efi / shimx64.efi</b>."),
+    O("Jaký je rozdíl mezi Boot Services a Runtime Services?", "<b>Boot Services</b> jsou služby firmwaru jen <b>při startu</b>. <b>Runtime Services</b> běží <b>i po startu OS</b> – např. práce s proměnnými UEFI nebo se systémovým časem. Obě vznikají ve fázi DXE.")
+  ],
+  cards: [
+    ["Pořadí fází", "Reset → <b>SEC → PEI → DXE → BDS</b> → zavaděč"],
+    ["Reset vector", "jump instrukce, která po resetu spustí kód na <b>začátku SPI flash</b>"],
+    ["SEC", "<b>Security Phase</b> – první kód, nastaví cache, ověří integritu firmwaru"],
+    ["Cache-as-RAM (CAR)", "CPU použije <b>L2/L3 cache jako provizorní RAM</b>"],
+    ["Root of Trust", "ověření podpisu následujícího kódu v SEC"],
+    ["PEI", "<b>Pre-EFI Initialization</b> – MB, CPU a hlavně <b>RAM</b>"],
+    ["PEIM", "moduly PEI – spouští je <b>PEI dispečer</b>"],
+    ["Boot Mode Services", "cold boot / restart / <b>probuzení ze spánku</b>"],
+    ["HOB", "<b>Hand-Off Blocks</b> – informace o HW předané z PEI dál"],
+    ["DXE", "<b>Driver Execution Environment</b> – ovladače HW a služby"],
+    ["Ovladače v DXE", "PCIe, USB, NVMe, SATA, síť, grafika"],
+    ["Boot Services", "služby firmwaru <b>jen při startu</b>"],
+    ["Runtime Services", "běží <b>i po startu OS</b> (proměnné UEFI, čas)"],
+    ["BDS", "<b>Boot Device Selection</b> – výběr položky podle BootOrder"],
+    ["ESP", "<b>EFI System Partition</b>, souborový systém <b>FAT32</b>"],
+    ["Jádro Windows / Linuxu", "<b>ntoskrnl.exe</b> / <b>vmlinuz</b>"]
+  ]
+},
+/* ───────────────────────── 4. ZAVÁDĚNÍ OS A BCD ───────────────────────── */
+{
+  id: "boot", title: "Zavádění Windows a Linuxu, BCD", sub: "bootmgfw.efi, winload.efi, GRUB, bcdedit",
+  sheet: `
+<h3>Úloha UEFI čipu při bootování</h3>
+<ul>
+<li>U běžné instalace na x86-64 jsou např. <code>bootmgfw.efi</code> a <code>shimx64.efi</code> soubory v oddílu <b>EFI System Partition (ESP)</b> na disku.</li>
+<li>Firmware z čipu <b>zpřístupní disk a ESP</b>.</li>
+<li><b>UEFI Boot Manager</b> vyhodnotí zaváděcí položky a spustí vybraný soubor.</li>
+<li>Při aktivním <b>Secure Bootu</b> firmware před spuštěním ověří, zda je obraz EFI povolen podle nastavené politiky.</li>
+</ul>
+
+<h3>Oddělené role – UEFI + Windows</h3>
+<ol>
+<li><b>UEFI Boot Manager</b> ve firmwaru vybere položku <i>Windows Boot Manager</i> a spustí <code>bootmgfw.efi</code> z oddílu <b>EFI (ESP)</b>.</li>
+<li><b>Windows Boot Manager</b> <code>bootmgfw.efi</code> vybere položku z <b>BCD</b> a spustí <code>winload.efi</code> ze systémového oddílu Windows – <code>\\Windows\\System32\\winload.efi</code>.</li>
+<li><code>winload.efi</code> <b>je bootloader</b> – načte jádro Windows a další součásti.</li>
+</ol>
+
+<h3>Sloučené role – Ubuntu + GRUB</h3>
+<ul>
+<li><b>GRUB</b> může plnit <b>obě role v jednom programu</b>.</li>
+<li>Když vybere položku <i>Ubuntu</i> z nabídky UEFI nebo použije výchozí položku → funguje jako <b>boot manager</b>.</li>
+<li>Když podle ní načte linuxové jádro (<code>shimx64.efi</code> + <code>vmlinuz</code>) a <code>initramfs</code> a předá řízení jádru → funguje jako <b>bootloader</b>.</li>
+</ul>
+
+<h3>BCD – Boot Configuration Data</h3>
+<ul>
+<li><b>Databáze konfigurace zavádění Windows.</b></li>
+<li>Windows Boot Manager z ní čte, jaké položky má, <b>kterou vybrat jako výchozí</b> a jak vybraný systém spustit.</li>
+<li>Na počítači s UEFI je BCD typicky soubor <code>\\EFI\\Microsoft\\Boot\\BCD</code> v oddílu EFI (ESP).</li>
+</ul>
+<p><b>Kdy se BCD použije:</b></p>
+<ol>
+<li><b>UEFI Boot Manager</b> vybere položku podle konfigurace UEFI, typicky podle <code>BootOrder</code> → pro Windows spustí <code>bootmgfw.efi</code>.</li>
+<li><b>Windows Boot Manager</b> (<code>bootmgfw.efi</code>) <b>přečte BCD</b> – vybere položku Windows, zjistí, kde je zavaděč a jaké parametry mu předat.</li>
+<li><b>Windows Bootloader / OS Loader</b> (<code>winload.efi</code>) načte jádro Windows a další součásti.</li>
+</ol>
+
+<h3>BCDEDIT</h3>
+<ul>
+<li>Nástroj <b>příkazového řádku</b> pro správu úložiště BCD – vytváření nových úložišť, úpravy existujících, přidávání parametrů spouštěcí nabídky…</li>
+<li>K úpravě BCD jsou potřeba <b>oprávnění správce</b>.</li>
+</ul>
+<div class="tablewrap"><table class="stack">
+<tr><th>Příkaz</th><th>Co zobrazí</th></tr>
+<tr><td><code>bcdedit</code> nebo <code>bcdedit /enum</code></td><td>položky <b>Windows Boot Manageru</b></td></tr>
+<tr><td><code>bcdedit /enum firmware</code></td><td>položky <b>UEFI Boot Manageru</b></td></tr>
+</table></div>`,
+  qs: [
+    M("Kde jsou na disku soubory <code>bootmgfw.efi</code> a <code>shimx64.efi</code>?", "v oddílu EFI System Partition (ESP)", ["v čipu SPI flash", "ve složce Dokumenty", "v BCD"], "U běžné instalace na x86-64 jsou v ESP na disku."),
+    M("Co udělá firmware z čipu, než spustí zavaděč z disku?", "zpřístupní disk a ESP", ["nainstaluje Windows", "naformátuje disk", "vypne Secure Boot"], "Firmware zpřístupní disk a ESP, Boot Manager vyhodnotí položky a spustí vybraný soubor."),
+    M("Co firmware ověřuje při aktivním <b>Secure Bootu</b> před spuštěním zavaděče?", "zda je obraz EFI povolen podle nastavené politiky", ["zda je disk dost velký", "zda je připojena síť", "zda má uživatel heslo"], "Při Secure Bootu se ověřuje, zda je obraz EFI povolen."),
+    M("Který soubor spustí UEFI Boot Manager pro Windows?", "bootmgfw.efi", ["winload.efi", "ntoskrnl.exe", "shimx64.efi"], "UEFI Boot Manager spustí Windows Boot Manager – bootmgfw.efi z ESP."),
+    M("Co je <code>bootmgfw.efi</code>?", "Windows Boot Manager", ["bootloader Linuxu", "jádro Windows", "databáze BCD"], "bootmgfw.efi = Windows Boot Manager."),
+    M("Který soubor je ve Windows <b>bootloader</b>?", "winload.efi", ["bootmgfw.efi", "BCD", "shimx64.efi"], "winload.efi je bootloader (Windows OS Loader)."),
+    M("Kde leží <code>winload.efi</code>?", "na systémovém oddílu Windows ve \\Windows\\System32", ["v čipu UEFI", "v oddílu ESP ve složce \\EFI\\Ubuntu", "v RAM grafické karty"], "winload.efi je v \\Windows\\System32\\winload.efi na systémovém oddílu."),
+    M("Proč se UEFI + Windows označuje jako <b>oddělené role</b>?", "boot manager (bootmgfw.efi) a bootloader (winload.efi) jsou dva různé soubory", ["protože Windows nemá bootloader", "protože UEFI nahrazuje jádro", "protože se spouští dva OS najednou"], "Windows Boot Manager a winload.efi jsou dva programy."),
+    M("Který program u Ubuntu plní <b>obě role</b> (boot manager i bootloader)?", "GRUB", ["winload.efi", "bcdedit", "BDS"], "GRUB může plnit obě role v jednom programu."),
+    M("Kdy GRUB funguje jako <b>bootloader</b>?", "když načte linuxové jádro a initramfs a předá řízení jádru", ["když vybírá položku z nabídky", "když mění BootOrder", "když spouští UEFI Setup"], "Načtení jádra (vmlinuz) a initramfs + předání řízení = role bootloaderu."),
+    M("Kdy GRUB funguje jako <b>boot manager</b>?", "když vybere položku Ubuntu nebo použije výchozí položku", ["když načítá initramfs", "když předává řízení jádru", "když se aktualizuje dbx"], "Výběr položky = role boot manageru."),
+    M("Jak se jmenuje linuxové jádro v prezentaci?", "vmlinuz", ["ntoskrnl.exe", "initramfs", "winload.efi"], "Jádro Linuxu = vmlinuz; spolu s ním se načítá initramfs."),
+    F("Rozepiš zkratku BCD: Boot ___ Data", ["Configuration"], "BCD = Boot Configuration Data.", { exact: 1 }),
+    M("Co je <b>BCD</b>?", "databáze konfigurace zavádění Windows", ["firmwarový svazek v čipu", "databáze povolených certifikátů Secure Bootu", "jádro Windows"], "BCD je databáze konfigurace zavádění Windows."),
+    M("Kdo čte <b>BCD</b>?", "Windows Boot Manager (bootmgfw.efi)", ["fáze SEC", "GRUB", "UEFI Setup"], "Windows Boot Manager z BCD zjistí položky, výchozí položku a parametry."),
+    M("Kde je BCD typicky uložená na počítači s UEFI?", "\\EFI\\Microsoft\\Boot\\BCD v oddílu ESP", ["v čipu SPI flash", "C:\\Windows\\BCD.txt", "v registru HKEY_CURRENT_USER"], "Systémové úložiště BCD je typicky \\EFI\\Microsoft\\Boot\\BCD v ESP."),
+    M("Podle čeho vybírá <b>UEFI Boot Manager</b> zaváděcí položku?", "podle konfigurace UEFI, typicky proměnné BootOrder", ["podle BCD", "podle velikosti disku", "podle data instalace OS"], "UEFI Boot Manager typicky vybírá podle BootOrder; BCD čte až Windows Boot Manager."),
+    M("Co zjistí Windows Boot Manager z BCD?", "kterou položku vybrat, kde je její zavaděč a jaké parametry mu předat", ["heslo uživatele", "seznam nainstalovaných programů", "pořadí fází SEC a PEI"], "Z BCD vybere položku Windows, zjistí umístění zavaděče a parametry."),
+    M("Seřaď start Windows na UEFI:", "UEFI Boot Manager → bootmgfw.efi (čte BCD) → winload.efi → jádro", ["winload.efi → BCD → bootmgfw.efi → jádro", "BCD → UEFI Setup → winload.efi → bootmgfw.efi", "jádro → winload.efi → bootmgfw.efi → UEFI"], "UEFI Boot Manager → Windows Boot Manager (BCD) → OS Loader winload.efi → jádro Windows."),
+    M("Co je <b>bcdedit</b>?", "nástroj příkazového řádku pro správu úložiště BCD", ["grafický editor UEFI Setupu", "ovladač disku", "nástroj pro aktualizaci firmwaru čipu"], "BCDEdit = nástroj příkazového řádku pro správu BCD."),
+    M("Jaká oprávnění potřebuješ k úpravě BCD přes bcdedit?", "oprávnění správce", ["žádná", "jen oprávnění Čtení", "oprávnění hosta"], "K úpravě BCD pomocí BCDEdit jsou vyžadována oprávnění správce."),
+    M("Co zobrazí <code>bcdedit /enum firmware</code>?", "položky UEFI Boot Manageru", ["položky Windows Boot Manageru", "obsah čipu SPI", "seznam ovladačů DXE"], "bcdedit /enum firmware = položky UEFI Boot Manageru."),
+    M("Co zobrazí <code>bcdedit</code> (nebo <code>bcdedit /enum</code>)?", "položky Windows Boot Manageru", ["položky UEFI Boot Manageru", "databázi dbx", "seznam disků"], "bcdedit / bcdedit /enum = položky Windows Boot Manageru."),
+    F("Doplň příkaz, který vypíše položky UEFI Boot Manageru: bcdedit /enum ___", ["firmware"], "bcdedit /enum firmware.", { exact: 1 }),
+    O("Popiš start Windows na počítači s UEFI (oddělené role).", "<b>UEFI Boot Manager</b> podle <b>BootOrder</b> vybere položku Windows Boot Manager a spustí <code>bootmgfw.efi</code> z <b>ESP</b>. <b>Windows Boot Manager</b> přečte <b>BCD</b> (\\EFI\\Microsoft\\Boot\\BCD), vybere položku a spustí <code>winload.efi</code> ze \\Windows\\System32. <b>winload.efi</b> (bootloader) načte jádro Windows a předá mu řízení."),
+    O("Jak GRUB plní obě role u Ubuntu?", "Když vybere položku Ubuntu (nebo výchozí položku) → <b>boot manager</b>. Když načte jádro (<code>shimx64.efi</code> + <code>vmlinuz</code>) a <code>initramfs</code> a předá řízení jádru → <b>bootloader</b>.")
+  ],
+  cards: [
+    ["ESP", "oddíl na disku, kde jsou <b>bootmgfw.efi</b> a <b>shimx64.efi</b>"],
+    ["bootmgfw.efi", "<b>Windows Boot Manager</b> (v ESP)"],
+    ["winload.efi", "<b>bootloader Windows</b> – \\Windows\\System32"],
+    ["Oddělené role", "UEFI + Windows: <b>bootmgfw.efi</b> vybírá, <b>winload.efi</b> zavádí"],
+    ["Sloučené role", "Ubuntu + <b>GRUB</b> – boot manager i bootloader v jednom"],
+    ["GRUB jako bootloader", "načte <b>vmlinuz</b> + <b>initramfs</b> a předá řízení jádru"],
+    ["BCD", "<b>Boot Configuration Data</b> – databáze konfigurace zavádění Windows"],
+    ["Kde je BCD", "<b>\\EFI\\Microsoft\\Boot\\BCD</b> v ESP"],
+    ["Kdo čte BCD", "<b>Windows Boot Manager</b> (bootmgfw.efi)"],
+    ["Start Windows", "UEFI Boot Manager → bootmgfw.efi (BCD) → winload.efi → jádro"],
+    ["bcdedit", "nástroj příkazového řádku pro BCD, potřebuje <b>správce</b>"],
+    ["bcdedit /enum", "položky <b>Windows</b> Boot Manageru"],
+    ["bcdedit /enum firmware", "položky <b>UEFI</b> Boot Manageru"]
+  ]
+},
+/* ───────────────────────── 5. SECURE BOOT ───────────────────────── */
+{
+  id: "sec", title: "Secure Boot: PK, KEK, db, dbx", sub: "kdo smí měnit pravidla a co smí běžet",
+  sheet: `
+<h3>Význam pro bezpečnost</h3>
+<ul>
+<li>Firmware rozhoduje o spuštění <b>prvního bootloaderu</b> a při Secure Bootu používá persistentní proměnné <code>PK</code>, <code>KEK</code>, <code>db</code> a <code>dbx</code>.</li>
+<li><code>PK</code> a <code>KEK</code> určují, <b>kdo smí měnit pravidla</b> Secure Bootu.</li>
+<li><code>db</code> a <code>dbx</code> obsahují pravidla, podle kterých firmware rozhoduje, <b>zda smí spustit konkrétní soubor .efi</b>.</li>
+<li><b>UEFI Secure Boot ověřuje spouštěné obrazy EFI.</b></li>
+<li><b>Integrita samotného firmwaru</b> desky závisí na ochranných mechanismech konkrétní platformy.</li>
+</ul>
+
+<div class="tablewrap"><table class="stack">
+<tr><th>Proměnná</th><th>Co obsahuje</th><th>K čemu</th></tr>
+<tr><td><b>PK</b> – Platform Key</td><td><b>jednu položku</b> s veřejným klíčem <b>vlastníka platformy</b> (běžně certifikát X.509)</td><td>vlastník soukromého klíče může změnit <code>PK</code>, spravovat <code>KEK</code>, aktualizovat <code>db</code> a <code>dbx</code></td></tr>
+<tr><td><b>KEK</b> – Key Exchange Key</td><td>veřejné klíče/certifikáty subjektů oprávněných aktualizovat <code>db</code> a <code>dbx</code></td><td>firmware jimi ověřuje podpisy aktualizací db/dbx; výrobce tak může pravomoc <b>delegovat</b> např. na dodavatele OS</td></tr>
+<tr><td><b>db</b> – databáze povolených položek</td><td>důvěryhodné certifikáty (X.509) a <b>hashe</b> konkrétních obrazů EFI</td><td>spustí se obraz s platným podpisem ověřitelným vůči certifikátu v db, nebo s povoleným hashem</td></tr>
+<tr><td><b>dbx</b> – databáze zakázaných položek</td><td><b>hashe zakázaných</b> obrazů EFI nebo údaje o <b>odvolaných</b> certifikátech</td><td>zablokuje např. starou zranitelnou verzi zavaděče, <b>i když její podpis odpovídá certifikátu v db</b></td></tr>
+</table></div>
+
+<h3>Privátní klíče</h3>
+<ul>
+<li>Soukromé klíče <code>PKpriv</code> a <code>KEKpriv</code> drží jejich <b>vlastníci</b> a podepisují jimi aktualizace.</li>
+<li>Počítač potřebuje k ověření podpisů jen <b>odpovídající veřejnou část</b>.</li>
+<li>V běžném <b>User Mode</b> se změna <code>KEK</code> autorizuje pomocí <code>PK</code>.</li>
+</ul>
+
+<h3>Změny</h3>
+<p>Změnu <code>db</code> nebo <code>dbx</code> může autorizovat <code>PK</code> nebo některý z již zapsaných klíčů <code>KEK</code>.</p>
+
+<h3>Příklad</h3>
+<ul>
+<li>Při Secure Bootu chce firmware spustit <code>bootmgfw.efi</code>: když podpis vede k <b>důvěryhodnému certifikátu v db</b> a na obraz se <b>nevztahuje zákaz v dbx</b>, ověření projde.</li>
+<li>Výrobce nebo dodavatel systému později vydá <b>aktualizaci dbx</b> s hashem zranitelné verze souboru.</li>
+<li>Firmware ověří oprávnění k zápisu aktualizace pomocí <code>KEK</code> nebo <code>PK</code>.</li>
+<li>Při dalším startu tuto verzi zavaděče <b>zablokuje podle dbx</b>, i když podpis stále odpovídá certifikátu v db.</li>
+</ul>`,
+  qs: [
+    M("Které persistentní proměnné používá firmware při Secure Bootu?", "PK, KEK, db a dbx", ["BCD, ESP, FAT32 a NTFS", "SEC, PEI, DXE a BDS", "FV, FFS, HOB a PEIM"], "Secure Boot pracuje s proměnnými PK, KEK, db a dbx."),
+    M("Které proměnné určují, <b>kdo smí měnit pravidla</b> Secure Bootu?", "PK a KEK", ["db a dbx", "BootOrder a BCD", "jen dbx"], "PK a KEK = kdo smí měnit pravidla; db a dbx = samotná pravidla, co smí běžet."),
+    M("Podle kterých proměnných firmware rozhoduje, zda smí spustit soubor .efi?", "db a dbx", ["PK a KEK", "BootOrder", "HOB"], "db (povolené) a dbx (zakázané) obsahují pravidla pro spouštění .efi."),
+    M("Co ověřuje UEFI Secure Boot?", "spouštěné obrazy EFI", ["rychlost RAM", "teplotu procesoru", "hesla uživatelů Windows"], "UEFI Secure Boot ověřuje spouštěné obrazy EFI."),
+    M("Na čem závisí <b>integrita samotného firmwaru</b> základní desky?", "na ochranných mechanismech konkrétní platformy", ["na databázi db", "na verzi Windows", "na BCD"], "Secure Boot ověřuje obrazy EFI; integrita firmwaru závisí na ochraně konkrétní platformy."),
+    F("Rozepiš zkratku PK: ___ Key", ["Platform"], "PK = Platform Key.", { exact: 1 }),
+    M("Co obsahuje <b>PK</b>?", "jednu položku s veřejným klíčem vlastníka platformy", ["seznam zakázaných hashů", "seznam všech certifikátů Microsoftu", "jádro OS"], "PK obsahuje jednu položku s veřejným klíčem vlastníka platformy, běžně v certifikátu X.509."),
+    M("Co může vlastník soukromé části <b>PK</b>?", "změnit PK, spravovat KEK a aktualizovat db a dbx", ["jen číst db", "jen spouštět Windows", "měnit BCD bez oprávnění správce"], "Vlastník soukromého klíče PK může změnit PK, spravovat KEK a aktualizovat db i dbx."),
+    F("Rozepiš zkratku KEK: Key ___ Key", ["Exchange"], "KEK = Key Exchange Key.", { exact: 1 }),
+    M("Co obsahuje <b>KEK</b>?", "veřejné klíče/certifikáty subjektů oprávněných aktualizovat db a dbx", ["hashe zakázaných zavaděčů", "jeden klíč vlastníka platformy", "nastavení BootOrder"], "KEK = seznam klíčů oprávněných aktualizovat db a dbx."),
+    M("K čemu firmware používá klíče v <b>KEK</b>?", "k ověření podpisů aktualizací db a dbx", ["k šifrování disku", "k přihlášení do Windows", "ke spuštění UEFI Setupu"], "Firmware pomocí KEK ověřuje podpisy aktualizací db a dbx."),
+    M("Jak může výrobce počítače díky KEK <b>delegovat pravomoc</b>?", "například na dodavatele operačního systému", ["na každého uživatele počítače", "na antivirový program", "na výrobce monitoru"], "Výrobce tak může pravomoc aktualizovat db/dbx delegovat např. na dodavatele OS."),
+    M("Co je <b>db</b>?", "databáze povolených položek", ["databáze zakázaných položek", "databáze konfigurace zavádění Windows", "databáze uživatelů"], "db = databáze povolených položek; dbx = zakázaných."),
+    M("Co obsahuje <b>db</b>?", "důvěryhodné certifikáty (X.509) a hashe konkrétních obrazů EFI", ["hashe zakázaných obrazů", "jen klíč vlastníka platformy", "seznam ovladačů DXE"], "db obsahuje důvěryhodné certifikáty a hashe povolených obrazů EFI."),
+    M("Kdy podle <b>db</b> smí obraz EFI běžet?", "má platný podpis ověřitelný vůči certifikátu v db, nebo jeho hash odpovídá povolené položce", ["když je na disku FAT32", "když je menší než 8 MiB", "vždy, db nic nekontroluje"], "Spustí se obraz s platným podpisem vůči certifikátu v db, nebo s povoleným hashem."),
+    M("Co je <b>dbx</b>?", "databáze zakázaných položek", ["databáze povolených položek", "rozšířená BCD", "záloha firmwaru"], "dbx = databáze zakázaných položek."),
+    M("Co obsahuje <b>dbx</b>?", "hashe zakázaných obrazů EFI nebo údaje o odvolaných certifikátech", ["certifikáty důvěryhodných výrobců", "klíč vlastníka platformy", "pořadí startu"], "dbx = hashe zakázaných obrazů nebo odvolané certifikáty."),
+    M("K čemu je dbx užitečná?", "zablokuje starou zranitelnou verzi zavaděče, i když její podpis odpovídá certifikátu v db", ["zrychlí start počítače", "povolí neznámé zavaděče", "smaže BCD"], "dbx umožní zakázat zranitelnou verzi, přestože její podpis je jinak důvěryhodný."),
+    M("Kdo drží soukromé klíče <code>PKpriv</code> a <code>KEKpriv</code>?", "jejich vlastníci – podepisují jimi aktualizace", ["počítač v čipu UEFI", "každý uživatel Windows", "databáze dbx"], "Soukromé klíče drží vlastníci; počítač potřebuje jen veřejnou část."),
+    M("Co potřebuje počítač k ověření podpisu aktualizace?", "jen odpovídající veřejnou část klíče", ["soukromý klíč PKpriv", "heslo správce", "připojení k internetu"], "K ověření podpisu stačí veřejná část klíče."),
+    M("Čím se v běžném <b>User Mode</b> autorizuje změna KEK?", "pomocí PK", ["pomocí db", "pomocí dbx", "heslem do Windows"], "V User Mode se změna KEK autorizuje pomocí PK."),
+    M("Kdo může autorizovat změnu <b>db</b> nebo <b>dbx</b>?", "PK nebo některý z již zapsaných klíčů KEK", ["jen dbx sama", "kdokoliv s oprávněním Čtení", "jen bootmgfw.efi"], "Změnu db/dbx může autorizovat PK nebo některý zapsaný KEK."),
+    M("Kdy při Secure Bootu projde ověření <code>bootmgfw.efi</code>?", "podpis vede k důvěryhodnému certifikátu v db a nevztahuje se na něj zákaz v dbx", ["když je soubor v ESP", "když je v BCD výchozí položkou", "když je novější než Windows"], "Podmínky: důvěryhodný certifikát v db + žádný zákaz v dbx."),
+    M("Výrobce vydá aktualizaci dbx s hashem zranitelného zavaděče. Co se stane při dalším startu?", "firmware tuto verzi zablokuje, i když její podpis odpovídá certifikátu v db", ["zavaděč se spustí, protože je v db", "smaže se celý firmware", "Secure Boot se vypne"], "dbx má přednost – verze je zablokována, i když je podpis jinak platný."),
+    M("Čím firmware ověří oprávnění zapsat aktualizaci dbx?", "pomocí KEK nebo PK", ["pomocí db", "pomocí BootOrder", "pomocí bcdedit"], "Oprávnění k zápisu aktualizace ověří firmware pomocí KEK nebo PK."),
+    O("Vysvětli role PK, KEK, db a dbx.", "<b>PK</b> (Platform Key) – jeden veřejný klíč vlastníka platformy; smí měnit PK, spravovat KEK, aktualizovat db/dbx. <b>KEK</b> (Key Exchange Key) – klíče subjektů oprávněných aktualizovat db a dbx. <b>db</b> – povolené certifikáty a hashe obrazů EFI. <b>dbx</b> – zakázané hashe a odvolané certifikáty. PK + KEK = <b>kdo smí měnit pravidla</b>, db + dbx = <b>co smí běžet</b>."),
+    O("Popiš příklad zablokování zranitelného zavaděče přes dbx.", "Firmware spustí <code>bootmgfw.efi</code>, protože podpis vede k certifikátu v <b>db</b> a není v <b>dbx</b>. Výrobce/dodavatel pak vydá <b>aktualizaci dbx</b> s hashem zranitelné verze; firmware ověří oprávnění zápisu pomocí <b>KEK nebo PK</b>. Při dalším startu tuto verzi <b>zablokuje</b>, i když podpis stále odpovídá certifikátu v db.")
+  ],
+  cards: [
+    ["Proměnné Secure Bootu", "<b>PK, KEK, db, dbx</b>"],
+    ["PK + KEK", "určují, <b>kdo smí měnit pravidla</b>"],
+    ["db + dbx", "pravidla, <b>co smí běžet</b> (.efi)"],
+    ["Co ověřuje Secure Boot", "<b>spouštěné obrazy EFI</b>"],
+    ["PK", "<b>Platform Key</b> – jeden veřejný klíč vlastníka platformy (X.509)"],
+    ["Co smí vlastník PK", "změnit PK, spravovat KEK, aktualizovat db a dbx"],
+    ["KEK", "<b>Key Exchange Key</b> – klíče oprávněné aktualizovat db a dbx"],
+    ["Delegování přes KEK", "výrobce předá pravomoc např. <b>dodavateli OS</b>"],
+    ["db", "<b>povolené</b> certifikáty a hashe obrazů EFI"],
+    ["dbx", "<b>zakázané</b> hashe a odvolané certifikáty"],
+    ["dbx vs db", "dbx zablokuje i obraz, jehož podpis <b>sedí na db</b>"],
+    ["PKpriv, KEKpriv", "drží <b>vlastníci</b>, počítač má jen veřejnou část"],
+    ["Změna KEK (User Mode)", "autorizuje ji <b>PK</b>"],
+    ["Změna db / dbx", "autorizuje <b>PK nebo zapsaný KEK</b>"]
+  ]
+}
+  ]
+};
+
 /* Aplikace: domů, tahák, kvíz, kartičky, zkušební test, moje chyby */
 (function () {
   "use strict";
@@ -1751,7 +2204,7 @@ DATA.kyb = {
   })();
 
   /* ---------- příprava dat ---------- */
-  var SUBJECTS = ["hw", "kyb"];
+  var SUBJECTS = ["hw", "kyb", "osy"];
   SUBJECTS.forEach(function (sk) {
     var S = DATA[sk]; S.key = sk;
     S.topics.forEach(function (t, ti) {

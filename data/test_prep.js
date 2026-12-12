@@ -24,11 +24,11 @@ window.TEST_PREP = [
   },
   {
     soubor: "test-hw-kyb-2026-12-14.html",
-    nazev: "Hardware a kybernetická bezpečnost",
+    nazev: "Hardware, kybernetická bezpečnost a operační systémy",
     datum: "2026-12-14",
-    predmety: ["Hardware", "Kybernetická bezpečnost"],
-    popis: "HW: Wi-Fi, NFC, RFID, parametry monitorů, LCD / LED / OLED a grafická karta. KYB: služby OS Windows (SCM, typy spouštění, účty služeb, důležité služby) a oprávnění k souborům NTFS.",
-    otazek: 297,
-    karticek: 172
+    predmety: ["Hardware", "Kybernetická bezpečnost", "Operační systémy"],
+    popis: "HW: Wi-Fi, NFC, RFID, parametry monitorů, LCD / LED / OLED a grafická karta. KYB: služby OS Windows (SCM, typy spouštění, účty služeb, důležité služby) a oprávnění k souborům NTFS. OSY: UEFI – čip a firmware, fáze startu SEC/PEI/DXE/BDS, zavádění Windows a Linuxu, BCD a Secure Boot.",
+    otazek: 426,
+    karticek: 241
   }
 ];
