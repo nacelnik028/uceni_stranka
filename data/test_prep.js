@@ -21,5 +21,14 @@ window.TEST_PREP = [
     popis: "EKO: trh, nabídka a poptávka, rovnovážná cena, typy trhu a konkurence. ZDB: MS SQL Server – služby, nástroje SSMS/SSIS/SSAS/SSRS, soubory MDF/NDF/LDF a systémové databáze.",
     otazek: 251,
     karticek: 107
+  },
+  {
+    soubor: "test-hw-kyb-2026-12-14.html",
+    nazev: "Hardware a kybernetická bezpečnost",
+    datum: "2026-12-14",
+    predmety: ["Hardware", "Kybernetická bezpečnost"],
+    popis: "HW: Wi-Fi, NFC, RFID, parametry monitorů, LCD / LED / OLED a grafická karta. KYB: služby OS Windows (SCM, typy spouštění, účty služeb, důležité služby) a oprávnění k souborům NTFS.",
+    otazek: 297,
+    karticek: 172
   }
 ];
