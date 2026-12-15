@@ -1,0 +1,2315 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05080a">
+<!-- Stejná ikona jako favicon.svg hlavní stránky, vložená přímo (funguje i offline bez dalších souborů) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236cb6ff'/%3E%3Cpath d='m17 32 10 10 20-22' fill='none' stroke='%2306121f' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Procvičování na test 16. 12. – PSI</title>
+<!-- Jeden samostatný soubor: funguje offline, bez instalace. Vzhled převzatý z hlavní stránky Procvičovny (appearance.css).
+     Písma se načtou jen online; offline se použije systémové písmo. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("procvicovna-theme")==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>
+<style>
+/* ==========================================================================
+   Vzhled převzatý z hlavní stránky Procvičovny (appearance.css – „Aurora“):
+   stejné tokeny, písma, pozadí, karty a tlačítka, světlý i tmavý motiv.
+   ========================================================================== */
+:root{
+  --bg:#05080a;--bg2:#081012;
+  --panel:rgba(16,25,27,.72);--panel-solid:#0e1618;--panel2:rgba(11,19,21,.66);--code:rgba(3,8,9,.72);
+  --line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.15);
+  --text:#eef6f4;--muted:#97aaa9;--faint:#647878;
+  --accent:#4cc9ff;--accent-2:#2ee6b6;--accent-3:#ffb547;--accent-4:#b8f35a;
+  --accent-hover:#7dd8ff;--ink:#03121a;
+  --accent-glow:rgba(76,201,255,.45);--accent-3-glow:rgba(255,181,71,.4);
+  --hover:rgba(255,255,255,.055);--hover-border:rgba(255,255,255,.24);--input-focus:rgba(76,201,255,.18);
+  --good:#5cf2b0;--good-bg:rgba(20,70,52,.38);--good-border:rgba(92,242,176,.45);
+  --bad:#ff7a96;--bad-bg:rgba(90,22,44,.38);--bad-border:rgba(255,122,150,.45);
+  --warn:#ffd36e;
+  --btn-grad:linear-gradient(110deg,var(--accent) 0%,var(--accent-hover) 100%);
+  --progress-grad:linear-gradient(90deg,#ff9d3a 0%,var(--accent-3) 55%,var(--warn) 100%);
+  --text-grad:linear-gradient(100deg,#5ff0cc 0%,#8fdcff 30%,#c6f56b 60%,#ffc861 85%,#5ff0cc 100%);
+  --surface-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 18px 50px -24px rgba(0,0,0,.65);
+  --lift-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 30px 70px -28px rgba(0,0,0,.8);
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display:"Bricolage Grotesque","Geist",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#f4f7f6;--bg2:#e9f1ef;
+  --panel:rgba(255,255,255,.78);--panel-solid:#ffffff;--panel2:rgba(245,249,248,.85);--code:rgba(237,244,242,.9);
+  --line:rgba(14,44,42,.1);--line2:rgba(14,44,42,.18);
+  --text:#0f1f1e;--muted:#4e6463;--faint:#7e9291;
+  --accent:#0a6fb0;--accent-2:#07806a;--accent-3:#c26a00;--accent-4:#4a8f12;
+  --accent-hover:#085a91;--ink:#ffffff;
+  --accent-glow:rgba(10,111,176,.3);--accent-3-glow:rgba(194,106,0,.25);
+  --hover:rgba(14,44,42,.045);--hover-border:rgba(14,44,42,.26);--input-focus:rgba(10,111,176,.15);
+  --good:#086c44;--good-bg:#e9f9f1;--good-border:#8fd6b4;
+  --bad:#c42950;--bad-bg:#fff0f3;--bad-border:#efa6b8;
+  --warn:#9a6700;
+  --progress-grad:linear-gradient(90deg,#a85a00 0%,var(--accent-3) 55%,#d98a1a 100%);
+  --text-grad:linear-gradient(100deg,#077a66 0%,#0a7fbf 35%,#3f8f12 60%,#c26a00 85%,#077a66 100%);
+  --surface-shadow:0 1px 2px rgba(14,44,42,.04),0 14px 40px -22px rgba(14,44,42,.22);
+  --lift-shadow:0 2px 4px rgba(14,44,42,.04),0 28px 60px -26px rgba(14,44,42,.32);
+  color-scheme:light;
+}
+/* Barvy předmětů – stejné jako na hlavní stránce */
+[data-subject="Hardware"]{--subject-color:#ff6b5a}
+[data-subject="Kybernetická bezpečnost"]{--subject-color:#34e0c8}
+[data-subject="Operační systémy"]{--subject-color:#4fd0ff}
+[data-subject="Počítačové sítě"]{--subject-color:#ff8aa6}
+:root[data-theme="light"] [data-subject="Hardware"]{--subject-color:#c23a2a}
+:root[data-theme="light"] [data-subject="Kybernetická bezpečnost"]{--subject-color:#0b8a7a}
+:root[data-theme="light"] [data-subject="Operační systémy"]{--subject-color:#0b7fb0}
+:root[data-theme="light"] [data-subject="Počítačové sítě"]{--subject-color:#c23862}
+
+/* ---------- Základ ---------- */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 var(--sans);letter-spacing:-.003em;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.wrap{position:relative;z-index:1;width:100%;max-width:1060px;margin:0 auto;padding-left:20px;padding-right:20px}
+main{flex:1;padding-bottom:48px;outline:none}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.03em;color:var(--text)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:.1em 0 .3em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1}
+h3{font-size:19px;margin:1.5em 0 .5em}
+p{margin:.5em 0}
+b,strong{color:var(--text)}
+.muted{color:var(--muted)} .small{font-size:.9rem}
+::selection{background:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;font:600 11px/1 var(--mono);color:var(--muted);border:1px solid var(--line2);border-bottom-width:2px;border-radius:7px;background:var(--code)}
+.grad-text{display:inline-block;padding:0 .06em .1em 0;background:var(--text-grad);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:grad-pan 9s linear infinite}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--text) 18%,transparent) transparent}
+
+/* ---------- Pozadí ---------- */
+.bg-fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+.aurora{position:absolute;width:70vmax;height:70vmax;border-radius:50%;will-change:transform;opacity:.9}
+.aurora.a1{top:-34vmax;left:-22vmax;background:radial-gradient(closest-side,rgba(20,205,170,.34),rgba(20,205,170,.10) 55%,transparent);animation:drift-a 26s ease-in-out infinite alternate}
+.aurora.a2{top:-30vmax;right:-30vmax;background:radial-gradient(closest-side,rgba(40,140,255,.26),rgba(40,140,255,.07) 55%,transparent);animation:drift-b 32s ease-in-out infinite alternate}
+.aurora.a3{bottom:-44vmax;left:10vw;background:radial-gradient(closest-side,rgba(255,170,60,.17),rgba(255,170,60,.05) 55%,transparent);animation:drift-c 38s ease-in-out infinite alternate}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse 75% 55% at 50% 0%,#000 25%,transparent 78%);mask-image:radial-gradient(ellipse 75% 55% at 50% 0%,#000 25%,transparent 78%)}
+.bg-noise{position:absolute;inset:-50%;opacity:.045;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+:root[data-theme="light"] .aurora{opacity:.75}
+:root[data-theme="light"] .aurora.a1{background:radial-gradient(closest-side,rgba(10,170,140,.20),rgba(10,170,140,.06) 55%,transparent)}
+:root[data-theme="light"] .aurora.a2{background:radial-gradient(closest-side,rgba(20,140,230,.15),rgba(20,140,230,.04) 55%,transparent)}
+:root[data-theme="light"] .aurora.a3{background:radial-gradient(closest-side,rgba(240,160,40,.14),transparent)}
+:root[data-theme="light"] .bg-grid{background-image:linear-gradient(rgba(14,44,42,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(14,44,42,.05) 1px,transparent 1px)}
+:root[data-theme="light"] .bg-noise{opacity:.03}
+
+/* ---------- Tlačítka ---------- */
+.btn,.theme-btn,.linkbtn{font:inherit;color:inherit}
+.btn,.theme-btn{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line2);background:color-mix(in srgb,var(--panel-solid) 72%,transparent);color:var(--text);font-weight:500;font-size:15px;line-height:1.35;text-align:center;cursor:pointer;text-decoration:none;touch-action:manipulation;transition:transform .18s var(--ease),background .2s,border-color .2s,box-shadow .25s,color .2s}
+.btn:hover,.theme-btn:hover{background:color-mix(in srgb,var(--panel-solid) 55%,var(--hover));border-color:var(--hover-border);text-decoration:none}
+.btn:active:not(:disabled){transform:scale(.975)}
+.btn.primary{position:relative;background:var(--btn-grad);background-size:180% 100%;background-position:0 0;color:var(--ink);border-color:transparent;font-weight:600;box-shadow:0 10px 28px -12px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .18s var(--ease),background-position .5s var(--ease),box-shadow .3s}
+.btn.primary:hover:not(:disabled){background:var(--btn-grad);background-size:180% 100%;background-position:100% 0;box-shadow:0 16px 38px -12px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.32);transform:translateY(-1px)}
+.btn.ghost,.theme-btn{background:transparent}
+.btn.good{border-color:var(--good-border);background:var(--good-bg);color:var(--good)}
+.btn.good:hover{background:color-mix(in srgb,var(--good) 18%,var(--panel-solid))}
+.btn.bad{border-color:var(--bad-border);background:var(--bad-bg);color:var(--bad)}
+.btn.bad:hover{background:color-mix(in srgb,var(--bad) 18%,var(--panel-solid))}
+.btn.errors{border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.btn.big{min-height:52px;padding:12px 24px;font-size:16px;border-radius:14px}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+.btn.chosen{opacity:1;box-shadow:0 0 0 2px currentColor inset}
+.btn.dimmed{opacity:.35}
+.btn kbd{background:color-mix(in srgb,var(--text) 8%,transparent);color:inherit;border-color:currentColor;opacity:.7}
+.btn.primary kbd{background:rgba(0,0,0,.12)}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:14px;padding:10px 0 0}
+.linkbtn:hover{color:var(--text)}
+
+/* ---------- Horní lišta ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:22px;padding-bottom:10px}
+.brand{display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none!important}
+.brand-mark{position:relative;display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:var(--btn-grad);color:var(--ink);font:700 20px var(--mono);box-shadow:0 10px 30px -10px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.35);overflow:hidden;transition:transform .4s var(--spring)}
+.brand-mark::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-70%);animation:sheen 6s ease-in-out infinite}
+.brand:hover .brand-mark{transform:rotate(-8deg) scale(1.06)}
+.brand-text{display:flex;flex-direction:column}
+.brand-name{font:700 19px/1.1 var(--display);letter-spacing:-.03em}
+.brand-sub{font-size:12px;color:var(--muted)}
+.top-right{display:flex;align-items:center;gap:8px}
+.tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel-solid) 70%,transparent)}
+.tabs a{display:flex;align-items:center;min-height:38px;padding:6px 14px;border-radius:10px;color:var(--muted);font-weight:600;font-size:14px;text-decoration:none}
+.t-short{display:none}
+.tabs a:hover{color:var(--text);background:var(--hover)}
+.tabs a[aria-current="page"]{background:var(--btn-grad);color:var(--ink);box-shadow:0 8px 22px -10px var(--accent-glow)}
+.theme-btn{border-color:var(--line);font-size:13px;color:var(--muted);padding:9px 12px}
+.theme-btn:hover{color:var(--text)}
+.theme-btn svg{transition:transform .5s var(--spring)}.theme-btn:hover svg{transform:rotate(25deg)}
+.sound-btn:hover svg{transform:scale(1.1)}
+.sound-btn[aria-pressed="false"]{opacity:.75}
+
+/* ---------- Drobečková navigace ---------- */
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:8px 0 10px}
+.crumbs a{color:var(--muted)}.crumbs a:hover{color:var(--text)}
+.crumbs strong{color:var(--text);font-weight:500}.crumbs .sep{opacity:.5}
+
+/* ---------- Úvod předmětu ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px;align-items:center;padding:26px 0 40px}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:10px;margin:0;padding:6px 14px 6px 10px;border:1px solid var(--line2);border-radius:999px;background:color-mix(in srgb,var(--panel-solid) 55%,transparent);font:600 12px/1.2 var(--sans);letter-spacing:.04em}
+.live-dot{position:relative;width:8px;height:8px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 12px var(--accent-2)}
+.live-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--accent-2);animation:ping 2s var(--ease) infinite}
+.hero h1{font-size:clamp(42px,6.4vw,78px);line-height:.95;letter-spacing:-.05em;font-weight:800;margin:22px 0 18px}
+.hero-lead{font-size:17px;line-height:1.7;max-width:44ch;color:var(--muted);margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:480px;margin-top:28px}
+.stat{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--panel-solid) 55%,transparent);box-shadow:var(--surface-shadow)}
+.stat strong{font:800 30px/1 var(--display);letter-spacing:-.04em;background:var(--text-grad);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-variant-numeric:tabular-nums}
+.stat span{font:600 11px/1.3 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+@property --angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+.start-panel{position:relative;isolation:isolate;padding:24px;border-radius:28px;background:linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 92%,transparent),color-mix(in srgb,var(--panel-solid) 78%,transparent));box-shadow:inset 0 0 0 1px var(--line),var(--lift-shadow)}
+.start-panel::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--angle),transparent 0 55%,var(--accent) 70%,var(--accent-2) 80%,var(--accent-3) 88%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin-angle 7s linear infinite;pointer-events:none}
+.start-panel::after{content:"";position:absolute;inset:12% 8%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,var(--accent-glow),transparent);filter:blur(40px);opacity:.45;pointer-events:none}
+.start-panel-label{font:700 16px/1.3 var(--display);letter-spacing:-.02em;margin:0}
+.quick-actions{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.quick-actions .btn{min-height:50px;font-size:15px;border-radius:14px}
+.panel-hint{font-size:12px;line-height:1.6;margin:12px 0 0;color:var(--muted);text-align:center}
+
+/* ---------- Sekce a karty ---------- */
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.section-head h2{margin:0;letter-spacing:-.04em}
+.section-head p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.topics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{position:relative;isolation:isolate;min-width:0;padding:22px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 86%,transparent),color-mix(in srgb,var(--panel-solid) 66%,transparent));box-shadow:var(--surface-shadow)}
+.card.topic{display:flex;flex-direction:column;overflow:hidden;transition:transform .45s var(--ease),border-color .3s,box-shadow .4s;animation:rise .7s var(--ease) backwards;animation-delay:calc(var(--i,0) * 55ms)}
+.card.topic::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,var(--subject-color,var(--accent)),transparent 35%,transparent 65%,color-mix(in srgb,var(--subject-color,var(--accent)) 55%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.35;transition:opacity .35s;pointer-events:none}
+.card.topic:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--subject-color,var(--accent)) 40%,var(--line));box-shadow:var(--lift-shadow),0 24px 60px -30px var(--subject-color,var(--accent))}
+.card.topic:hover::before{opacity:1}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.card-icon{display:grid;place-items:center;flex:0 0 auto;width:50px;height:50px;border-radius:15px;color:var(--subject-color,var(--accent));font:700 20px var(--mono);background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--subject-color,var(--accent)) 30%,transparent),color-mix(in srgb,var(--subject-color,var(--accent)) 8%,transparent));border:1px solid color-mix(in srgb,var(--subject-color,var(--accent)) 32%,transparent);box-shadow:0 10px 26px -12px var(--subject-color,var(--accent)),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .5s var(--spring)}
+.card.topic:hover .card-icon{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
+.main-pill{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:999px;font:600 11.5px/1.2 var(--mono);color:var(--ink);background:var(--accent-3);box-shadow:0 6px 18px -8px var(--accent-3-glow)}
+.card h3{font:700 19px/1.25 var(--display);letter-spacing:-.025em;margin:0}
+.card.topic p{font-size:13.5px;line-height:1.6;margin:8px 0 0;color:var(--muted)}
+.card-meta{font:500 11.5px/1.5 var(--mono);color:var(--muted);padding-top:16px;margin-top:auto}
+.card-mastery{display:flex;align-items:center;gap:10px;margin-top:10px}
+.mastery-track{position:relative;flex:1;height:6px;border-radius:99px;background:color-mix(in srgb,var(--text) 8%,transparent);overflow:hidden}
+.mastery-fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--subject-color,var(--accent)) 55%,transparent),var(--subject-color,var(--accent)));box-shadow:0 0 12px var(--subject-color,var(--accent))}
+.mastery-label{font:600 11px/1 var(--mono);color:var(--muted);white-space:nowrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.card.topic .acts{margin-top:16px}
+.card.topic .acts .btn{flex:1 1 0;min-width:0;padding:10px 6px;font-size:14px}
+
+/* „Všechna témata“ – karta přes celou šířku */
+.card.topic.all-topics{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:16px 32px;align-items:end;background:radial-gradient(700px circle at 0% 0%,color-mix(in srgb,var(--accent-2) 12%,transparent),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 88%,transparent),color-mix(in srgb,var(--panel-solid) 70%,transparent))}
+.card.topic.all-topics::before{opacity:.6;background:linear-gradient(120deg,var(--accent-2),transparent 30%,transparent 70%,var(--subject-color,var(--accent)))}
+.all-main{display:flex;flex-direction:column;min-width:0}
+.card.topic.all-topics .acts{margin-top:0}
+.all-pill{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:999px;font:600 11.5px/1.2 var(--mono);color:var(--text);border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);background:color-mix(in srgb,var(--accent-2) 12%,transparent)}
+.card-icon.word{font-size:15px;letter-spacing:-.02em}
+.sheet-part + .sheet-part{margin-top:30px;padding-top:4px;border-top:1px dashed var(--line2)}
+.sheet-topic{display:flex;align-items:center;gap:12px;font-size:24px;margin:24px 0 6px}
+.sheet-topic .card-icon{width:38px;height:38px;font-size:15px;border-radius:12px}
+
+/* ---------- Téma ---------- */
+.ttl{display:flex;align-items:center;gap:14px;margin-top:6px}
+.ttl h1{margin:0}
+.ttl p{margin:2px 0 0}
+.seg{display:flex;gap:4px;padding:4px;margin:18px 0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel-solid) 70%,transparent)}
+.seg a{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 6px;border-radius:10px;color:var(--muted);font-weight:600;text-decoration:none}
+.seg a:hover{color:var(--text);background:var(--hover)}
+.seg a.on{background:var(--btn-grad);color:var(--ink);box-shadow:0 8px 22px -10px var(--accent-glow)}
+
+/* ---------- Tahák ---------- */
+.sheet{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:26px;padding:8px 28px 24px;background:linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 88%,transparent),color-mix(in srgb,var(--panel-solid) 74%,transparent));box-shadow:var(--lift-shadow);line-height:1.7;overflow-wrap:break-word}
+.sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--subject-color,var(--accent)),color-mix(in srgb,var(--subject-color,var(--accent)) 30%,transparent) 60%,transparent);opacity:.85}
+.sheet > :first-child{margin-top:20px}
+.sheet h3{font-size:20px}
+.sheet ul,.sheet ol{padding-left:1.3em;margin:.4em 0}
+.sheet li{margin:.3em 0}
+.sheet li::marker{color:var(--subject-color,var(--accent))}
+.sheet q{quotes:"„" "“";font-style:italic;color:var(--text)}
+.lead{font-size:17px}
+.tag{display:inline-block;font:600 11.5px/1.3 var(--mono);padding:3px 10px;border-radius:999px;color:var(--text);background:color-mix(in srgb,var(--subject-color,var(--accent)) 14%,transparent);border:1px solid color-mix(in srgb,var(--subject-color,var(--accent)) 38%,transparent);vertical-align:middle;margin-left:6px;white-space:nowrap}
+td .tag{white-space:normal;margin:4px 0 0}
+.note{background:color-mix(in srgb,var(--accent) 7%,transparent);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:14px;padding:12px 16px;margin:16px 0}
+.note ul{margin:.3em 0 0}
+.warn{background:color-mix(in srgb,var(--accent-3) 9%,transparent);border:1px solid var(--line);border-left:3px solid var(--accent-3);border-radius:14px;padding:12px 16px;margin:16px 0}
+.tablewrap{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--panel-solid) 50%,transparent);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+th{font:600 11.5px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:color-mix(in srgb,var(--text) 4%,transparent)}
+tr:last-child td{border-bottom:0}
+td ul{margin:0;padding-left:1.1em}
+tr.hl td{background:color-mix(in srgb,var(--subject-color,var(--accent)) 9%,transparent)}
+tr.bonus td{color:var(--muted)}
+table.voc td:first-child{font-weight:600;width:48%}
+ul.x{list-style:none;padding-left:0}
+ul.ex li{font-style:italic}
+.flow{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:500 13.5px/1.7 var(--mono)}
+.letter{display:grid;gap:8px;padding:16px;border:1px dashed var(--line2);border-radius:14px;background:var(--code);font-size:14px}
+.letter .r{text-align:right}
+.sheet-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+code{font:500 .9em/1.4 var(--mono);padding:1px 6px;border-radius:6px;background:var(--code);border:1px solid var(--line);white-space:nowrap}
+
+/* ---------- Kvíz ---------- */
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font:600 12.5px/1.4 var(--mono);margin-bottom:8px}
+.qtop b{color:var(--text)}
+.okc{color:var(--good)} .badc{color:var(--bad)}
+.timer{margin-left:10px;font-variant-numeric:tabular-nums}
+.progress{position:relative;height:8px;border-radius:99px;background:color-mix(in srgb,var(--text) 8%,transparent);margin-bottom:16px;overflow:hidden}
+.progress i{position:relative;display:block;height:100%;border-radius:99px;background:var(--progress-grad);box-shadow:0 0 16px var(--accent-3-glow);transition:width .6s var(--ease);overflow:hidden}
+.progress i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:shimmer 2.4s ease-in-out infinite}
+.qcard{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:26px;padding:24px 26px 26px;background:linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 88%,transparent),color-mix(in srgb,var(--panel-solid) 74%,transparent));box-shadow:var(--lift-shadow);animation:rise .45s var(--ease) backwards}
+.qcard::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--subject-color,var(--accent)),color-mix(in srgb,var(--subject-color,var(--accent)) 30%,transparent) 60%,transparent);opacity:.85}
+.qcard:has(.fb.ok){border-color:var(--good-border)}
+.qcard:has(.fb.bad){border-color:var(--bad-border)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.badge{display:inline-block;font:600 11px/1.3 var(--mono);padding:5px 11px;border-radius:999px;color:var(--text);background:color-mix(in srgb,var(--subject-color,var(--accent)) 12%,transparent);border:1px solid color-mix(in srgb,var(--subject-color,var(--accent)) 38%,transparent)}
+.badge.type{background:transparent;border-color:var(--line2);color:var(--muted)}
+.badge.bonus{color:var(--warn);background:color-mix(in srgb,var(--accent-3) 10%,transparent);border-color:color-mix(in srgb,var(--accent-3) 45%,transparent)}
+.badge.ctx{color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.qtext{font-size:20px;line-height:1.55;font-weight:550;letter-spacing:-.015em;margin-bottom:20px;overflow-wrap:break-word}
+.qtext .hint{display:inline-block;font:500 13.5px/1.4 var(--mono);color:var(--muted)}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:flex-start;gap:14px;width:100%;min-height:54px;padding:14px 16px;text-align:left;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel-solid) 60%,transparent);color:var(--text);font:inherit;font-size:16px;line-height:1.55;cursor:pointer;overflow-wrap:break-word;transition:transform .2s var(--ease),border-color .2s,background .2s,box-shadow .25s}
+.opt span{min-width:0}
+.opt kbd{flex:none;margin-top:1px}
+.opt:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 6%,var(--panel-solid));border-color:var(--line2);transform:translateX(3px)}
+.opt.sel{background:color-mix(in srgb,var(--accent) 13%,var(--panel-solid));border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:inset 3px 0 0 var(--accent),0 10px 26px -16px var(--accent-glow)}
+.opt.right{background:var(--good-bg);border-color:var(--good-border);box-shadow:inset 3px 0 0 var(--good)}
+.opt.wrong{background:var(--bad-bg);border-color:var(--bad-border);box-shadow:inset 3px 0 0 var(--bad)}
+.opt.dim{opacity:.5}
+.opt:disabled{cursor:default}
+.fill{display:flex;gap:10px}
+.fill input,textarea{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--code);color:var(--text)}
+textarea{width:100%;resize:vertical;line-height:1.5}
+.fill input::placeholder,textarea::placeholder{color:var(--faint)}
+.fill input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--input-focus)}
+.fill input.right{border-color:var(--good-border);background:var(--good-bg)}
+.fill input.wrong{border-color:var(--bad-border);background:var(--bad-bg)}
+.fill input:disabled{opacity:1;color:var(--text)}
+.nudge{animation:shake .4s var(--ease)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.fb{margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);border-left-width:4px;background:var(--code);font-size:15px;line-height:1.65;animation:pop .4s var(--spring)}
+.fb.ok{border-color:var(--good-border);border-left-color:var(--good);box-shadow:0 0 0 1px color-mix(in srgb,var(--good) 18%,transparent),0 12px 34px -18px var(--good)}
+.fb.bad{border-color:var(--bad-border);border-left-color:var(--bad);box-shadow:0 0 0 1px color-mix(in srgb,var(--bad) 18%,transparent),0 12px 34px -18px var(--bad)}
+.fb-h{font:700 17px/1.3 var(--display);letter-spacing:-.02em}
+.fb.ok .fb-h{color:var(--good)} .fb.bad .fb-h{color:var(--bad)}
+.fb-a{margin-top:4px}
+.fb-e{margin-top:6px}
+.fb-e span{color:var(--muted);font-weight:600}
+.fb-x{margin-top:4px;color:var(--warn)}
+.model{margin-top:14px;padding:16px 18px;border-radius:14px;border-left:3px solid var(--good);background:color-mix(in srgb,var(--good) 6%,var(--panel-solid));line-height:1.7}
+.model .lbl{font:600 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+.model ul,.model ol{margin:.3em 0;padding-left:1.25em}
+.selfq{margin:14px 0 8px}
+.self{display:flex;gap:8px;flex-wrap:wrap}
+.self .btn{flex:1 1 140px}
+.qnav{display:flex;justify-content:flex-end;margin-top:18px}
+.qnav .btn{min-width:200px}
+
+/* ---------- Výsledek ---------- */
+.result{display:flex;align-items:center;gap:22px;margin-bottom:16px;padding:22px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 88%,transparent),color-mix(in srgb,var(--panel-solid) 74%,transparent));box-shadow:var(--lift-shadow);animation:rise .5s var(--ease) backwards}
+.ring{--p:0;position:relative;flex:none;display:grid;place-items:center;width:110px;height:110px;border-radius:50%;background:conic-gradient(var(--accent-3) calc(var(--p) * 1%),color-mix(in srgb,var(--text) 8%,transparent) 0);filter:drop-shadow(0 0 10px var(--accent-3-glow))}
+.ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--panel-solid)}
+.ring span{position:relative;font:800 26px/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.result h2{margin:2px 0 4px;font-size:26px}
+.result p{margin:0;color:var(--muted)}
+.nb{color:var(--accent-3)}
+.res-acts{margin-bottom:8px}
+.sec{font:600 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:26px 0 12px}
+.mistakes{padding-left:1.4em;margin:0}
+.mistakes li{margin:0 0 12px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--panel-solid) 70%,transparent);box-shadow:var(--surface-shadow)}
+.mistakes li::marker{color:var(--muted);font-family:var(--mono)}
+.mistakes .badge{margin-bottom:6px}
+.m-q{font-weight:600;margin-bottom:8px}
+.m-row{display:flex;gap:10px;font-size:15px;margin:3px 0}
+.m-row .lbl{flex:none;width:120px;color:var(--muted);font:500 12px/1.9 var(--mono)}
+.m-row .bad{color:var(--bad);overflow-wrap:anywhere}
+.m-row .ok{color:var(--good)}
+.m-e{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:14.5px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--accent)}
+details .model{color:var(--text)}
+.allok{font:700 20px var(--display)}
+
+/* ---------- Kartičky ---------- */
+.flip{perspective:1200px;cursor:pointer;margin:8px 0 16px;outline:none;border-radius:26px;-webkit-tap-highlight-color:transparent}
+.flip:focus-visible .face{box-shadow:0 0 0 2px var(--accent),var(--lift-shadow)}
+.flip-in{display:grid;min-height:250px;transition:transform .5s var(--ease);transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.face{grid-area:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px 22px;text-align:center;border:1px solid var(--line);border-radius:26px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:var(--lift-shadow);overflow-wrap:break-word}
+.front{background:linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 90%,transparent),color-mix(in srgb,var(--panel-solid) 74%,transparent))}
+.back{transform:rotateY(180deg);border-color:color-mix(in srgb,var(--subject-color,var(--accent)) 50%,transparent);background:radial-gradient(500px circle at 50% 0%,color-mix(in srgb,var(--subject-color,var(--accent)) 16%,transparent),transparent 70%),color-mix(in srgb,var(--panel-solid) 92%,transparent)}
+.ftext{max-width:100%;font:700 24px/1.35 var(--display);letter-spacing:-.02em}
+.back .ftext{font:500 19px/1.5 var(--sans);letter-spacing:0}
+.back .ftext b{color:var(--subject-color,var(--accent))}
+.face .hint{font:500 11.5px/1.3 var(--mono);color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
+.cardbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cardbtns .btn{min-height:56px;font-size:16px;border-radius:14px;font-weight:600}
+.cardtools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+
+/* Animace Umím / Ještě ne */
+main{overflow-x:clip}
+.flip{position:relative}
+.flip.enter{animation:card-in .45s var(--spring) backwards}
+.flip.fly-right{animation:fly-right .52s cubic-bezier(.55,.05,.7,.2) forwards;pointer-events:none}
+.flip.fly-left{animation:fly-left .52s cubic-bezier(.55,.05,.7,.2) forwards;pointer-events:none}
+.flip.fly-right .face{border-color:var(--good-border);box-shadow:inset 0 0 0 1px var(--good),0 24px 70px -24px var(--good)}
+.flip.fly-left .face{border-color:var(--bad-border);box-shadow:inset 0 0 0 1px var(--bad),0 24px 70px -24px var(--bad)}
+.stamp{position:absolute;top:20px;z-index:3;padding:6px 14px;border-radius:12px;border:2px solid currentColor;background:color-mix(in srgb,var(--panel-solid) 75%,transparent);font:800 18px/1.1 var(--display);letter-spacing:-.01em;white-space:nowrap;pointer-events:none;transform:rotate(var(--r));animation:stamp-in .24s var(--spring) both}
+.stamp.yes{--r:8deg;right:22px;color:var(--good);box-shadow:0 0 24px -6px var(--good)}
+.stamp.no{--r:-8deg;left:22px;color:var(--bad);box-shadow:0 0 24px -6px var(--bad)}
+.okc.bump{display:inline-block;animation:bump .5s var(--spring)}
+.cardbtns .btn{position:relative}
+.cardbtns .btn.hit{animation:hit .35s var(--spring)}
+.plus1{position:absolute;left:50%;top:0;font:800 20px/1 var(--display);color:var(--good);text-shadow:0 0 12px var(--good);pointer-events:none;animation:float-up .5s var(--ease) forwards}
+@keyframes card-in{from{opacity:0;transform:translateY(26px) scale(.92)}}
+@keyframes fly-right{0%{transform:none}28%{transform:translateX(-12px) rotate(-2deg)}100%{transform:translateX(115%) rotate(14deg);opacity:0}}
+@keyframes fly-left{0%{transform:none}28%{transform:translateX(12px) rotate(2deg)}100%{transform:translate(-115%,14px) rotate(-14deg) scale(.92);opacity:0}}
+@keyframes stamp-in{from{opacity:0;transform:scale(1.7) rotate(var(--r))}to{opacity:1;transform:scale(1) rotate(var(--r))}}
+@keyframes bump{40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes hit{40%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes float-up{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-220%) scale(1)}}
+
+/* ---------- Zkušební test – nastavení ---------- */
+.setup{max-width:640px}
+.quota{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(2,1fr);gap:4px 18px;font-size:14px;color:var(--muted)}
+.quota li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line2)}
+.quota b{font-family:var(--mono)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:16px 0;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;margin-top:3px;accent-color:var(--accent)}
+
+.foot{color:var(--faint);font-size:12.5px;padding-top:8px;padding-bottom:28px;text-align:center;line-height:2.2}
+
+/* ---------- Animace ---------- */
+@keyframes grad-pan{to{background-position:220% center}}
+@keyframes drift-a{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(14vw,8vh,0) scale(1.12)}100%{transform:translate3d(4vw,18vh,0) scale(.95)}}
+@keyframes drift-b{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-12vw,14vh,0) scale(.9)}100%{transform:translate3d(-20vw,4vh,0) scale(1.1)}}
+@keyframes drift-c{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(18vw,-10vh,0) scale(1.15)}100%{transform:translate3d(-8vw,-4vh,0) scale(1)}}
+@keyframes spin-angle{to{--angle:360deg}}
+@keyframes sheen{0%,70%{transform:translateX(-70%)}85%,100%{transform:translateX(70%)}}
+@keyframes ping{0%{transform:scale(.6);opacity:.9}80%,100%{transform:scale(1.9);opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985)}}
+@keyframes pop{0%{transform:scale(.96);opacity:.4}100%{transform:scale(1);opacity:1}}
+@keyframes shimmer{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+
+/* ---------- Responzivita ---------- */
+@media(hover:none){.foot,.kbdhint,.opt kbd,.btn kbd{display:none}.card.topic:hover,.opt:hover:not(:disabled){transform:none}}
+@media(max-width:980px){.topics{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{gap:32px}}
+@media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:18px}.start-panel{max-width:560px}}
+@media(max-width:760px){
+  .wrap{padding-left:16px;padding-right:16px}
+  .topbar{padding-top:max(14px,env(safe-area-inset-top))}
+  .brand-mark{flex-basis:38px;width:38px;height:38px;font-size:18px;border-radius:12px}
+  .brand-sub,.theme-label{display:none}
+  .theme-btn{width:44px;padding:0}
+  .topics{grid-template-columns:1fr}
+  .card.topic.all-topics{grid-template-columns:1fr}
+  .qcard{padding:20px 18px 20px;border-radius:22px}
+  .qtext{font-size:18px}
+  .sheet{padding:4px 18px 18px;border-radius:22px}
+}
+@media(max-width:600px){
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+  table.stack tr:first-child{display:none}
+  table.stack tr{border-bottom:1px solid var(--line);padding:8px 0}
+  table.stack tr:last-child{border-bottom:0}
+  table.stack td{border:0;padding:3px 14px}
+  table.stack td:first-child{font-weight:700;padding-top:4px}
+  table.stack td[data-l]::before{content:attr(data-l);display:block;margin-top:4px;font:600 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+}
+@media(max-width:480px){
+  .brand-text{display:none}
+  .tabs a{padding:6px 12px}
+  .t-long{display:none}.t-short{display:inline}
+  .hero h1{font-size:44px}
+  .stat{padding:12px}
+  .stat strong{font-size:24px}
+  .fill{flex-direction:column}
+  .opt{padding:12px;gap:10px;font-size:15px;min-height:50px}
+  .qnav .btn,.sheet-foot .btn,.res-acts .btn{width:100%}
+  .result{flex-direction:column;text-align:center}
+  .m-row{flex-direction:column;gap:0}
+  .m-row .lbl{width:auto}
+  th,td{padding:8px 10px}
+  .quota{grid-template-columns:1fr}
+  .ftext{font-size:21px}
+  .back .ftext{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  .aurora,.grad-text,.stat strong,.start-panel::before,.brand-mark::after,.live-dot::after,.progress i::after{animation:none!important}
+  *{transition:none!important}
+  .card.topic,.qcard,.result,.fb,.flip.enter,.okc.bump,.cardbtns .btn.hit,.stamp,.plus1{animation:none!important}
+}
+@media print{
+  :root{--bg:#fff;--panel-solid:#fff;--code:#f5f5f5;--text:#000;--muted:#333;--faint:#555;--line:#bbb;--line2:#999;--accent:#003a8c;--subject-color:#333}
+  .bg-fx,.topbar,.foot,.seg,.crumbs,.sheet-foot{display:none!important}
+  body{background:#fff;color:#000;font-size:12pt}
+  .sheet{border:0;padding:0;box-shadow:none;background:none}
+  .sheet::before{display:none}
+  .tablewrap{overflow:visible}
+}
+
+</style>
+</head>
+<body data-subject="Počítačové sítě">
+<div class="bg-fx" aria-hidden="true"><div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div><div class="bg-grid"></div><div class="bg-noise"></div></div>
+<header class="wrap topbar">
+  <a class="brand" href="index.html" title="Zpět na hlavní stránku Procvičovny">
+    <span class="brand-mark" aria-hidden="true">✓</span>
+    <span class="brand-text"><span class="brand-name">Procvičovna</span><span class="brand-sub">Test ve středu 16. 12. 2026</span></span>
+  </a>
+  <div class="top-right">
+    <nav class="tabs" aria-label="Předmět">
+      <a href="#/psi" data-s="psi"><span class="t-long">Switch, porty, sockety</span><span class="t-short">PSI</span></a>
+      <a href="#/r1" data-s="r1"><span class="t-long">1. ročník</span><span class="t-short">1. roč.</span></a>
+    </nav>
+    <button type="button" class="ghost theme-btn sound-btn" id="soundToggle" aria-label="Zvuky"></button>
+    <button type="button" class="ghost theme-btn" id="themeToggle" aria-label="Přepnout motiv"></button>
+  </div>
+</header>
+<main id="app" class="wrap" tabindex="-1"></main>
+<footer class="wrap foot">Klávesy: <kbd>1</kbd>–<kbd>4</kbd> výběr · <kbd>Enter</kbd> zkontrolovat / další · <kbd>Mezerník</kbd> otočit kartu · <kbd>←</kbd> Ještě ne · <kbd>→</kbd> Umím · <kbd>M</kbd> zvuk</footer>
+<script>
+/* Pomocné konstruktory otázek
+   M = výběr ze 4 možností (a = správně, w = 3 špatné), F = doplňovačka (a = uznávané odpovědi),
+   O = otevřená otázka se vzorovou odpovědí (sebehodnocení).
+   x: { ctx:1 } souvislost ze zápisu mimo hlavní téma testu (do zkušebního testu nejde)
+      { exact:1 } doplňovačka bez tolerance překlepu */
+var DATA = {};
+function M(q, a, w, e, x) { return Object.assign({ t: "mc", q: q, a: a, w: w, e: e }, x || {}); }
+function F(q, a, e, x) { return Object.assign({ t: "fill", q: q, a: [].concat(a), e: e }, x || {}); }
+function O(q, a, x) { return Object.assign({ t: "open", q: q, a: a }, x || {}); }
+
+/* Tolerantní kontrola psaných odpovědí: nezáleží na velikosti písmen, diakritice,
+   interpunkci ani mezerách; u odpovědí od 6 znaků se uzná překlep o jeden znak. */
+var Norm = (function () {
+  function stripDia(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  function stripTags(s) { return String(s).replace(/<[^>]*>/g, " "); }
+
+  // malá písmena, bez diakritiky, bez interpunkce, jednotné apostrofy a mezery
+  function base(s) {
+    return stripDia(stripTags(s).toLowerCase())
+      .replace(/[’‘`´ʼ]/g, "'")
+      .replace(/[–—]/g, "-")
+      .replace(/[„“”"«»]/g, " ")
+      .replace(/[.,!?;:…()\[\]\/]/g, " ")
+      .replace(/\s*-\s*/g, "-")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^-+|-+$/g, "")
+      .trim();
+  }
+
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return 2;
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  // vrací null (prázdné), {ok:true}, {ok:true, typo:"správný tvar"} nebo {ok:false}
+  function check(q, input) {
+    var raw = String(input || "").trim();
+    if (!raw) return null;
+    var n = base(raw), i, a;
+    for (i = 0; i < q.a.length; i++) {
+      if (n === base(q.a[i])) return { ok: true };
+    }
+    // { exact:1 } = bez tolerance překlepu (např. čísla portů: TCP 1434 ≠ TCP 1433)
+    for (i = 0; i < q.a.length && !q.exact; i++) {
+      a = base(q.a[i]);
+      if (a.length >= 6 && lev(n, a) <= 1) return { ok: true, typo: q.a[i] };
+    }
+    return { ok: false };
+  }
+
+  return { base: base, check: check, lev: lev };
+})();
+
+/* PSI 2. ROČNÍK – pouze z OrgPad mapy „Počítačové sítě - 2. ročník 26/27“ (Switch, VLAN, CLI, Porty, Socket, TCP/UDP) */
+DATA.psi = {
+  name: "PSI – switch, porty, sockety",
+  subject: "Počítačové sítě",
+  heroPre: "Na test z PSI:",
+  heroWord: "switch, porty, sockety",
+  lead: "Switch a MAC tabulka, VLAN a typy portů, CLI switche, porty (well-known, registered, ephemeral) a sockety. Všechno z prezentace v OrgPadu, včetně tabulek portů, které jsou tam jen jako obrázky.",
+  testInfo: "25 náhodných otázek ze všech šesti témat, nejvíc na switch a MAC tabulku, porty a sockety.",
+  openInTest: 2,
+  quotas: { sw: 6, vlan: 4, cli: 2, port: 6, sock: 5, tcp: 2 },
+  topics: [
+/* ───────────────────────── 1. SWITCH A MAC TABULKA ───────────────────────── */
+{
+  id: "sw", title: "Switch a MAC tabulka", sub: "přepínání podle MAC, flooding, aging, porty switche, port security", main: 1,
+  sheet: `
+<h3>Switch – přepínač</h3>
+<ul>
+<li><b>aktivní síťový prvek</b>, který propojuje zařízení v <b>LAN</b></li>
+<li>přeposílá ethernetové <b>rámce</b> primárně na <b>2. vrstvě (L2)</b> podle <b>MAC adres</b></li>
+<li><b>Flooding</b> = rozeslání rámce na <b>všechny porty</b> v síti nebo ve VLAN <b>kromě vstupního</b> – typicky když switch <b>nezná cílovou MAC</b></li>
+</ul>
+
+<h3>Switch vs. hub vs. router</h3>
+<div class="tablewrap"><table>
+<tr><th>Zařízení</th><th>Jak pracuje</th></tr>
+<tr><td><b>Hub</b> (opakovač)</td><td>posílá vše na <b>všechny porty</b> → velká zátěž sítě (zastaralé)</td></tr>
+<tr><td><b>Switch</b> (L2)</td><td>posílá rámec <b>jen na port</b>, kde očekává cílovou MAC → <b>každý port = samostatná kolizní doména</b></td></tr>
+<tr><td><b>Router</b> (L3)</td><td>propojuje sítě / IP podsítě, routuje podle <b>IP adres</b></td></tr>
+</table></div>
+
+<h3>Porty switche (fyzicky)</h3>
+<div class="tablewrap"><table>
+<tr><th>Port</th><th>K čemu</th></tr>
+<tr><td><b>Access port</b> (RJ-45, vpředu)</td><td>připojení <b>koncových zařízení</b> – PC, server, NB, tiskárna; patří do <b>jedné VLAN</b>, <b>netagovaný</b> provoz; jde softwarově vypnout (<code>shutdown</code>) a zapnout</td></tr>
+<tr><td><b>Uplink / Trunk port</b></td><td>propojení zařízení „<b>nahoru</b>“: switch ↔ switch, switch ↔ router, access switch ↔ distribution/core switch; může propojovat VLAN</td></tr>
+<tr><td><b>SFP slot</b></td><td>optický uplink – do šachty se zasune <b>optopřevodník – SFP modul</b> (není to klasický RJ-45)</td></tr>
+<tr><td><b>Console</b> (vzadu, RJ-45)</td><td>připojení PC/NB <b>pro konfiguraci</b> – tzv. <b>rollover</b> kabel (většinou světle modrý)</td></tr>
+</table></div>
+<ul>
+<li>Uplink/trunk <b>není speciální typ portu daný hardwarem</b> – je to <b>funkční role</b> portu daná konfigurací a použitím.</li>
+<li>Často ale bývá speciální – <b>vyšší rychlost, optický port</b> – protože přenáší data ze všech zařízení připojených ke switchi.</li>
+</ul>
+
+<h3>MAC tabulka (CAM tabulka)</h3>
+<ul>
+<li><b>CAM</b> = <b>Content Addressable Memory</b> – interní databáze switche</li>
+<li>mapuje <b>MAC adresu → port</b> switche</li>
+<li>umožňuje inteligentní přepínání rámců, <b>eliminuje zbytečný flooding</b></li>
+<li><b>bez MAC tabulky by se switch choval jako hub</b></li>
+</ul>
+<p>Záznam obsahuje: <b>MAC adresa</b> · <b>VLAN</b> · <b>Port</b> (kde byla MAC zjištěna) · <b>Typ</b> (dynamická = získaná za provozu / statická = ručně zadaná) · <b>Čas (aging)</b></p>
+<div class="tablewrap"><table>
+<tr><th>MAC adresa</th><th>VLAN</th><th>Port</th><th>Typ</th><th>Čas</th></tr>
+<tr><td>00:11:22:33:44:55</td><td>10</td><td>Fa0/1</td><td>dynamická</td><td>180 s</td></tr>
+<tr><td>AA:BB:CC:DD:EE:FF</td><td>20</td><td>Gi0/2</td><td>statická</td><td>—</td></tr>
+</table></div>
+
+<h3>Jak switch pracuje</h3>
+<div class="flow">1) přijde rámec → switch <b>zapíše ZDROJOVOU MAC</b> do tabulky („tato MAC je na tomto portu“) → zkontroluje <b>cílovou MAC</b><br>2) cílová MAC <b>je v tabulce</b> → rámec jen na ten port · <b>není v tabulce</b> → flooding (všechny porty kromě vstupního) · <b>broadcast</b> → flooding na všechny porty</div>
+
+<h3>Aging – stárnutí záznamů</h3>
+<ul>
+<li>dynamické záznamy mají omezenou platnost (řádově <b>minuty</b>), výchozí aging time zpravidla <b>300 s</b></li>
+<li>když od dané MAC během té doby nepřijde žádný rámec, <b>záznam se vymaže</b></li>
+<li>důvody: změna/vypnutí zařízení, změna portu, optimalizace paměti a výkonu</li>
+</ul>
+
+<h3>Statické záznamy</h3>
+<ul>
+<li>vhodné, když: je požadována <b>vysoká kontrola přístupu</b>, nechceme, aby zařízení měnilo MAC, hrozí <b>MAC flooding útok</b>, kritická infrastruktura, bezpečnostní dohled</li>
+<li>typicky: fyzické <b>servery</b>, <b>storage</b>, síťové <b>tiskárny</b>, bezpečnostní systémy</li>
+<li>proč: zařízení se nepřesouvají, MAC je známá, chceme stabilitu a předvídatelnost</li>
+</ul>
+
+<h3>Příkazy pro MAC tabulku (Cisco)</h3>
+<div class="tablewrap"><table>
+<tr><th>Akce</th><th>Příkaz</th><th>Režim</th></tr>
+<tr><td>zobrazit tabulku</td><td><code>show mac address-table</code></td><td>privilegovaný (<code>enable</code>)</td></tr>
+<tr><td>jen dynamické / VLAN / port</td><td><code>show mac address-table dynamic</code> · <code>… vlan 1</code> · <code>… interface fa0/1</code></td><td>privilegovaný</td></tr>
+<tr><td>vymazat (flush)</td><td><code>clear mac address-table dynamic</code> (i <code>… vlan 1</code>)</td><td>privilegovaný</td></tr>
+<tr><td>statický záznam</td><td><code>mac address-table static 00da.f4e3.54a1 vlan 1 interface fa0/1</code></td><td>globální konfigurační (<code>configure terminal</code>)</td></tr>
+<tr><td>změna aging time</td><td><code>mac address-table aging-time 600</code></td><td>globální konfigurační</td></tr>
+</table></div>
+
+<h3>Bezpečnost na access portu – port security</h3>
+<ul>
+<li>porty inteligentních switchů si umí <b>zapamatovat první připojené zařízení (MAC)</b> a při změně MAC reagovat</li>
+<li><code>switchport port-security</code> · <code>switchport port-security maximum 1</code> · <code>switchport port-security mac-address sticky</code> · <code>switchport port-security violation shutdown</code></li>
+<li><b>sticky</b> – port si „přilepí“ MAC prvního připojeného zařízení; objeví-li se jiná → <b>violation</b>; konfiguraci je pak potřeba <b>uložit</b>, aby platila i po restartu</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>violation</th><th>Co udělá</th></tr>
+<tr><td><b>protect</b></td><td>rámec z nepovolené MAC <b>zahodí</b>, nic neloguje</td></tr>
+<tr><td><b>restrict</b></td><td>zahodí + <b>zápis do logu</b>, zvýší čítač violation</td></tr>
+<tr><td><b>shutdown</b></td><td>zahodí + <b>port vypne</b> (err-disabled)</td></tr>
+</table></div>
+<ul>
+<li><b>DHCP Snooping</b> – ochrana proti <b>falešnému DHCP</b></li>
+<li><b>Dynamic ARP Inspection</b> – ochrana proti <b>ARP spoofingu</b></li>
+</ul>`,
+  qs: [
+    M("Co je <b>switch</b>?", "aktivní síťový prvek, který propojuje zařízení v LAN", ["pasivní prvek, který jen vede signál", "zařízení, které propojuje různé IP sítě podle IP adres", "konektor pro připojení optického kabelu"], "Switch (přepínač) je aktivní síťový prvek propojující zařízení v LAN."),
+    M("Podle čeho switch přeposílá rámce?", "podle MAC adres", ["podle IP adres", "podle čísel portů TCP/UDP", "podle doménových jmen"], "Switch pracuje primárně na 2. vrstvě (L2) podle MAC adres."),
+    M("Na které vrstvě OSI pracuje (L2) switch?", "na 2. – linkové", ["na 1. – fyzické", "na 3. – síťové", "na 4. – transportní"], "Switch přeposílá ethernetové rámce na L2 = linková vrstva."),
+    F("Doplň: Switch přeposílá ethernetové rámce na ___. vrstvě OSI.", ["2", "druhé", "druhá", "L2"], "Primárně na 2. vrstvě (L2) podle MAC adres.", { exact: 1 }),
+    M("Co je <b>flooding</b>?", "rozeslání rámce na všechny porty (v síti nebo VLAN) kromě vstupního", ["zahození rámce s chybou", "odeslání rámce jen na jeden port", "vypnutí portu po útoku"], "Flooding = rozeslání na všechny porty kromě vstupního, typicky když switch nezná cílovou MAC."),
+    M("Kdy switch typicky dělá <b>flooding</b>?", "když nezná cílovou MAC adresu", ["když zná cílovou MAC adresu", "když přijde rámec ze stejného portu, kam míří", "jen když je vypnutý"], "Neznámá cílová MAC (není v MAC tabulce) → flooding."),
+    M("Jak se chová <b>hub</b>?", "posílá vše na všechny porty", ["posílá rámec jen na port s cílovou MAC", "routuje podle IP adres", "šifruje provoz"], "Hub (opakovač) posílá vše na všechny porty → velká zátěž sítě, zastaralé."),
+    M("Čím se switch liší od hubu?", "posílá rámec jen na port, kde očekává cílovou MAC", ["posílá data na všechny porty", "pracuje na 3. vrstvě", "nepotřebuje napájení"], "Switch díky MAC tabulce posílá rámec jen na správný port."),
+    M("Co platí o <b>kolizních doménách</b> u switche?", "každý port switche je samostatná kolizní doména", ["celý switch je jedna kolizní doména", "switch kolizní domény nemá", "kolizní doména je celá VLAN"], "Ze zápisu: Switch (L2) – každý port = samostatná kolizní doména."),
+    M("Které zařízení propojuje <b>různé IP sítě/podsítě</b> a routuje podle IP?", "router (L3)", ["hub", "L2 switch", "patch panel"], "Router (L3) propojuje sítě/IP podsítě a routuje podle IP adres."),
+    M("Co je <b>MAC tabulka</b>?", "interní databáze switche, která mapuje MAC adresu na port", ["tabulka IP adres v routeru", "seznam povolených webů", "seznam DNS záznamů"], "MAC tabulka mapuje MAC adresu → port switche."),
+    M("Jak se jinak říká MAC tabulce?", "CAM tabulka", ["ARP tabulka", "routovací tabulka", "DNS cache"], "Často se nazývá CAM tabulka – Content Addressable Memory."),
+    F("Rozepiš zkratku CAM (CAM tabulka): Content ___ Memory", ["Addressable"], "CAM = Content Addressable Memory."),
+    M("Jak by se switch choval <b>bez MAC tabulky</b>?", "jako hub", ["jako router", "jako firewall", "vůbec by nepřeposílal"], "Bez MAC tabulky by switch musel posílat všechno všude – choval by se jako hub."),
+    M("Kterou MAC adresu si switch z příchozího rámce <b>zapíše do MAC tabulky</b>?", "zdrojovou MAC", ["cílovou MAC", "broadcast MAC", "MAC adresu routeru"], "Krok 1: switch zapíše zdrojovou MAC – „tato MAC je na tomto portu“, pak zkontroluje cílovou MAC."),
+    M("Cílová MAC adresa rámce <b>je</b> v MAC tabulce. Co switch udělá?", "pošle rámec pouze na daný port", ["udělá flooding", "rámec zahodí", "pošle ho routeru"], "Známá cílová MAC → rámec jen na příslušný port."),
+    M("Cílová MAC je <b>broadcast</b> adresa. Co switch udělá?", "flooding – pošle rámec na všechny porty", ["pošle ho jen na jeden port", "rámec zahodí", "zapíše ji jako statický záznam"], "Broadcast → flooding na všechny porty."),
+    M("Co <b>neobsahuje</b> typický záznam v MAC tabulce?", "IP adresu cílového serveru", ["MAC adresu", "VLAN", "port, kde byla MAC zjištěna"], "Záznam: MAC adresa, VLAN, port, typ (dynamická/statická), čas (aging)."),
+    M("Jaký je rozdíl mezi <b>dynamickým</b> a <b>statickým</b> záznamem?", "dynamický je získaný za provozu, statický je ručně zadaný při konfiguraci", ["dynamický je ručně zadaný, statický získaný za provozu", "dynamický patří routeru, statický switchi", "není mezi nimi rozdíl"], "Typ: dynamická (získaná za provozu) / statická (ručně zadaná)."),
+    M("Co je <b>aging</b>?", "mechanismus stárnutí – dynamický záznam se po čase bez provozu vymaže", ["zálohování MAC tabulky", "šifrování záznamů", "přidání statického záznamu"], "Když od MAC během doby platnosti nepřijde žádný rámec, záznam se vymaže."),
+    F("Jaký je výchozí aging time na switchích (zpravidla)? ___ s", ["300", "300 s", "300 sekund"], "Defaultní aging time je zpravidla 300 s (5 minut).", { exact: 1 }),
+    M("Proč se dynamické záznamy mažou (aging)?", "změna/vypnutí zařízení, změna portu, optimalizace paměti a výkonu", ["kvůli šifrování", "protože je smaže router", "kvůli DNS"], "Důvody agingu ze zápisu: změna/vypnutí zařízení, změna portu, optimalizace paměti a výkonu."),
+    M("Kdy se hodí <b>statické záznamy</b> v MAC tabulce?", "u zařízení, která se nepřesouvají a chceme vysokou kontrolu (servery, storage, tiskárny)", ["u notebooků hostů na Wi-Fi", "u zařízení, která často mění port", "nikdy, jsou zakázané"], "Statické: vysoká kontrola přístupu, hrozí MAC flooding, kritická infrastruktura – servery, storage, tiskárny, bezpečnostní systémy."),
+    M("Proti jakému útoku pomáhají statické záznamy?", "MAC flooding", ["phishing", "SQL injection", "brute-force hesla do Wi-Fi"], "Statické záznamy jsou vhodné, když hrozí MAC flooding útok."),
+    M("Kterým příkazem zobrazíš MAC tabulku na switchi Cisco?", "show mac address-table", ["show ip route", "ipconfig /all", "arp -a"], "V privilegovaném režimu: show mac address-table."),
+    F("Doplň příkaz pro zobrazení MAC tabulky: show ___", ["mac address-table"], "show mac address-table (varianty: dynamic, vlan 1, interface fa0/1).", { exact: 1 }),
+    M("Kterým příkazem vymažeš dynamické záznamy MAC tabulky?", "clear mac address-table dynamic", ["delete mac table", "no mac address-table", "erase startup-config"], "clear mac address-table dynamic – v privilegovaném režimu (lze i jen pro VLAN)."),
+    M("V jakém režimu se přidává <b>statický záznam</b> do MAC tabulky?", "v globálním konfiguračním režimu (configure terminal)", ["v uživatelském režimu (>)", "v privilegovaném režimu bez configure terminal", "v BIOSu switche"], "mac address-table static … se zadává v globálním konfiguračním režimu."),
+    M("Co udělá příkaz <code>mac address-table aging-time 600</code>?", "nastaví dobu stárnutí záznamů na 600 s", ["smaže 600 záznamů", "přidá statický záznam na port 600", "zobrazí 600 záznamů"], "Nastavení jiného aging time v globálním konfiguračním režimu."),
+    M("Co zobrazí <code>show mac address-table interface fa0/1</code>?", "záznamy pro daný port", ["záznamy jen VLAN 1", "jen statické záznamy", "IP adresu portu"], "Varianta show mac address-table pro konkrétní port."),
+    M("K čemu slouží <b>access port</b>?", "k připojení koncových zařízení (PC, server, tiskárna)", ["k propojení switchů mezi sebou", "k připojení optického páteřního vedení", "ke konfiguraci switche"], "Access port – koncová zařízení, jedna VLAN, netagovaný provoz."),
+    M("K čemu slouží <b>uplink / trunk port</b>?", "k propojení zařízení „nahoru“ – switch ↔ switch, switch ↔ router", ["k připojení tiskárny", "k napájení switche", "k připojení klávesnice"], "Uplink/trunk propojuje síťové prvky v topologii směrem nahoru."),
+    M("Je uplink/trunk speciální typ portu daný hardwarem?", "ne – je to funkční role portu daná konfigurací a použitím", ["ano, vždy je to optický port", "ano, má jiný konektor než RJ-45", "ano, je jen na routerech"], "Uplink/trunk je funkční role; často je ale port rychlejší nebo optický."),
+    M("Co se zasouvá do optického uplink slotu switche?", "SFP modul (optopřevodník)", ["RJ-45 konektor", "PoE injektor", "rollover kabel"], "Optický port je slot (šachta) pro optopřevodník – SFP modul."),
+    M("K čemu je port <b>Console</b> na zadní straně switche?", "k připojení PC/NB pro konfiguraci (rollover kabel)", ["k připojení internetu", "k napájení", "k připojení dalšího switche"], "Console RJ-45 – připojení PC/NB pro konfiguraci, kabel rollover (většinou světle modrý)."),
+    M("Jak lze odpojit zařízení na access portu <b>bez vytažení kabelu</b>?", "port softwarově vypnout (shutdown)", ["smazat MAC tabulku", "změnit aging time", "nijak, jen fyzicky"], "Porty jde softwarově vypínat (shutdown) a zapínat."),
+    M("Co dělá <code>switchport port-security mac-address sticky</code>?", "port si zapamatuje MAC prvního připojeného zařízení; jiná MAC vyvolá violation", ["vymaže MAC tabulku", "povolí libovolný počet zařízení", "zapne PoE"], "Sticky „přilepí“ MAC prvního zařízení; jiná MAC → violation."),
+    M("Režim violation <b>protect</b>:", "zahodí rámec z nepovolené MAC, nic neloguje", ["zahodí a zaloguje", "vypne port", "povolí rámec"], "protect – jen zahazuje, bez logu."),
+    M("Režim violation <b>restrict</b>:", "zahodí rámec, zapíše do logu a zvýší čítač violation", ["jen zahodí, bez logu", "vypne port (err-disabled)", "rámec propustí"], "restrict – zahazuje + loguje + zvyšuje čítač."),
+    M("Režim violation <b>shutdown</b>:", "zahodí rámec a port vypne (err-disabled)", ["jen zahodí rámec", "jen zaloguje", "restartuje switch"], "shutdown – zahazuje + port vypne (err-disabled)."),
+    F("Který režim port-security violation port úplně vypne?", ["shutdown"], "shutdown → err-disabled. protect = jen zahodí, restrict = zahodí + log.", { exact: 1 }),
+    M("Co se musí udělat po načtení MAC adres přes <b>sticky</b>, aby platily i po restartu?", "uložit konfiguraci", ["nic, uloží se samy", "vymazat MAC tabulku", "vypnout port"], "Po načtení MAC je potřeba konfiguraci uložit, aby se načetla i po restartu switche."),
+    M("Proti čemu chrání <b>DHCP Snooping</b>?", "proti falešnému DHCP serveru", ["proti ARP spoofingu", "proti MAC flooding na trunku", "proti virům"], "DHCP Snooping = ochrana proti falešnému DHCP."),
+    M("Proti čemu chrání <b>Dynamic ARP Inspection</b>?", "proti ARP spoofingu", ["proti falešnému DHCP", "proti přetížení CPU", "proti špatnému kabelu"], "Dynamic ARP Inspection = ochrana proti ARP spoofingu."),
+    O("Popiš, jak switch zpracuje příchozí rámec (MAC tabulka, flooding).", "Switch si nejdřív <b>zapíše zdrojovou MAC</b> a port, odkud rámec přišel, do <b>MAC (CAM) tabulky</b>. Pak se podívá na <b>cílovou MAC</b>: je-li v tabulce, pošle rámec <b>jen na ten port</b>; není-li v tabulce, nebo je to <b>broadcast</b>, udělá <b>flooding</b> – pošle rámec na všechny porty kromě vstupního. Dynamické záznamy po čase bez provozu vymaže <b>aging</b> (typicky 300 s)."),
+    O("Vysvětli port security na access portu a tři režimy violation.", "Port si pamatuje povolenou MAC (např. <code>maximum 1</code>, <b>sticky</b> = MAC prvního zařízení). Když se objeví jiná MAC, nastane <b>violation</b>: <b>protect</b> – rámec zahodí bez logu, <b>restrict</b> – zahodí + log + čítač, <b>shutdown</b> – zahodí a port vypne (err-disabled). Doplňkově <b>DHCP Snooping</b> (proti falešnému DHCP) a <b>Dynamic ARP Inspection</b> (proti ARP spoofingu).")
+  ],
+  cards: [
+    ["Switch", "aktivní prvek LAN, přeposílá <b>rámce</b> na <b>L2</b> podle <b>MAC</b>"],
+    ["Flooding", "rámec na <b>všechny porty kromě vstupního</b> – neznámá cílová MAC nebo broadcast"],
+    ["Hub × switch × router", "hub = vše všude · switch = jen na správný port (L2, MAC) · router = mezi sítěmi (L3, IP)"],
+    ["Kolizní doména u switche", "<b>každý port</b> = samostatná kolizní doména"],
+    ["MAC tabulka", "= <b>CAM</b> (Content Addressable Memory), mapuje <b>MAC → port</b>"],
+    ["Bez MAC tabulky", "switch by se choval jako <b>hub</b>"],
+    ["Záznam MAC tabulky", "MAC · VLAN · port · typ (dynamická/statická) · čas (aging)"],
+    ["Co si switch zapíše", "<b>zdrojovou</b> MAC + port"],
+    ["Aging", "dynamický záznam bez provozu se smaže; výchozí zpravidla <b>300 s</b>"],
+    ["Statické záznamy – kdy", "servery, storage, tiskárny; vysoká kontrola, hrozba <b>MAC flooding</b>"],
+    ["show mac address-table", "zobrazí MAC tabulku (privilegovaný režim)"],
+    ["clear mac address-table dynamic", "vymaže dynamické záznamy (privilegovaný režim)"],
+    ["mac address-table static …", "statický záznam – <b>globální konfigurační</b> režim"],
+    ["mac address-table aging-time 600", "změna aging time na 600 s"],
+    ["Access port", "koncová zařízení, <b>jedna VLAN</b>, netagovaný"],
+    ["Uplink / trunk port", "switch ↔ switch / router; <b>funkční role</b>, často rychlý / optický (SFP)"],
+    ["Console port", "konfigurace z PC/NB, <b>rollover</b> kabel"],
+    ["sticky", "port si zapamatuje MAC <b>prvního</b> zařízení"],
+    ["violation protect / restrict / shutdown", "zahodí · zahodí + log · zahodí + vypne port (err-disabled)"],
+    ["DHCP Snooping / DAI", "proti falešnému DHCP / proti ARP spoofingu"]
+  ]
+},
+/* ───────────────────────── 2. VLAN ───────────────────────── */
+{
+  id: "vlan", title: "VLAN a typy portů", sub: "broadcast doména, access × trunk, 802.1Q tag, L2 × L3 switch",
+  sheet: `
+<h3>VLAN</h3>
+<ul>
+<li><b>logické rozdělení</b> jedné fyzické ethernetové sítě do více oddělených virtuálních sítí = <b>broadcast domén</b></li>
+<li>zařízení dál <b>sdílejí jednu infrastrukturu</b> (kabeláž, aktivní prvky)</li>
+<li>bez VLAN: všechna zařízení v jedné broadcast doméně (ARP, broadcasty…); s VLAN: broadcasty <b>zůstávají uvnitř VLAN</b></li>
+<li>členění se dělá <b>na switchi</b> – samotné zařízení (PC, tiskárna) <b>neví</b>, v jaké je VLAN</li>
+<li>jedna VLAN může mít jednu i více IP sítí a může být rozprostřena <b>přes více switchů</b></li>
+</ul>
+<p><b>Přínosy:</b> segmentace a bezpečnost (HR oddělené od studentů, kamer, IoT) · méně broadcastů · flexibilita (uživatel změní kancelář, VLAN zůstane) · jednodušší správa (ACL, firewall, QoS na hraně VLAN)</p>
+
+<h3>Broadcast doména</h3>
+<ul>
+<li>rozsah sítě, do kterého se šíří <b>broadcast</b></li>
+<li>bez VLAN: <b>celý switch = jedna broadcast doména</b> · s VLAN: <b>každá VLAN = samostatná broadcast doména</b></li>
+</ul>
+
+<h3>Access × trunk port</h3>
+<div class="tablewrap"><table>
+<tr><th></th><th>Access port</th><th>Trunk port</th></tr>
+<tr><td>VLAN</td><td><b>jedna</b> VLAN</td><td><b>více VLAN současně</b></td></tr>
+<tr><td>Tagy</td><td>rámce <b>netagované</b></td><td><b>VLAN tagging</b> – rámce doplněny o tagy</td></tr>
+<tr><td>Použití</td><td>PC, tiskárny, IP telefony</td><td>switch–switch, switch–router</td></tr>
+</table></div>
+
+<h3>VLAN tag – IEEE 802.1Q</h3>
+<ul>
+<li>aby se data z VLAN přenesla po <b>trunku</b>, používají se tagy podle <b>IEEE 802.1Q</b></li>
+<li>tag obsahuje <b>VLAN ID (1–4094)</b>, <b>prioritu (QoS)</b> a informaci, do které VLAN rámec patří</li>
+<li>vkládá se do ethernetového rámce <b>mezi adresu odesílatele (Source MAC) a pole EtherType</b></li>
+<li>části tagu: <b>TPID</b> (16 b, Tag Protocol Identifier) · <b>PCP</b> (3 b, priorita) · <b>CFI</b> (1 b) · <b>VID</b> (12 b, VLAN ID)</li>
+</ul>
+<div class="flow">Preamble · SFD · Destination MAC · Source MAC · <b>802.1Q Tag</b> · Type/Length · Data · FCS</div>
+
+<h3>L2 × L3 switch</h3>
+<div class="tablewrap"><table>
+<tr><th>L2 switch</th><th>L3 switch</th></tr>
+<tr><td>podporuje VLAN, rozlišuje access/trunk, dělá tagging 802.1Q</td><td>kombinuje funkce <b>L2 switche a routeru</b></td></tr>
+<tr><td><b>neumí</b> routovat mezi VLAN ani být default gateway → řeší router (<b>router-on-a-stick</b>) nebo L3 switch</td><td>pracuje na <b>2. i 3. vrstvě</b>, <b>inter-VLAN routing</b>, může být <b>default gateway</b> pro VLAN, rychlý hardwarový routing</td></tr>
+</table></div>
+
+<h3>Příklad konfigurace access portu</h3>
+<div class="flow"><code>interface FastEthernet0/1</code><br><code>switchport mode access</code> – port jako accessový<br><code>switchport access vlan 10</code> – přiřadí port do VLAN 10<br><code>spanning-tree portfast</code> – rychlejší přechod do stavu forwarding</div>
+
+<h3>⚠️ Důležité</h3>
+<ul>
+<li>důkladně <b>dokumentovat</b> VLANy i porty a průběžně aktualizovat</li>
+<li>kontrolovat, zda konfigurace odpovídá dokumentaci a provozu</li>
+<li>pravidelně <b>zálohovat konfigurace</b> aktivních prvků</li>
+</ul>`,
+  qs: [
+    M("Co je <b>VLAN</b>?", "logické rozdělení jedné fyzické sítě do více oddělených virtuálních sítí (broadcast domén)", ["fyzicky oddělená síť s vlastní kabeláží", "bezdrátová síť", "VPN tunel do internetu"], "VLAN = logické rozdělení jedné infrastruktury do více broadcast domén."),
+    M("Kde se provádí členění zařízení do VLAN?", "na switchi", ["na PC v nastavení síťové karty", "v DNS serveru", "na tiskárně"], "Členění na VLANy se dělá na switchi – zařízení samo neví, v jaké VLAN je."),
+    M("Ví PC, ve které VLAN je (přes access port)?", "ne, VLAN řeší switch", ["ano, má to v IP adrese", "ano, VLAN ID je v MAC adrese", "jen když má Windows"], "Samotné zařízení (PC, tiskárna) neví nic o tom, v jaké VLAN je."),
+    M("Co platí o broadcastech ve VLAN?", "zůstávají uvnitř VLAN", ["šíří se do všech VLAN", "VLAN broadcasty zakazuje", "posílají se do internetu"], "S VLAN broadcasty zůstávají uvnitř VLAN."),
+    M("Co je <b>broadcast doména</b>?", "rozsah sítě, do kterého se šíří broadcast", ["jeden port switche", "doména v DNS", "rozsah IP adres v DHCP"], "Broadcast doména = oblast sítě, kam se šíří broadcast."),
+    M("Kolik broadcast domén má switch <b>bez VLAN</b>?", "jednu – celý switch", ["tolik, kolik má portů", "žádnou", "dvě"], "Bez VLAN je celý switch jedna broadcast doména; s VLAN každá VLAN = samostatná broadcast doména."),
+    M("Může být jedna VLAN rozprostřena přes více switchů?", "ano", ["ne, VLAN je vždy jen na jednom switchi", "jen přes routery", "jen u Wi-Fi"], "Jedna VLAN může být rozprostřena i přes více switchů."),
+    M("Který přínos <b>nepatří</b> k VLAN?", "zrychlení internetového připojení od ISP", ["segmentace a bezpečnost", "méně broadcast provozu", "flexibilita a jednodušší správa"], "Přínosy: segmentace/bezpečnost, méně broadcastů, flexibilita, jednodušší správa (ACL, firewall, QoS)."),
+    M("Kolik VLAN patří na <b>access port</b>?", "jedna", ["více najednou", "žádná", "vždy všechny"], "Access port patří do jedné VLAN, rámce nejsou tagované."),
+    M("Které tvrzení o <b>access portu</b> platí?", "rámce nejsou tagované", ["přenáší více VLAN s tagy", "používá se jen mezi switchi", "nepatří do žádné VLAN"], "Access – jedna VLAN, netagovaný provoz, koncová zařízení."),
+    M("Které tvrzení o <b>trunk portu</b> platí?", "přenáší data z více VLAN současně pomocí tagů", ["patří jen do jedné VLAN", "připojují se k němu jen tiskárny", "nesmí přenášet VLAN"], "Trunk – více VLAN, VLAN tagging, typicky switch–switch, switch–router."),
+    M("Podle jakého standardu se používají VLAN tagy?", "IEEE 802.1Q", ["IEEE 802.11", "IEEE 802.3af", "RFC 6335"], "VLAN tagy jsou podle IEEE 802.1Q."),
+    F("Doplň standard pro VLAN tagy: IEEE 802.___", ["1Q", "1q"], "IEEE 802.1Q.", { exact: 1 }),
+    M("Jaký rozsah má <b>VLAN ID</b>?", "1–4094", ["0–65535", "1–1023", "1–255"], "VLAN ID 1–4094 (VID má 12 bitů)."),
+    M("Kam se vkládá VLAN tag v ethernetovém rámci?", "mezi adresu odesílatele (Source MAC) a pole EtherType", ["před preambuli", "za FCS", "do IP hlavičky"], "Tag se vkládá mezi zdrojovou MAC a EtherType/Length."),
+    M("Co <b>neobsahuje</b> VLAN tag?", "IP adresu cíle", ["VLAN ID", "prioritu (QoS)", "informaci, do které VLAN rámec patří"], "Tag obsahuje VLAN ID, prioritu (QoS – PCP) a info o VLAN."),
+    M("Kolik bitů má pole <b>VID</b> (VLAN ID) v 802.1Q tagu?", "12", ["16", "3", "48"], "TPID 16 b, PCP 3 b, CFI 1 b, VID 12 b."),
+    M("Co umí <b>L2 switch</b>?", "VLAN, rozlišit access/trunk porty a VLAN tagging (802.1Q)", ["routovat mezi VLAN", "být default gateway", "překládat doménová jména"], "L2 switch neumí routovat mezi VLAN ani fungovat jako default gateway."),
+    M("Co <b>neumí</b> L2 switch?", "routovat mezi VLAN", ["podporovat VLAN", "tagovat rámce 802.1Q", "rozlišovat access a trunk porty"], "Inter-VLAN routing musí řešit router (router-on-a-stick) nebo L3 switch."),
+    M("Co je <b>L3 switch</b>?", "switch kombinující funkce L2 switche a routeru (inter-VLAN routing)", ["switch jen pro 3 VLAN", "switch se 3 uplinky", "hub třetí generace"], "L3 switch pracuje na 2. i 3. vrstvě, routuje mezi VLAN a může být default gateway."),
+    M("Jak se jmenuje řešení, kdy routování mezi VLAN dělá router připojený jedním trunkem?", "router-on-a-stick", ["port security", "flooding", "portfast"], "Inter-VLAN routing: router-on-a-stick nebo L3 switch."),
+    F("Routování mezi VLAN se anglicky nazývá ___-VLAN routing.", ["inter", "Inter"], "Inter-VLAN routing – L3 switch nebo router-on-a-stick.", { exact: 1 }),
+    M("Co udělá <code>switchport access vlan 10</code>?", "přiřadí port do VLAN 10", ["vytvoří 10 VLAN", "nastaví port jako trunk", "vypne port na 10 s"], "access vlan 10 – přiřadí port do VLAN 10."),
+    M("Co udělá <code>switchport mode access</code>?", "nastaví port jako access", ["nastaví port jako trunk", "smaže VLAN", "zapne port security"], "mode access – nastaví port jako „accessový“."),
+    M("K čemu je <code>spanning-tree portfast</code>?", "rychlejší přechod portu do stavu forwarding", ["vypnutí portu", "zrychlení internetu", "zapnutí VLAN tagování"], "portfast – rychlejší přechod do forwarding stavu."),
+    M("Co je podle zápisu u VLAN ⚠️ důležité?", "dokumentovat VLANy a porty, kontrolovat konfiguraci a pravidelně ji zálohovat", ["nikdy nepoužívat více než 2 VLAN", "každou VLAN dát na jiný switch", "VLAN měnit každý den"], "Dokumentace, kontroly a zálohy konfigurací aktivních prvků."),
+    O("Vysvětli rozdíl mezi access a trunk portem a k čemu je 802.1Q tag.", "<b>Access port</b> patří do <b>jedné VLAN</b>, rámce jsou <b>netagované</b>, připojují se k němu koncová zařízení (PC, tiskárna, IP telefon). <b>Trunk port</b> přenáší <b>více VLAN současně</b> (switch–switch, switch–router), proto se rámce označují <b>VLAN tagem IEEE 802.1Q</b> (VLAN ID 1–4094, priorita), který se vkládá mezi zdrojovou MAC a EtherType – druhý switch tak ví, do které VLAN rámec patří."),
+    O("Proč L2 switch nestačí ke komunikaci mezi dvěma VLAN a jak se to řeší?", "Každá VLAN je samostatná <b>broadcast doména</b> (často i jiná IP síť). L2 switch <b>neumí routovat mezi VLAN</b> ani být default gateway. Řeší se to <b>routerem</b> (router-on-a-stick) nebo <b>L3 switchem</b>, který pracuje na 2. i 3. vrstvě a dělá <b>inter-VLAN routing</b>.")
+  ],
+  cards: [
+    ["VLAN", "logické rozdělení jedné fyzické sítě do více <b>broadcast domén</b>"],
+    ["Kde se dělají VLANy", "na <b>switchi</b> – PC o VLAN neví"],
+    ["Broadcast doména", "kam se šíří broadcast; bez VLAN = celý switch, s VLAN = každá VLAN"],
+    ["Přínosy VLAN", "segmentace a bezpečnost, méně broadcastů, flexibilita, jednodušší správa"],
+    ["Access port", "<b>1 VLAN</b>, netagované rámce, PC/tiskárny/IP telefony"],
+    ["Trunk port", "<b>více VLAN</b>, tagování, switch–switch, switch–router"],
+    ["802.1Q", "standard pro <b>VLAN tagy</b>"],
+    ["VLAN ID", "<b>1–4094</b> (VID 12 bitů)"],
+    ["Části 802.1Q tagu", "TPID 16 b · PCP 3 b (priorita) · CFI 1 b · VID 12 b"],
+    ["Kde je VLAN tag", "mezi <b>Source MAC</b> a <b>EtherType</b>"],
+    ["L2 switch", "VLAN, access/trunk, tagging – <b>neumí</b> routovat mezi VLAN"],
+    ["L3 switch", "L2 + router, <b>inter-VLAN routing</b>, může být default gateway"],
+    ["Router-on-a-stick", "router routuje mezi VLAN přes jeden trunk"],
+    ["switchport access vlan 10", "port do VLAN 10"],
+    ["spanning-tree portfast", "rychlejší přechod do forwarding"]
+  ]
+},
+/* ───────────────────────── 3. CLI ───────────────────────── */
+{
+  id: "cli", title: "CLI switche", sub: "uživatelský a privilegovaný režim, konfigurační režimy, příkazy",
+  sheet: `
+<h3>CLI – příkazový řádek zařízení</h3>
+<ul>
+<li>píšou se sem příkazy pro konfiguraci apod.</li>
+<li><b><code>?</code></b> zobrazí dostupné příkazy; jde použít i uvnitř příkazu jako nápověda k doplnění parametrů</li>
+<li>dostupné příkazy záleží na <b>režimu</b> (uživatelský, privilegovaný, konfigurace portu…)</li>
+</ul>
+
+<h3>Režimy</h3>
+<div class="flow">Power On → <b>User EXEC</b> (<code>Router&gt;</code>) → <code>enable</code> → <b>Privileged EXEC</b> (<code>Router#</code>) → <code>configure terminal</code> → <b>Global configuration</b> → Interface / Sub-interface / Access List / Routing protocol mode</div>
+<div class="tablewrap"><table>
+<tr><th>Režim</th><th>Prompt</th><th>Co v něm</th></tr>
+<tr><td><b>User EXEC</b> (uživatelský)</td><td><code>&gt;</code></td><td>omezená oprávnění, <b>nelze měnit konfiguraci</b>; základní orientace, ověřování stavu (velmi omezeně), testování konektivity; pro juniory / NOC operátory</td></tr>
+<tr><td><b>Privileged EXEC</b> (privilegovaný)</td><td><code>#</code></td><td>přechod <code>enable</code>, zpravidla <b>heslo</b>; pro správce – kompletní stav, diagnostika a ladění, správa konfigurace, přechod do konfiguračních režimů</td></tr>
+<tr><td><b>konfigurační režimy</b></td><td></td><td>globální (<code>configure terminal</code>), rozhraní (<code>interface fa0/1</code>)…</td></tr>
+</table></div>
+<p>Zpět o režim příkazem <code>exit</code>; z privilegovaného do uživatelského <code>disable</code>.</p>
+
+<h3>Typické příkazy v User EXEC</h3>
+<div class="tablewrap"><table>
+<tr><th>Příkaz</th><th>Význam</th></tr>
+<tr><td><code>enable</code></td><td>přechod do privilegovaného režimu</td></tr>
+<tr><td><code>disable</code></td><td>výstup z privilegovaného režimu</td></tr>
+<tr><td><code>ping</code>, <code>traceroute</code></td><td>testování konektivity</td></tr>
+<tr><td><code>show</code></td><td>zobrazení informací o zařízení / systému</td></tr>
+<tr><td><code>exit</code>, <code>logout</code></td><td>odhlášení, ukončení připojení k zařízení</td></tr>
+<tr><td><code>connect</code> / <code>disconnect</code></td><td>otevření / ukončení terminálového spojení (session)</td></tr>
+<tr><td><code>&lt;1-99&gt;</code></td><td>přepnutí do příslušné session</td></tr>
+<tr><td><code>ssh</code>, <code>telnet</code></td><td>otevření SSH / telnet spojení</td></tr>
+<tr><td><code>terminal</code></td><td>nastavení parametrů terminálu</td></tr>
+</table></div>
+
+<h3>Celý příklad – port security</h3>
+<div class="flow"><code>enable</code> → <code>configure terminal</code> → <code>interface fa0/1</code> → <code>switchport mode access</code> → <code>switchport port-security</code> → <code>switchport port-security maximum 1</code> → <code>switchport port-security mac-address sticky</code> → <code>switchport port-security violation shutdown</code> → <code>end</code></div>`,
+  qs: [
+    M("Co je <b>CLI</b>?", "příkazový řádek zařízení", ["grafické rozhraní switche", "typ kabelu", "protokol pro VLAN"], "CLI = příkazový řádek zařízení pro konfiguraci apod."),
+    M("Kterým znakem zobrazíš v CLI dostupné příkazy?", "?", ["#", ">", "!"], "Znak ? zobrazí dostupné příkazy a pomáhá doplnit parametry."),
+    M("Jakým znakem končí prompt <b>uživatelského</b> režimu (User EXEC)?", ">", ["#", "$", "?"], "User EXEC: Router> ; Privileged EXEC: Router#."),
+    M("Jakým znakem končí prompt <b>privilegovaného</b> režimu?", "#", [">", "$", "%"], "Privileged EXEC: prompt končí znakem #."),
+    F("Kterým příkazem přejdeš z uživatelského do privilegovaného režimu?", ["enable"], "enable – zpravidla vyžaduje heslo.", { exact: 1 }),
+    F("Kterým příkazem přejdeš z privilegovaného do globálního konfiguračního režimu? configure ___", ["terminal"], "configure terminal.", { exact: 1 }),
+    M("Co <b>nelze</b> v uživatelském režimu (User EXEC)?", "měnit konfiguraci zařízení", ["ping", "traceroute", "základní show"], "User EXEC – omezená oprávnění, nelze měnit konfiguraci."),
+    M("Pro koho je typicky uživatelský režim?", "pro monitorovací přístup juniorů nebo NOC operátorů", ["pro hlavního správce sítě", "pro koncové uživatele PC", "pro výrobce switche"], "Ze zápisu: monitorovací přístup juniorním pracovníkům nebo NOC operátorům."),
+    M("Co obvykle vyžaduje přechod do privilegovaného režimu?", "heslo", ["restart switche", "rollover kabel na druhém portu", "nic"], "Privileged EXEC – zpravidla vyžadováno heslo."),
+    M("Co dělá příkaz <code>disable</code>?", "výstup z privilegovaného režimu", ["vypne port", "vypne switch", "smaže konfiguraci"], "disable – výstup z privilegovaného režimu."),
+    M("Kterým příkazem se vrátíš o úroveň zpět / odhlásíš?", "exit", ["back", "return all", "quit-mode"], "exit (logout) – zpět / ukončení připojení."),
+    M("Seřaď režimy od zapnutí:", "User EXEC → Privileged EXEC → Global configuration → Interface mode", ["Privileged EXEC → User EXEC → Interface mode → Global configuration", "Global configuration → User EXEC → Privileged EXEC", "Interface mode → Global configuration → User EXEC"], "Power On → User EXEC → Privileged EXEC → Global configuration → Interface/další módy."),
+    M("Ve kterém režimu se zadává <code>switchport mode access</code>?", "v režimu konfigurace rozhraní (po interface fa0/1)", ["v uživatelském režimu", "v privilegovaném režimu bez configure", "v DHCP serveru"], "Nejdřív configure terminal → interface fa0/1 → příkazy switchport."),
+    M("Kterým příkazem otevřeš SSH spojení z CLI?", "ssh", ["telnet", "connect-ssh", "enable"], "Typické příkazy: ssh, telnet, ping, traceroute, show…"),
+    O("Popiš režimy CLI switche/routeru a jak se mezi nimi přechází.", "<b>User EXEC</b> (prompt <code>&gt;</code>) – omezený, nelze měnit konfiguraci (ping, traceroute, show). Příkazem <b><code>enable</code></b> (obvykle s heslem) do <b>Privileged EXEC</b> (<code>#</code>) – plný stav, diagnostika, správa konfigurace. Příkazem <b><code>configure terminal</code></b> do <b>globálního konfiguračního</b> režimu a odtud např. <code>interface fa0/1</code> do konfigurace rozhraní. Zpět <code>exit</code> / <code>end</code>, z privilegovaného <code>disable</code>.")
+  ],
+  cards: [
+    ["CLI", "příkazový řádek zařízení; <b>?</b> = nápověda"],
+    ["User EXEC", "prompt <b>&gt;</b>, nelze měnit konfiguraci"],
+    ["Privileged EXEC", "prompt <b>#</b>, přechod <b>enable</b>, obvykle heslo"],
+    ["configure terminal", "z # do globálního konfiguračního režimu"],
+    ["interface fa0/1", "konfigurace konkrétního portu"],
+    ["disable", "z privilegovaného zpět do uživatelského"],
+    ["exit / logout", "zpět o úroveň / odhlášení"],
+    ["Pořadí režimů", "User EXEC → Privileged EXEC → Global config → Interface…"]
+  ]
+},
+/* ───────────────────────── 4. PORTY ───────────────────────── */
+{
+  id: "port", title: "Porty", sub: "16bitové číslo, well-known / registered / ephemeral, tabulky portů, netstat", main: 1,
+  sheet: `
+<h3>Port</h3>
+<ul>
+<li><b>logický identifikátor</b>, který rozlišuje jednotlivé <b>aplikace / procesy</b> na jednom zařízení</li>
+<li><b>16bitové číslo (0–65535)</b> – „koncový bod“ komunikace na zařízení</li>
+<li>s IP adresou a protokolem tvoří <b>socket</b>: <code>IP:port/protokol</code>, např. <code>192.0.2.10:443/TCP</code></li>
+<li><b>IP adresa určuje zařízení</b> × <b>port určuje službu/aplikaci</b> na zařízení</li>
+<li>příklad: PC 192.168.1.10 může současně provozovat web (port <b>80</b>) a e-mail server (port <b>25</b>)</li>
+</ul>
+
+<h3>Struktura portů (rozsah 0–65535)</h3>
+<div class="tablewrap"><table>
+<tr><th>Rozsah</th><th>Název</th><th>Pro co</th></tr>
+<tr><td><b>0–1023</b></td><td><b>Well-known</b> ports</td><td>systémové, standardní služby</td></tr>
+<tr><td><b>1024–49151</b></td><td><b>Registered</b> ports</td><td>registrované služby</td></tr>
+<tr><td><b>49152–65535</b></td><td><b>Dynamic / Ephemeral</b> ports</td><td>dočasné, klientské</td></tr>
+</table></div>
+
+<h3>Well-known ports (0–1023)</h3>
+<ul>
+<li>přiděleny nejběžnějším službám, standardizuje <b>IANA</b> (Internet Assigned Numbers Authority)</li>
+<li>kompatibilita mezi systémy, snadná správa</li>
+<li><b>bezpečnost:</b> častý cíl útoků (útočník ví, co na nich běží) → zakázat/přesměrovat nevyužité porty, <b>firewall</b>, šifrované verze protokolů (HTTPS místo HTTP)</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>Port</th><th>Protokol</th><th>Služba</th><th>Popis</th></tr>
+<tr><td><b>20, 21</b></td><td>TCP</td><td>FTP</td><td>přenos souborů (data, příkazy)</td></tr>
+<tr><td><b>22</b></td><td>TCP</td><td>SSH</td><td>zabezpečené vzdálené přihlášení</td></tr>
+<tr><td><b>23</b></td><td>TCP</td><td>Telnet</td><td>nešifrované vzdálené přihlášení</td></tr>
+<tr><td><b>25</b></td><td>TCP</td><td>SMTP</td><td>odesílání e-mailů</td></tr>
+<tr><td><b>53</b></td><td>TCP/UDP</td><td>DNS</td><td>překlad doménových jmen</td></tr>
+<tr><td><b>67, 68</b></td><td>UDP</td><td>DHCP</td><td>přidělování IP adres</td></tr>
+<tr><td><b>69</b></td><td>UDP</td><td>TFTP</td><td>jednoduchý přenos souborů</td></tr>
+<tr><td><b>80</b></td><td>TCP</td><td>HTTP</td><td>webové stránky</td></tr>
+<tr><td><b>110</b></td><td>TCP</td><td>POP3</td><td>příjem e-mailů</td></tr>
+<tr><td><b>119</b></td><td>TCP</td><td>NNTP</td><td>diskusní skupiny</td></tr>
+<tr><td><b>123</b></td><td>UDP</td><td>NTP</td><td>synchronizace času</td></tr>
+<tr><td><b>135</b></td><td>TCP</td><td>RPC</td><td>vzdálené volání procedur (Windows)</td></tr>
+<tr><td><b>139</b></td><td>TCP</td><td>NetBIOS</td><td>sdílení souborů (Windows)</td></tr>
+<tr><td><b>143</b></td><td>TCP</td><td>IMAP</td><td>pokročilý příjem e-mailů</td></tr>
+<tr><td><b>161, 162</b></td><td>UDP</td><td>SNMP</td><td>síťová správa zařízení</td></tr>
+<tr><td><b>389</b></td><td>TCP/UDP</td><td>LDAP</td><td>přístup k adresářovým službám</td></tr>
+<tr><td><b>443</b></td><td>TCP</td><td>HTTPS</td><td>zabezpečený web (SSL/TLS)</td></tr>
+<tr><td><b>445</b></td><td>TCP</td><td>SMB</td><td>sdílení souborů (novější Windows)</td></tr>
+<tr><td><b>514</b></td><td>UDP</td><td>Syslog</td><td>záznamy systémových událostí</td></tr>
+<tr><td><b>631</b></td><td>TCP/UDP</td><td>IPP</td><td>Internet Printing Protocol</td></tr>
+<tr><td><b>993</b></td><td>TCP</td><td>IMAPS</td><td>zabezpečený IMAP</td></tr>
+<tr><td><b>995</b></td><td>TCP</td><td>POP3S</td><td>zabezpečený POP3</td></tr>
+</table></div>
+
+<h3>Registered ports (1024–49151)</h3>
+<ul>
+<li>pro konkrétní aplikace, které si autoři <b>zaregistrovali u IANA</b> – ale není to tak striktní standard jako well-known</li>
+<li>používají je servery i klienti; <b>nejsou dočasné</b> – typicky na nich <b>naslouchají služby</b></li>
+<li>menší riziko kolizí, nástroje (firewally, skenery) vědí, co čekat; také častý cíl útoků</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>Port</th><th>Protokol</th><th>Služba</th></tr>
+<tr><td><b>1433</b></td><td>TCP</td><td>Microsoft SQL Server</td></tr>
+<tr><td><b>1521</b></td><td>TCP</td><td>Oracle Database (Listener)</td></tr>
+<tr><td><b>1812/1813</b></td><td>UDP</td><td>RADIUS (auth/accounting)</td></tr>
+<tr><td><b>1883</b></td><td>TCP</td><td>MQTT</td></tr>
+<tr><td><b>1900</b></td><td>UDP</td><td>SSDP (UPnP)</td></tr>
+<tr><td><b>2049</b></td><td>TCP/UDP</td><td>NFS</td></tr>
+<tr><td><b>2375/2376</b></td><td>TCP</td><td>Docker daemon (plain/TLS)</td></tr>
+<tr><td><b>2379/2380</b></td><td>TCP</td><td>etcd</td></tr>
+<tr><td><b>3000</b></td><td>TCP</td><td>dev web servery (Node.js apod.)</td></tr>
+<tr><td><b>3306</b></td><td>TCP</td><td>MySQL / MariaDB</td></tr>
+<tr><td><b>3389</b></td><td>TCP</td><td>RDP (Remote Desktop)</td></tr>
+<tr><td><b>5432</b></td><td>TCP</td><td>PostgreSQL</td></tr>
+<tr><td><b>5672/5671</b></td><td>TCP</td><td>AMQP / AMQPS (RabbitMQ)</td></tr>
+<tr><td><b>5900</b></td><td>TCP</td><td>VNC</td></tr>
+<tr><td><b>6379</b></td><td>TCP</td><td>Redis</td></tr>
+<tr><td><b>6667</b></td><td>TCP</td><td>IRC</td></tr>
+<tr><td><b>8080</b></td><td>TCP</td><td>HTTP-alt (proxy, dev web)</td></tr>
+<tr><td><b>27017</b></td><td>TCP</td><td>MongoDB</td></tr>
+</table></div>
+
+<h3>Ephemeral (dynamické) porty</h3>
+<ul>
+<li><b>dočasné</b> porty, které OS přiděluje <b>klientským socketům pro odchozí spojení</b> (TCP/UDP)</li>
+<li>rozliší paralelní spojení stejné aplikace a umožní návratovou cestu od serveru ke klientovi</li>
+<li>obvykle na nich <b>nenaslouchají služby</b>; port je přidělen jen po dobu spojení</li>
+<li>výchozí rozsahy: <b>IANA / RFC 6335: 49152–65535</b> · <b>Windows: 49152–65535</b> · <b>Linux: často 32768–60999</b> · macOS/BSD: 49152–65535 (rozsah jde změnit)</li>
+<li>OS vybere volný port při <code>connect()</code>/prvním datagramu – často <b>náhodně</b> (mitigace spoofingu, RFC 6056)</li>
+<li>spojení identifikuje <b>5-tuple</b> → tisíce spojení ke stejnému serveru</li>
+<li>po ukončení klient přejde do <b>TIME_WAIT</b> – port je krátce „rezervovaný“; moc socketů v TIME_WAIT → <b>vyčerpání ephemeral portů (port exhaustion)</b></li>
+<li>zobrazení rozsahu: <code>netsh int ipv4 show dynamicport tcp</code></li>
+</ul>
+
+<h3>Zobrazení portů v OS</h3>
+<div class="tablewrap"><table>
+<tr><th>OS</th><th>Příkaz</th><th>Co ukáže</th></tr>
+<tr><td>Windows</td><td><code>netstat -ano</code></td><td>otevřené porty, jejich stav a <b>PID</b> procesu</td></tr>
+<tr><td>Linux</td><td><code>ss -tulnp</code></td><td>poslouchající TCP/UDP porty a přiřazené procesy</td></tr>
+</table></div>`,
+  qs: [
+    M("Co je <b>port</b> v IP sítích?", "logický identifikátor, který rozlišuje aplikace/procesy na jednom zařízení", ["fyzická zásuvka na switchi", "adresa zařízení v síti", "typ kabelu"], "Port rozlišuje služby/aplikace; IP adresa určuje zařízení."),
+    M("Kolik bitů má číslo portu?", "16", ["8", "32", "48"], "Port je 16bitové číslo (0–65535)."),
+    F("Jaké je nejvyšší číslo portu?", ["65535"], "16 bitů → 0–65535.", { exact: 1 }),
+    M("Co určuje IP adresa a co port?", "IP adresa určuje zařízení, port konkrétní službu/aplikaci", ["IP adresa určuje službu, port zařízení", "obojí určuje zařízení", "port určuje síť"], "IP = zařízení v síti, port = služba nebo aplikace na něm."),
+    M("Co tvoří IP adresa + port + protokol?", "socket", ["MAC adresu", "VLAN", "doménové jméno"], "IP:port/protokol = socket, např. 192.0.2.10:443/TCP."),
+    M("Do kterých 3 kategorií se dělí porty?", "well-known, registered, dynamic/ephemeral", ["access, trunk, uplink", "TCP, UDP, ICMP", "veřejné, privátní, loopback"], "Struktura portů: well-known, registered, dynamic/ephemeral."),
+    M("Jaký rozsah mají <b>well-known</b> porty?", "0–1023", ["1024–49151", "49152–65535", "0–65535"], "Well-known 0–1023 – systémové, standardní služby."),
+    M("Jaký rozsah mají <b>registered</b> porty?", "1024–49151", ["0–1023", "49152–65535", "32768–60999"], "Registered 1024–49151."),
+    M("Jaký rozsah mají <b>dynamic/ephemeral</b> porty podle IANA?", "49152–65535", ["1024–49151", "0–1023", "32768–60999"], "IANA / RFC 6335: 49152–65535."),
+    F("Doplň rozsah well-known portů: 0–___", ["1023"], "Well-known 0–1023.", { exact: 1 }),
+    F("Doplň rozsah registered portů: 1024–___", ["49151"], "Registered 1024–49151.", { exact: 1 }),
+    F("Od kterého čísla začínají dynamické/ephemeral porty (IANA)?", ["49152"], "Ephemeral 49152–65535.", { exact: 1 }),
+    M("Která organizace standardizuje well-known porty?", "IANA", ["IEEE", "ISO", "Cisco"], "IANA – Internet Assigned Numbers Authority."),
+    M("Proč jsou well-known porty častým cílem útoků?", "útočník ví, které služby na nich obvykle běží", ["protože nejsou šifrované nikdy", "protože je používá jen Linux", "protože mají 32 bitů"], "Doporučení: zakázat/přesměrovat nevyužité, firewall, šifrované verze protokolů."),
+    M("Které opatření <b>není</b> doporučené pro well-known porty?", "otevřít všechny porty, ať služby fungují", ["zakázat nebo přesměrovat nevyužité porty", "používat firewall", "používat HTTPS místo HTTP"], "Doporučení: zavírat nevyužité, firewall, šifrované protokoly."),
+    M("Port <b>22</b> používá:", "SSH", ["Telnet", "FTP", "SMTP"], "22/TCP SSH – zabezpečené vzdálené přihlášení."),
+    M("Port <b>23</b> používá:", "Telnet – nešifrované vzdálené přihlášení", ["SSH", "DNS", "HTTPS"], "23/TCP Telnet."),
+    M("Port <b>25</b> používá:", "SMTP – odesílání e-mailů", ["POP3", "IMAP", "HTTP"], "25/TCP SMTP."),
+    M("Port <b>53</b> používá:", "DNS", ["DHCP", "NTP", "SNMP"], "53 TCP/UDP DNS – překlad doménových jmen."),
+    M("Porty <b>67, 68 (UDP)</b> používá:", "DHCP", ["DNS", "TFTP", "SNMP"], "67, 68/UDP DHCP – přidělování IP adres."),
+    M("Port <b>80</b> používá:", "HTTP", ["HTTPS", "FTP", "SSH"], "80/TCP HTTP."),
+    M("Port <b>443</b> používá:", "HTTPS", ["HTTP", "IMAPS", "LDAP"], "443/TCP HTTPS – zabezpečený web (SSL/TLS)."),
+    M("Porty <b>20 a 21</b> používá:", "FTP", ["SSH", "Telnet", "TFTP"], "20, 21/TCP FTP – data a příkazy."),
+    M("Port <b>110</b> používá:", "POP3 – příjem e-mailů", ["IMAP", "SMTP", "NNTP"], "110/TCP POP3."),
+    M("Port <b>143</b> používá:", "IMAP", ["POP3", "SMTP", "HTTPS"], "143/TCP IMAP – pokročilý příjem e-mailů."),
+    M("Port <b>123 (UDP)</b> používá:", "NTP – synchronizace času", ["DNS", "SNMP", "Syslog"], "123/UDP NTP."),
+    M("Port <b>445</b> používá:", "SMB – sdílení souborů (novější Windows)", ["NetBIOS", "RPC", "LDAP"], "445/TCP SMB. 139 = NetBIOS, 135 = RPC."),
+    M("Port <b>3389</b> používá:", "RDP (Remote Desktop)", ["VNC", "MySQL", "SSH"], "3389/TCP RDP."),
+    M("Port <b>3306</b> používá:", "MySQL / MariaDB", ["PostgreSQL", "MS SQL Server", "MongoDB"], "3306 MySQL/MariaDB, 5432 PostgreSQL, 1433 MS SQL."),
+    M("Port <b>1433</b> používá:", "Microsoft SQL Server", ["Oracle Database", "MySQL", "Redis"], "1433/TCP MS SQL Server; 1521 Oracle."),
+    M("Port <b>8080</b> používá:", "HTTP-alt (proxy, dev web)", ["HTTPS", "MongoDB", "IRC"], "8080/TCP HTTP-alt."),
+    M("Port <b>161, 162 (UDP)</b> používá:", "SNMP – síťová správa zařízení", ["Syslog", "NTP", "LDAP"], "161, 162/UDP SNMP."),
+    F("Doplň port pro <b>HTTPS</b>:", ["443"], "HTTPS = 443/TCP.", { exact: 1 }),
+    F("Doplň port pro <b>SSH</b>:", ["22"], "SSH = 22/TCP.", { exact: 1 }),
+    F("Doplň port pro <b>DNS</b>:", ["53"], "DNS = 53 TCP/UDP.", { exact: 1 }),
+    F("Doplň port pro <b>HTTP</b>:", ["80"], "HTTP = 80/TCP.", { exact: 1 }),
+    F("Doplň port pro <b>SMTP</b>:", ["25"], "SMTP = 25/TCP.", { exact: 1 }),
+    F("Doplň port pro <b>RDP</b>:", ["3389"], "RDP = 3389/TCP.", { exact: 1 }),
+    F("Která služba používá port <b>23</b>?", ["Telnet"], "23/TCP Telnet – nešifrované vzdálené přihlášení.", { exact: 1 }),
+    F("Která služba používá port <b>110</b>?", ["POP3"], "110/TCP POP3.", { exact: 1 }),
+    M("Co platí o <b>registered</b> portech?", "pro konkrétní aplikace registrované u IANA; typicky na nich naslouchají služby", ["jsou dočasné pro klienty", "jsou jen pro systémové služby", "nesmí je používat servery"], "Registered nejsou dočasné, používají je servery i klienti."),
+    M("Co jsou <b>ephemeral</b> porty?", "dočasné porty, které OS přiděluje klientským socketům pro odchozí spojení", ["porty, na kterých naslouchají servery", "porty pro VLAN", "porty switche pro koncová zařízení"], "Ephemeral = dočasné klientské porty jen po dobu spojení."),
+    M("Má se na ephemeral portech provozovat naslouchající služba?", "ne – služby patří do well-known/registered rozsahů", ["ano, je to doporučené", "ano, ale jen UDP", "jen na Linuxu"], "Pro naslouchající služby ephemeral porty nepoužívat."),
+    M("Jaký výchozí rozsah ephemeral portů má často <b>Linux</b>?", "32768–60999", ["49152–65535", "1024–49151", "0–1023"], "Linux (mnohé distribuce): často 32768–60999; Windows 49152–65535."),
+    M("Jaký výchozí rozsah ephemeral portů má <b>Windows</b>?", "49152–65535", ["32768–60999", "1024–49151", "1–4094"], "Windows: výchozí 49152–65535."),
+    M("Proč OS vybírá ephemeral port často <b>náhodně</b>?", "kvůli mitigaci spoofingu (RFC 6056)", ["aby byl internet rychlejší", "kvůli VLAN", "protože porty dochází"], "Náhodný výběr = mitigace spoofingu, viz RFC 6056."),
+    M("Co je <b>port exhaustion</b>?", "vyčerpání ephemeral portů, např. kvůli mnoha socketům v TIME_WAIT", ["zahlcení switche broadcasty", "fyzické poškození portu", "vypnutí portu port-security"], "Velké množství socketů v TIME_WAIT může vést k vyčerpání ephemeral portů."),
+    M("Kterým příkazem ve Windows zobrazíš otevřené porty, stav a PID procesu?", "netstat -ano", ["ss -tulnp", "ipconfig /all", "show mac address-table"], "Windows: netstat -ano. Linux: ss -tulnp."),
+    M("Kterým příkazem v Linuxu zobrazíš poslouchající TCP/UDP porty a procesy?", "ss -tulnp", ["netstat -ano", "getmac", "arp -a"], "Linux: ss -tulnp."),
+    M("Kterým příkazem ve Windows zobrazíš rozsah ephemeral portů pro TCP?", "netsh int ipv4 show dynamicport tcp", ["netstat -ano", "ss -tulnp", "ipconfig /displaydns"], "netsh int ipv4 show dynamicport tcp."),
+    M("Proč může jeden klient mít tisíce spojení ke stejnému serveru?", "každé spojení má jiný 5-tuple (liší se zdrojový ephemeral port)", ["server má tisíce IP adres", "používá tisíce MAC adres", "nejde to"], "Identifikátor spojení = 5-tuple; mění se zdrojový port."),
+    O("Popiš rozdělení portů do tří kategorií a uveď k nim příklady.", "Port je 16bitové číslo 0–65535. <b>Well-known 0–1023</b> – standardní služby, standardizuje IANA (22 SSH, 53 DNS, 80 HTTP, 443 HTTPS). <b>Registered 1024–49151</b> – registrované aplikace, naslouchají na nich služby (1433 MS SQL, 3306 MySQL, 3389 RDP, 8080 HTTP-alt). <b>Dynamic/Ephemeral 49152–65535</b> (IANA, Windows; Linux často 32768–60999) – dočasné klientské porty pro odchozí spojení."),
+    O("Vysvětli, k čemu jsou ephemeral porty a co je port exhaustion.", "OS přidělí klientovi při <code>connect()</code> dočasný (ephemeral) port, často náhodně (proti spoofingu). Rozliší se tím paralelní spojení a server ví, kam poslat odpověď; spojení identifikuje <b>5-tuple</b>. Po ukončení je socket chvíli v <b>TIME_WAIT</b> a port je rezervovaný. Když je takových socketů moc, ephemeral porty dojdou = <b>port exhaustion</b>.")
+  ],
+  cards: [
+    ["Port", "16bitové číslo <b>0–65535</b>, určuje službu/aplikaci"],
+    ["IP × port", "IP = <b>zařízení</b>, port = <b>služba</b> na něm"],
+    ["Well-known", "<b>0–1023</b>, standardní služby, IANA"],
+    ["Registered", "<b>1024–49151</b>, registrované aplikace, naslouchají služby"],
+    ["Ephemeral / dynamic", "<b>49152–65535</b> (IANA, Windows), Linux 32768–60999"],
+    ["IANA", "Internet Assigned Numbers Authority"],
+    ["20, 21", "FTP"], ["22", "SSH"], ["23", "Telnet"], ["25", "SMTP"], ["53", "DNS (TCP/UDP)"], ["67, 68", "DHCP (UDP)"],
+    ["69", "TFTP (UDP)"], ["80", "HTTP"], ["110", "POP3"], ["123", "NTP (UDP)"], ["143", "IMAP"], ["161, 162", "SNMP (UDP)"],
+    ["389", "LDAP"], ["443", "HTTPS"], ["445", "SMB"], ["514", "Syslog (UDP)"], ["993 / 995", "IMAPS / POP3S"],
+    ["1433", "Microsoft SQL Server"], ["3306", "MySQL / MariaDB"], ["3389", "RDP"], ["5432", "PostgreSQL"], ["8080", "HTTP-alt"],
+    ["netstat -ano", "Windows: porty, stav, PID"],
+    ["ss -tulnp", "Linux: poslouchající porty a procesy"],
+    ["Port exhaustion", "vyčerpání ephemeral portů (moc socketů v TIME_WAIT)"]
+  ]
+},
+/* ───────────────────────── 5. SOCKETY ───────────────────────── */
+{
+  id: "sock", title: "Sockety", sub: "socket, typy, stavy TCP socketů, 5-tuple, princip TCP/UDP socketů", main: 1,
+  sheet: `
+<h3>Socket</h3>
+<ul>
+<li><b>koncový bod síťové komunikace</b> mezi dvěma procesy</li>
+<li><b>rozhraní mezi aplikací a transportní vrstvou</b> (TCP nebo UDP)</li>
+<li>kombinace <b>IP adresa + číslo portu + typ protokolu</b> – jednoznačně identifikuje spojení mezi dvěma aplikacemi</li>
+<li><b>každé síťové spojení má dva sockety</b>: <code>&lt;IP_klienta&gt;:&lt;port_klienta&gt; ↔ &lt;IP_serveru&gt;:&lt;port_serveru&gt;</code></li>
+</ul>
+<div class="flow"><code>192.168.1.20:52345 ↔ 93.184.216.34:80</code><br>192.168.1.20 = IP klienta · 52345 = dočasný (ephemeral) port klienta · 93.184.216.34 = IP serveru · 80 = port služby HTTP</div>
+
+<h3>Struktura adresy socketu</h3>
+<div class="tablewrap"><table>
+<tr><th>Položka</th><th>Popis</th></tr>
+<tr><td>IP adresa</td><td>identifikuje <b>zařízení</b> v síti</td></tr>
+<tr><td>Port</td><td>identifikuje <b>proces / aplikaci</b></td></tr>
+<tr><td>Protokol</td><td>určuje způsob přenosu (<b>TCP, UDP, RAW</b>)</td></tr>
+</table></div>
+
+<h3>Typy socketů</h3>
+<div class="tablewrap"><table>
+<tr><th>Typ</th><th>Protokol a vlastnosti</th><th>Použití</th></tr>
+<tr><td><b>Stream socket</b></td><td><b>TCP</b>, spolehlivý, orientovaný na spojení</td><td>web, e-mail</td></tr>
+<tr><td><b>Datagram socket</b></td><td><b>UDP</b>, nespolehlivý, bez spojení, rychlý</td><td>DNS, VoIP</td></tr>
+<tr><td><b>Raw socket</b></td><td><b>IP</b> (většinou bez portů), přístup k surovým IP paketům</td><td>ping, traceroute, ICMP</td></tr>
+</table></div>
+
+<h3>Princip činnosti</h3>
+<p><b>TCP sockety:</b></p>
+<div class="flow">server vytvoří socket a <b>naslouchá (listen)</b> na portu → klient vytvoří socket a <b>naváže spojení (connect)</b> → výměna dat (<b>send / receive</b>) → <b>uzavření (close)</b></div>
+<p><b>UDP sockety:</b> žádné navazování spojení · každý datagram obsahuje adresu příjemce · rychlé, ale <b>bez garance doručení</b></p>
+
+<h3>Stavy TCP socketů</h3>
+<div class="tablewrap"><table>
+<tr><th>Stav</th><th>Význam</th></tr>
+<tr><td><b>LISTEN</b></td><td>server čeká na příchozí spojení</td></tr>
+<tr><td><b>SYN_SENT</b></td><td>klient poslal požadavek na navázání</td></tr>
+<tr><td><b>SYN_RECEIVED</b></td><td>server přijal požadavek a odpovídá</td></tr>
+<tr><td><b>ESTABLISHED</b></td><td>spojení navázáno (aktivní přenos)</td></tr>
+<tr><td><b>CLOSE_WAIT</b>, <b>TIME_WAIT</b></td><td>fáze ukončování spojení</td></tr>
+</table></div>
+<p>Sledování stavu: např. <code>netstat -an</code></p>
+
+<h3>5-tuple</h3>
+<ul>
+<li>jednoznačně identifikuje <b>spojení / flow</b> v síti</li>
+<li><b>IP_src, port_src, IP_dst, port_dst, protokol</b></li>
+<li>tok je <b>jednosměrný</b> – odpověď má <b>opačný</b> 5-tuple → dvoustranná komunikace = <b>dvě pětice</b></li>
+<li>HTTPS: <code>(192.0.2.10, 203.0.113.20, 54832, 443, TCP)</code> · DNS: <code>(192.0.2.10, 9.9.9.9, 52111, 53, UDP)</code></li>
+</ul>`,
+  qs: [
+    M("Co je <b>socket</b>?", "koncový bod síťové komunikace mezi dvěma procesy", ["fyzický konektor RJ-45", "zásuvka pro napájení switche", "tabulka MAC adres"], "Socket = koncový bod komunikace, rozhraní mezi aplikací a transportní vrstvou."),
+    M("Mezi čím je socket rozhraním?", "mezi aplikací a transportní vrstvou (TCP/UDP)", ["mezi fyzickou a linkovou vrstvou", "mezi switchem a routerem", "mezi DNS a DHCP"], "Socket je rozhraní mezi aplikací a transportní vrstvou."),
+    M("Z čeho se skládá socket?", "IP adresa + číslo portu + typ protokolu", ["MAC adresa + VLAN", "IP adresa + maska sítě", "doménové jméno + heslo"], "Kombinace IP + port + protokol identifikuje spojení mezi aplikacemi."),
+    M("Kolik socketů má jedno síťové spojení?", "dva", ["jeden", "tři", "tolik, kolik je routerů na cestě"], "Každé spojení má dva sockety – klienta a serveru."),
+    M("V zápisu <code>192.168.1.20:52345 ↔ 93.184.216.34:80</code> je <b>52345</b>:", "dočasný (ephemeral) port klienta", ["port služby HTTP", "IP adresa serveru", "číslo VLAN"], "52345 = ephemeral port klienta, 80 = port HTTP na serveru."),
+    M("V zápisu <code>192.168.1.20:52345 ↔ 93.184.216.34:80</code> je <b>80</b>:", "port služby HTTP na serveru", ["ephemeral port klienta", "číslo procesu", "délka paketu"], "80 = HTTP."),
+    M("Co v adrese socketu identifikuje <b>proces/aplikaci</b>?", "port", ["IP adresa", "protokol", "MAC adresa"], "IP = zařízení, port = proces/aplikace, protokol = způsob přenosu."),
+    M("Který typ socketu používá <b>TCP</b>?", "stream socket", ["datagram socket", "raw socket", "trunk socket"], "Stream socket – TCP, spolehlivý, se spojením (web, e-mail)."),
+    M("Který typ socketu používá <b>UDP</b>?", "datagram socket", ["stream socket", "raw socket", "access socket"], "Datagram socket – UDP, bez spojení, rychlý (DNS, VoIP)."),
+    M("Který typ socketu dává přístup k <b>surovým IP paketům</b> (ping, traceroute)?", "raw socket", ["stream socket", "datagram socket", "TCP socket"], "Raw socket – IP, většinou bez portů, ICMP."),
+    M("Stream socket je typicky použit pro:", "web, e-mail", ["DNS, VoIP", "ping, traceroute", "VLAN tagging"], "Stream (TCP) – web, e-mail."),
+    M("Datagram socket je typicky použit pro:", "DNS, VoIP", ["web, e-mail", "ping", "FTP"], "Datagram (UDP) – DNS, VoIP."),
+    F("Doplň typ socketu pro UDP: ___ socket", ["datagram", "Datagram"], "UDP = datagram socket, TCP = stream socket.", { exact: 1 }),
+    F("Doplň typ socketu pro TCP: ___ socket", ["stream", "Stream"], "TCP = stream socket.", { exact: 1 }),
+    M("Co udělá <b>server</b> u TCP socketu jako první?", "vytvoří socket a naslouchá (listen) na portu", ["pošle connect na klienta", "pošle FIN", "uzavře socket"], "Server: socket + listen; klient: socket + connect; pak send/receive; nakonec close."),
+    M("Co udělá <b>klient</b> u TCP socketu?", "vytvoří socket a naváže spojení (connect) na server", ["naslouchá na portu 80", "jen posílá datagramy bez spojení", "vytvoří VLAN"], "Klient vytvoří socket a zavolá connect."),
+    M("Seřaď kroky TCP socketu:", "listen (server) → connect (klient) → send/receive → close", ["connect → listen → close → send", "send → listen → connect → close", "close → connect → send → listen"], "Server naslouchá, klient se připojí, vymění data, socket se uzavře."),
+    M("Co platí o <b>UDP socketech</b>?", "neprobíhá navázání spojení, každý datagram obsahuje adresu příjemce", ["navazují spojení 3-way handshake", "garantují doručení", "nemají porty"], "UDP – bez spojení, rychlé, bez garance doručení."),
+    M("Stav TCP socketu <b>LISTEN</b> znamená:", "server čeká na příchozí spojení", ["spojení je navázáno", "klient poslal SYN", "spojení se ukončuje"], "LISTEN = server čeká."),
+    M("Stav <b>SYN_SENT</b> znamená:", "klient poslal požadavek na navázání spojení", ["server čeká", "spojení je navázáno", "spojení skončilo"], "SYN_SENT – klient odeslal SYN."),
+    M("Stav <b>SYN_RECEIVED</b> znamená:", "server přijal požadavek a odpovídá", ["klient poslal požadavek", "spojení je aktivní", "socket je zavřený"], "SYN_RECEIVED – server přijal SYN a odpovídá."),
+    M("Stav <b>ESTABLISHED</b> znamená:", "spojení je navázáno", ["server čeká na spojení", "spojení se ukončuje", "port je zablokovaný"], "ESTABLISHED = navázáno, aktivní přenos."),
+    M("Které stavy patří k <b>ukončování</b> spojení?", "CLOSE_WAIT, TIME_WAIT", ["LISTEN, SYN_SENT", "ESTABLISHED, LISTEN", "SYN_RECEIVED, ESTABLISHED"], "CLOSE_WAIT, TIME_WAIT – fáze ukončování."),
+    F("Stav TCP socketu, ve kterém server čeká na spojení:", ["LISTEN"], "LISTEN.", { exact: 1 }),
+    F("Stav TCP socketu po navázání spojení:", ["ESTABLISHED"], "ESTABLISHED."),
+    M("Kterým příkazem sleduješ stav socketů (podle zápisu)?", "netstat -an", ["ping -t", "tracert", "show vlan"], "Sledování stavu: např. netstat -an."),
+    M("Co je <b>5-tuple</b>?", "pětice IP_src, port_src, IP_dst, port_dst, protokol – jednoznačně identifikuje spojení", ["pět vrstev TCP/IP modelu", "pět stavů TCP socketu", "pět bytů MAC adresy"], "5-tuple jednoznačně identifikuje spojení/flow."),
+    M("Která položka <b>není</b> součástí 5-tuple?", "MAC adresa", ["zdrojový port", "cílová IP adresa", "protokol"], "5-tuple: IP_src, port_src, IP_dst, port_dst, protokol."),
+    M("Kolik pětic (5-tuple) má dvoustranná komunikace?", "dvě – odpověď má opačný 5-tuple", ["jednu", "pět", "žádnou"], "Tok je jednosměrný – odpověď má opačný 5-tuple; dvoustranná komunikace = dvě pětice."),
+    M("V 5-tuple <code>(192.0.2.10, 9.9.9.9, 52111, 53, UDP)</code> jde o:", "DNS dotaz", ["HTTPS relaci", "SSH spojení", "DHCP odpověď"], "Port 53 UDP = DNS."),
+    M("V 5-tuple <code>(192.0.2.10, 203.0.113.20, 54832, 443, TCP)</code> jde o:", "HTTPS relaci", ["DNS dotaz", "Telnet", "NTP"], "443/TCP = HTTPS; 54832 = ephemeral port klienta."),
+    O("Vysvětli, co je socket, z čeho se skládá a uveď příklad spojení.", "Socket je <b>koncový bod komunikace</b> mezi dvěma procesy, rozhraní mezi aplikací a transportní vrstvou. Tvoří ho <b>IP adresa</b> (zařízení) + <b>port</b> (aplikace) + <b>protokol</b> (TCP/UDP/RAW). Každé spojení má <b>dva sockety</b>, např. <code>192.168.1.20:52345 ↔ 93.184.216.34:80</code> – klient s ephemeral portem 52345 a webový server na portu 80 (HTTP)."),
+    O("Porovnej stream, datagram a raw socket.", "<b>Stream</b> – TCP, spolehlivý, se spojením (listen → connect → send/receive → close), web, e-mail. <b>Datagram</b> – UDP, bez spojení, rychlý, bez garance doručení, každý datagram nese adresu příjemce; DNS, VoIP. <b>Raw</b> – přímý přístup k IP paketům, většinou bez portů; ping, traceroute, ICMP.")
+  ],
+  cards: [
+    ["Socket", "koncový bod komunikace, rozhraní <b>aplikace ↔ transportní vrstva</b>"],
+    ["Socket = ?", "<b>IP adresa + port + protokol</b>"],
+    ["Kolik socketů má spojení", "<b>dva</b> (klient a server)"],
+    ["192.168.1.20:52345 ↔ 93.184.216.34:80", "klient s ephemeral portem 52345 ↔ HTTP server na portu 80"],
+    ["Stream socket", "<b>TCP</b>, spolehlivý, se spojením – web, e-mail"],
+    ["Datagram socket", "<b>UDP</b>, bez spojení, rychlý – DNS, VoIP"],
+    ["Raw socket", "surové <b>IP</b> pakety, bez portů – ping, traceroute, ICMP"],
+    ["TCP socket – postup", "listen (server) → connect (klient) → send/receive → close"],
+    ["UDP socket", "bez spojení, datagram nese adresu příjemce, bez garance doručení"],
+    ["LISTEN", "server čeká na spojení"],
+    ["SYN_SENT", "klient poslal požadavek na navázání"],
+    ["SYN_RECEIVED", "server přijal požadavek a odpovídá"],
+    ["ESTABLISHED", "spojení navázáno"],
+    ["CLOSE_WAIT, TIME_WAIT", "ukončování spojení"],
+    ["5-tuple", "IP_src, port_src, IP_dst, port_dst, protokol"],
+    ["Odpověď v 5-tuple", "<b>opačná</b> pětice → komunikace = 2 pětice"]
+  ]
+},
+/* ───────────────────────── 6. TCP A UDP ───────────────────────── */
+{
+  id: "tcp", title: "TCP a UDP", sub: "transportní protokoly, hlavičky, 3-way handshake, použití",
+  sheet: `
+<h3>Srovnání</h3>
+<div class="tablewrap"><table>
+<tr><th></th><th>TCP</th><th>UDP</th></tr>
+<tr><td>Spojení</td><td><b>spojovaný</b> – 3-way handshake</td><td><b>bezspojový</b></td></tr>
+<tr><td>Spolehlivost</td><td>doručí vše, bez duplicit, ve správném pořadí</td><td><b>negarantuje</b> doručení, ztrátu neopakuje</td></tr>
+<tr><td>Řízení toku / přetížení</td><td>ano (Window Size)</td><td>ne</td></tr>
+<tr><td>Hlavička</td><td><b>20–40 B</b></td><td><b>8 B</b></td></tr>
+<tr><td>Data</td><td>proud dat (stream), segmenty</td><td>UDP segmenty / datagramy, max. 65535 B</td></tr>
+<tr><td>Použití</td><td>HTTP/HTTPS, FTP, SMTP/IMAP/POP3, SSH</td><td>DNS (53), DHCP (67/68), VoIP, online hry, streaming</td></tr>
+</table></div>
+<p>Oba pracují na <b>4. (transportní) vrstvě</b>.</p>
+
+<h3>UDP hlavička (8 B)</h3>
+<p>Source port 16 b · Destination port 16 b · Length 16 b (hlavička + payload) · Checksum 16 b (v IPv4 volitelný, v IPv6 povinný)</p>
+<p>Nevýhody UDP: žádná záruka doručení, snadnější spoofing, žádné řízení toku.</p>
+
+<h3>TCP hlavička – hlavní pole</h3>
+<ul>
+<li>Source / Destination Port (16 b) · <b>Sequence Number</b> (32 b) · <b>Acknowledgment Number</b> (32 b) · Data Offset · Flags · <b>Window Size</b> (řízení toku) · Checksum · Urgent Pointer · Options</li>
+<li>Flags: <b>SYN</b> (navázání), <b>ACK</b> (potvrzení), <b>FIN</b> (ukončení), <b>RST</b> (okamžitý reset), PSH, URG, ECE, CWR, NS</li>
+</ul>
+
+<h3>3-way handshake a ukončení</h3>
+<div class="flow">Klient → Server: <b>SYN</b> · Server → Klient: <b>SYN-ACK</b> · Klient → Server: <b>ACK</b> → spojení navázáno<br>Ukončení (4 kroky): klient <b>FIN</b> → server <b>ACK</b> → server <b>FIN</b> → klient <b>ACK</b></div>
+<p>Nevýhody TCP: vyšší režie, nevhodný pro real-time (hlas, video), <b>head-of-line blocking</b>. Payload závisí na <b>MTU</b> (typicky 1500 B na Ethernetu).</p>`,
+  qs: [
+    M("Na které vrstvě OSI pracují TCP a UDP?", "4. – transportní", ["3. – síťová", "2. – linková", "7. – aplikační"], "TCP i UDP jsou transportní protokoly (4. vrstva)."),
+    M("Který protokol je <b>spojovaný</b> a spolehlivý?", "TCP", ["UDP", "IP", "ICMP"], "TCP navazuje spojení 3-way handshake a zaručuje doručení."),
+    M("Který protokol je <b>bezspojový</b> a negarantuje doručení?", "UDP", ["TCP", "SSH", "HTTPS"], "UDP – rychlý, bez spojení, bez záruky doručení."),
+    M("Jak velká je <b>UDP hlavička</b>?", "8 bytů", ["20–40 bytů", "4 byty", "64 bytů"], "UDP hlavička 8 B; TCP 20–40 B."),
+    M("Jak velká je <b>TCP hlavička</b>?", "20–40 bytů", ["8 bytů", "2 byty", "1500 bytů"], "TCP hlavička 20–40 B."),
+    M("Seřaď <b>3-way handshake</b>:", "SYN → SYN-ACK → ACK", ["ACK → SYN → FIN", "SYN → ACK → FIN", "FIN → ACK → SYN"], "Klient SYN, server SYN-ACK, klient ACK."),
+    M("Který TCP flag slouží k <b>ukončení</b> spojení?", "FIN", ["SYN", "ACK", "URG"], "FIN – Finish; RST – okamžitý reset."),
+    M("Které pole TCP hlavičky slouží k řízení toku?", "Window Size", ["Sequence Number", "Urgent Pointer", "Checksum"], "Window Size – velikost přijímacího okna (řízení toku)."),
+    M("Která služba typicky používá <b>UDP</b>?", "DNS (53), DHCP (67/68), VoIP", ["SSH", "SMTP", "FTP"], "UDP: DNS, DHCP, VoIP, online hry, streaming."),
+    M("Která služba typicky používá <b>TCP</b>?", "HTTP/HTTPS, SSH, SMTP", ["DHCP", "VoIP", "online hry"], "TCP: HTTP/HTTPS, FTP, SMTP/IMAP/POP3, SSH."),
+    M("Kolika kroky se ukončuje TCP spojení?", "4 (FIN, ACK, FIN, ACK)", ["3 (SYN, SYN-ACK, ACK)", "1 (RST)", "2 (FIN, FIN)"], "Ukončení: klient FIN → server ACK → server FIN → klient ACK."),
+    M("Proč je TCP méně vhodný pro real-time přenos hlasu a videa?", "vyšší režie a ztráta paketu může blokovat tok (head-of-line blocking)", ["protože nemá porty", "protože nepoužívá IP", "protože je nešifrovaný"], "Nevýhody TCP: režie, potvrzování, head-of-line blocking."),
+    O("Porovnej TCP a UDP.", "<b>TCP</b> – spojovaný (3-way handshake SYN, SYN-ACK, ACK), spolehlivý (pořadí, bez duplicit, opakování), řízení toku a přetížení, hlavička 20–40 B; web, e-mail, FTP, SSH. <b>UDP</b> – bezspojový, rychlý, bez záruky doručení a řízení toku, hlavička 8 B; DNS, DHCP, VoIP, hry, streaming.")
+  ],
+  cards: [
+    ["TCP", "spojovaný, spolehlivý, řízení toku, hlavička 20–40 B"],
+    ["UDP", "bezspojový, rychlý, bez záruky, hlavička 8 B"],
+    ["3-way handshake", "SYN → SYN-ACK → ACK"],
+    ["Ukončení TCP", "FIN → ACK → FIN → ACK"],
+    ["SYN / ACK / FIN / RST", "navázání / potvrzení / ukončení / okamžitý reset"],
+    ["Window Size", "řízení toku v TCP"],
+    ["TCP služby", "HTTP/HTTPS, FTP, SMTP, IMAP, POP3, SSH"],
+    ["UDP služby", "DNS, DHCP, VoIP, hry, streaming"]
+  ]
+}
+  ]
+};
+
+/* PSI 1. ROČNÍK – pouze z OrgPad mapy „Počítačové sítě - 1. ročník“ */
+DATA.r1 = {
+  name: "PSI – opakování 1. ročníku",
+  subject: "Počítačové sítě",
+  heroPre: "Opakování z",
+  heroWord: "1. ročníku PSI",
+  lead: "Topologie, typy vysílání, síťové prvky, kabeláž, ISO/OSI a TCP/IP model, MAC a IP adresy a DNS. Podle OrgPad mapy „Počítačové sítě – 1. ročník“.",
+  testInfo: "25 náhodných otázek ze všech témat 1. ročníku, nejvíc na OSI/TCP-IP model a adresy.",
+  openInTest: 2,
+  quotas: { zak: 3, vys: 3, prv: 3, kab: 4, osi: 5, adr: 5, dns: 2 },
+  topics: [
+/* ───────────────────────── 1. SÍTĚ A TOPOLOGIE ───────────────────────── */
+{
+  id: "zak", title: "Sítě a topologie", sub: "co je síť, PAN/LAN/MAN/WAN, média, sběrnice/hvězda/strom/mesh",
+  sheet: `
+<h3>Počítačová síť</h3>
+<ul>
+<li>skupina zařízení vzájemně propojených tak, aby mohla <b>komunikovat a využívat svých prostředků</b> podle předem stanovených pravidel</li>
+<li>k čemu: <b>sdílení HW</b> (tiskárny, úložiště, servery), <b>sdílení dat a programů</b> (uloženo 1×), <b>komunikace</b> (e-mail, IM, web)</li>
+</ul>
+
+<h3>Dle rozlehlosti</h3>
+<div class="tablewrap"><table>
+<tr><th>Síť</th><th>Rozsah</th></tr>
+<tr><td><b>PAN</b> – Personal Area Network</td><td>dosah jedné osoby – USB, Bluetooth</td></tr>
+<tr><td><b>LAN</b> – Local Area Network</td><td>stovky m až jednotky km, budova/komplex, rychlosti řádově Gb/s</td></tr>
+<tr><td><b>MAN</b> – Metropolitan Area Network</td><td>města, páteř z optických kabelů</td></tr>
+<tr><td><b>WAN</b> – Wide Area Network</td><td>mezi městy, státy, kontinenty; spojují LAN a MAN</td></tr>
+</table></div>
+
+<h3>Dle přenosového média</h3>
+<p><b>kov</b> (metalické kabely) · <b>vzduch / vakuum</b> (bezdrátové – Wi-Fi, GSM, Bluetooth, satelit, IoT sítě) · <b>sklo / plast</b> (optická vlákna)</p>
+
+<h3>Topologie</h3>
+<p>Určuje, jak jsou zařízení v síti uspořádána a propojena.</p>
+<div class="tablewrap"><table>
+<tr><th>Topologie</th><th>Popis</th><th>Výhody / nevýhody</th></tr>
+<tr><td><b>Sběrnice</b> (bus)</td><td>zařízení za sebou na jednom kabelu</td><td>+ levná, málo kabeláže · − těžké hledání závad, s počtem zařízení klesá rychlost</td></tr>
+<tr><td><b>Hvězda</b> (star)</td><td>vše k jednomu <b>centrálnímu prvku</b></td><td>+ odolná, snadné rozšíření a hledání závad · − hodně kabeláže, <b>SPOF</b> – Single Point of Failure</td></tr>
+<tr><td><b>Strom</b> (tree)</td><td>kombinace sběrnice a hvězdy (patra přes páteř – <b>backbone</b>)</td><td>+ méně kabeláže než hvězda · − závislost na páteři</td></tr>
+<tr><td><b>Mesh</b></td><td>každý uzel propojen s jedním či více dalšími; <b>plná</b> (každý s každým) / <b>částečná</b></td><td>+ vysoká spolehlivost, více cest, bez centrálního bodu · − drahá, složitá; využití: Wi-Fi mesh, páteř ISP, armáda</td></tr>
+</table></div>`,
+  qs: [
+    M("Co je počítačová síť?", "skupina vzájemně propojených zařízení, která mohou komunikovat a sdílet prostředky podle pravidel", ["jeden výkonný počítač", "kabel mezi dvěma PC bez pravidel", "internetový prohlížeč"], "Síť = propojená zařízení komunikující podle předem stanovených pravidel."),
+    M("Která síť má dosah jedné osoby (USB, Bluetooth)?", "PAN", ["LAN", "MAN", "WAN"], "PAN – Personal Area Network."),
+    M("Síť v budově nebo komplexu budov je:", "LAN", ["PAN", "MAN", "WAN"], "LAN – stovky m až jednotky km."),
+    M("Síť pokrývající město je:", "MAN", ["LAN", "PAN", "WAN"], "MAN – Metropolitan Area Network."),
+    M("Síť mezi státy a kontinenty je:", "WAN", ["MAN", "LAN", "PAN"], "WAN – Wide Area Network."),
+    F("Rozepiš zkratku LAN: ___ Area Network", ["Local"], "LAN = Local Area Network."),
+    M("Která přenosová média rozlišujeme?", "kov, vzduch/vakuum, sklo/plast", ["jen kov", "jen optiku a Wi-Fi", "papír, kov, dřevo"], "Kov (metalické), vzduch/vakuum (bezdrát), sklo/plast (optika)."),
+    M("Ve které topologii jsou všechna zařízení připojena k jednomu centrálnímu prvku?", "hvězdicové", ["sběrnicové", "mesh", "kruhové"], "Hvězda (star) – centrální prvek."),
+    M("Jaká je hlavní nevýhoda hvězdicové topologie?", "závislost na centrálním prvku – SPOF", ["nejde rozšiřovat", "těžko se hledají závady", "nepotřebuje kabely"], "SPOF = Single Point of Failure."),
+    M("Ve které topologii jsou zařízení za sebou na jednom kabelu?", "sběrnicové (bus)", ["hvězdicové", "stromové", "mesh"], "Sběrnice – jedna sběrnice (kabel)."),
+    M("Stromová topologie je kombinací:", "sběrnicové a hvězdicové", ["mesh a hvězdy", "dvou sběrnic", "Wi-Fi a optiky"], "Tree = sběrnice (páteř/backbone) + hvězdy."),
+    M("V plné mesh topologii:", "je každé zařízení propojeno s každým", ["jsou zařízení za sebou na jednom kabelu", "je vše připojeno k jednomu prvku", "jsou propojeny jen routery"], "Plná mesh – každý s každým; částečná – jen některé."),
+    M("Hlavní výhoda mesh topologie:", "vysoká spolehlivost – při výpadku spoje jde data jinou cestou", ["nejnižší cena", "nejjednodušší instalace", "nejméně kabelů"], "Mesh – redundance, bez centrálního bodu selhání."),
+    F("Zkratka pro jediný bod selhání (anglicky): ___", ["SPOF"], "SPOF = Single Point of Failure.", { exact: 1 }),
+    O("Porovnej hvězdicovou a mesh topologii.", "<b>Hvězda</b> – vše k jednomu centrálnímu prvku; snadné rozšíření a hledání závad, ale hodně kabeláže a <b>SPOF</b>. <b>Mesh</b> – uzly propojeny navzájem (plná = každý s každým); vysoká spolehlivost a více cest, bez centrálního bodu, ale drahá a složitá (Wi-Fi mesh, páteř ISP).")
+  ],
+  cards: [
+    ["PAN", "osobní síť – USB, Bluetooth"], ["LAN", "lokální – budova, Gb/s"], ["MAN", "metropolitní – města, optika"], ["WAN", "rozlehlá – státy, kontinenty"],
+    ["Přenosová média", "kov · vzduch/vakuum · sklo/plast"],
+    ["Sběrnice", "vše na jednom kabelu; levné, ale těžké hledání závad"],
+    ["Hvězda", "centrální prvek; SPOF"],
+    ["Strom", "sběrnice (backbone) + hvězdy"],
+    ["Mesh", "plná = každý s každým; spolehlivá, drahá"],
+    ["SPOF", "Single Point of Failure"]
+  ]
+},
+/* ───────────────────────── 2. TYPY VYSÍLÁNÍ A MÓDY ───────────────────────── */
+{
+  id: "vys", title: "Typy vysílání a přenosové módy", sub: "unicast, multicast, broadcast; simplex, half-duplex, full-duplex",
+  sheet: `
+<h3>Typy vysílání</h3>
+<div class="tablewrap"><table>
+<tr><th>Typ</th><th>Komunikace</th><th>Příklad</th></tr>
+<tr><td><b>Unicast</b></td><td><b>1:1</b> – jeden zdroj, jeden příjemce; nízká zátěž sítě</td><td>web (klient/server), telefonní hovor</td></tr>
+<tr><td><b>Multicast</b></td><td><b>1:n</b> – jeden zdroj, <b>skupina</b> příjemců; data se rozešlou jednou, kopie vznikají, kde se cesty dělí</td><td>videokonference, skupinový hovor</td></tr>
+<tr><td><b>Broadcast</b></td><td>jeden zdroj → <b>všem</b> zařízením v síti; vyšší zátěž sítě</td><td>pozemní TV a rozhlas, ARP dotaz</td></tr>
+</table></div>
+
+<h3>Přenosové módy</h3>
+<div class="tablewrap"><table>
+<tr><th>Mód</th><th>Popis</th><th>Příklad</th></tr>
+<tr><td><b>Simplex</b></td><td><b>jednosměrný</b> – přijímač nemůže odpovědět</td><td>TV a rozhlasové vysílání</td></tr>
+<tr><td><b>Half-duplex</b> (poloduplex)</td><td>oba směry, ale <b>v jednom okamžiku jen jedním</b></td><td>vysílačky (walkie-talkie), PTT</td></tr>
+<tr><td><b>Full-duplex</b></td><td>oba směry <b>současně</b></td><td>telefonie, Ethernet, Wi-Fi, GSM</td></tr>
+</table></div>`,
+  qs: [
+    M("Komunikace <b>1:1</b> (jeden zdroj, jeden příjemce) je:", "unicast", ["multicast", "broadcast", "simplex"], "Unicast = 1:1, např. prohlížení webu."),
+    M("Komunikace <b>1:n</b> se skupinou příjemců je:", "multicast", ["unicast", "broadcast", "full-duplex"], "Multicast – data jednou, kopie tam, kde se cesty rozdělují."),
+    M("Vysílání všem zařízením v síti je:", "broadcast", ["unicast", "multicast", "half-duplex"], "Broadcast = všem; vyšší zátěž sítě."),
+    M("Videokonference je typický příklad:", "multicastu", ["unicastu", "broadcastu", "simplexu"], "Multicast – videokonference, skupinový hovor."),
+    M("Prohlížení webu (klient/server) je typický příklad:", "unicastu", ["multicastu", "broadcastu", "simplexu"], "Unicast 1:1."),
+    M("Který typ vysílání nejvíc zatěžuje síť?", "broadcast", ["unicast", "multicast", "všechny stejně"], "Broadcast – vyšší zátěž; unicast nízká."),
+    M("Jednosměrný přenos bez možnosti odpovědi je:", "simplex", ["half-duplex", "full-duplex", "multicast"], "Simplex – TV a rozhlas."),
+    M("Oba směry, ale v jednom okamžiku jen jedním:", "half-duplex", ["simplex", "full-duplex", "broadcast"], "Half-duplex – vysílačky."),
+    M("Oba směry současně:", "full-duplex", ["half-duplex", "simplex", "unicast"], "Full-duplex – telefon, Ethernet, Wi-Fi, GSM."),
+    M("Vysílačky (walkie-talkie) pracují v režimu:", "half-duplex", ["full-duplex", "simplex", "multicast"], "Mluví vždy jen jeden – half-duplex."),
+    M("Ethernetová síť pracuje typicky v režimu:", "full-duplex", ["simplex", "half-duplex", "broadcast-only"], "Datové (ethernetové) sítě – full-duplex."),
+    F("Doplň: Televizní vysílání je příklad přenosového módu ___.", ["simplex", "simplexního", "simplexni"], "Simplex – jednosměrný."),
+    O("Vysvětli rozdíl mezi simplex, half-duplex a full-duplex s příklady.", "<b>Simplex</b> – jen jedním směrem (TV, rozhlas). <b>Half-duplex</b> – oběma směry, ale ne současně (vysílačky). <b>Full-duplex</b> – oběma směry současně (telefon, Ethernet, Wi-Fi).")
+  ],
+  cards: [
+    ["Unicast", "1:1 – web, telefonní hovor"], ["Multicast", "1:n skupině – videokonference"], ["Broadcast", "všem – TV, ARP; vysoká zátěž"],
+    ["Simplex", "jen jedním směrem – TV, rozhlas"], ["Half-duplex", "oba směry, ne současně – vysílačky"], ["Full-duplex", "oba směry současně – Ethernet, telefon"]
+  ]
+},
+/* ───────────────────────── 3. SÍŤOVÉ PRVKY ───────────────────────── */
+{
+  id: "prv", title: "Síťové prvky a PoE", sub: "aktivní, pasivní, speciální prvky, default gateway, PoE",
+  sheet: `
+<h3>Síťové prvky</h3>
+<p>Zařízení zajišťující funkčnost a propojení sítě: přenos dat, správné doručení, ochrana před útoky, optimalizace provozu.</p>
+<div class="tablewrap"><table>
+<tr><th>Druh</th><th>Vlastnosti</th><th>Příklady</th></tr>
+<tr><td><b>Aktivní</b></td><td>data <b>zpracovávají</b>, upravují, směrují; potřebují <b>napájení</b></td><td>repeater, hub, <b>switch</b>, router, access point, bridge, gateway, powerline adaptéry, síťové adaptéry, optopřevodník</td></tr>
+<tr><td><b>Pasivní</b></td><td>jen <b>přenášejí</b> signál, nemění data, <b>nepotřebují napájení</b></td><td>kabely, spojky, rozvaděče, patch panely, konektory, zásuvky</td></tr>
+<tr><td><b>Speciální</b></td><td>specializované úkoly</td><td>firewall, load balancer, proxy, DNS/DHCP server, VPN koncentrátor</td></tr>
+</table></div>
+
+<h3>Default Gateway (výchozí brána)</h3>
+<ul>
+<li>zařízení (nejčastěji <b>router</b>), přes které PC posílá pakety, když je cíl <b>v jiné síti</b></li>
+<li>cíl ve <b>stejné síti</b> (podle IP a masky) → komunikace přímo v LAN přes <b>ARP</b> na MAC cíle, brána není potřeba</li>
+<li>v IPv6 „Default Router“</li>
+</ul>
+
+<h3>PoE – Power over Ethernet</h3>
+<ul>
+<li>přenos <b>napájení spolu s daty</b> po jednom TP (ethernetovém) kabelu – IP kamery, access pointy, VoIP telefony</li>
+<li>výhody: jednodušší instalace, nižší náklady, centrální správa napájení, zálohování přes UPS</li>
+<li><b>PSE</b> (Power Sourcing Equipment) = dodává napájení – <b>PoE switch</b>, <b>midspan – PoE injektor</b></li>
+<li><b>PD</b> (Powered Device) = napájené zařízení – IP kamera, AP, VoIP telefon</li>
+<li>metody (10/100 Mb/s): <b>aktivní páry</b> (data + napájení na stejných vodičích) nebo <b>volné páry</b>; u Gigabit Ethernetu jsou všechny páry pro data → napájení přes všechny páry</li>
+<li>PSE nejdřív <b>detekuje</b> kompatibilní PD, pak ho <b>klasifikuje</b> podle výkonu a dodá napětí/proud (max. 350–960 mA podle standardu)</li>
+</ul>`,
+  qs: [
+    M("Co je typické pro <b>aktivní</b> síťové prvky?", "zpracovávají data a potřebují napájení", ["jen vedou signál bez napájení", "jsou to jen kabely", "nikdy nemění data"], "Aktivní – zpracovávají, směrují, potřebují napájení."),
+    M("Co je typické pro <b>pasivní</b> síťové prvky?", "jen přenášejí signál a nepotřebují napájení", ["směrují pakety", "šifrují data", "přidělují IP adresy"], "Pasivní – kabely, konektory, patch panely, zásuvky."),
+    M("Který prvek je <b>pasivní</b>?", "patch panel", ["switch", "router", "access point"], "Patch panel, kabely, zásuvky, konektory = pasivní."),
+    M("Který prvek je <b>aktivní</b>?", "switch", ["patch panel", "RJ-45 konektor", "datová zásuvka"], "Switch, router, hub, AP, repeater… = aktivní."),
+    M("Který prvek patří mezi <b>speciální</b>?", "firewall", ["kabel", "hub", "zásuvka"], "Speciální: firewall, load balancer, proxy, DNS/DHCP server, VPN koncentrátor."),
+    M("Co je <b>default gateway</b>?", "zařízení (nejčastěji router), přes které PC posílá pakety do jiné sítě", ["DNS server", "switch v LAN", "MAC adresa PC"], "Brána = výchozí router pro cíle mimo lokální síť."),
+    M("Potřebuje PC default gateway pro komunikaci s PC ve stejné síti?", "ne – pošle rámec přímo na MAC cíle (přes ARP)", ["ano, vždy", "ano, jen pro UDP", "ne, použije DNS"], "Stejná síť → přímo přes ARP; jiná síť → gateway."),
+    M("Co je <b>PoE</b>?", "napájení zařízení po ethernetovém (TP) kabelu spolu s daty", ["typ optického kabelu", "protokol pro VLAN", "šifrování Wi-Fi"], "PoE = Power over Ethernet."),
+    F("Rozepiš PoE: Power over ___", ["Ethernet"], "PoE = Power over Ethernet."),
+    M("Co je <b>PSE</b> v PoE?", "zařízení, které dodává napájení (PoE switch, injektor)", ["napájené zařízení (kamera)", "typ kabelu", "PoE standard"], "PSE = Power Sourcing Equipment; PD = Powered Device."),
+    M("Co je <b>PD</b> v PoE?", "napájené zařízení (IP kamera, AP, VoIP telefon)", ["PoE switch", "PoE injektor", "UPS"], "PD = Powered Device."),
+    M("Jak se jmenuje PoE zařízení vložené mezi běžný switch a PD?", "midspan – PoE injektor", ["SFP modul", "patch panel", "balun"], "Midspan = PoE injektor."),
+    M("Co udělá PSE před dodáním napájení?", "detekuje kompatibilní PD a klasifikuje ho podle výkonu", ["nic, napájí vždy", "vyžádá heslo", "pošle ARP dotaz"], "Detekce → klasifikace → dodání napětí a proudu."),
+    O("Vysvětli rozdíl mezi aktivními a pasivními síťovými prvky a uveď příklady.", "<b>Aktivní</b> prvky data zpracovávají/směrují a potřebují napájení – switch, router, hub, access point, repeater. <b>Pasivní</b> jen přenášejí signál, nic nemění a napájení nepotřebují – kabely, konektory, zásuvky, patch panely, rozvaděče.")
+  ],
+  cards: [
+    ["Aktivní prvky", "zpracovávají data, potřebují napájení – switch, router, AP"],
+    ["Pasivní prvky", "jen vedou signál – kabely, zásuvky, patch panel"],
+    ["Speciální prvky", "firewall, proxy, load balancer, DNS/DHCP server"],
+    ["Default gateway", "router pro cíle v <b>jiné síti</b>"],
+    ["PoE", "Power over Ethernet – napájení + data po TP kabelu"],
+    ["PSE", "dodává napájení – PoE switch, injektor (midspan)"],
+    ["PD", "napájené zařízení – kamera, AP, VoIP telefon"]
+  ]
+},
+/* ───────────────────────── 4. KABELÁŽ ───────────────────────── */
+{
+  id: "kab", title: "Kabeláž", sub: "TP (UTP/FTP/STP), RJ-45, T-568A/B, patch cord, optika, SFP, koax",
+  sheet: `
+<h3>Kroucená dvojlinka – TP (Twisted Pair)</h3>
+<ul>
+<li>v sítích <b>4 páry = 8 vodičů</b>, vodiče v páru zkroucené, páry zakroucené i mezi sebou</li>
+<li><b>drát (solid)</b> – pevný, do zdi (infrastruktura) · <b>lanko (stranded)</b> – ohebné, na propojování (patch cord)</li>
+<li>+ levné, flexibilní, univerzální · − nižší rychlost než optika, dosah obvykle do <b>několika set metrů</b>, náchylnost k rušení</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>Typ</th><th>Stínění</th></tr>
+<tr><td><b>UTP</b> – Unshielded TP</td><td><b>nestíněná</b>, nižší odolnost proti rušení</td></tr>
+<tr><td><b>FTP</b> – Foiled TP</td><td>folií stíněný <b>celý kabel</b></td></tr>
+<tr><td><b>STP</b> – Shielded TP</td><td>folií stíněný <b>každý pár</b> (někdy i celý kabel); nejodolnější, nejdražší, méně ohebný</td></tr>
+</table></div>
+
+<h3>Konektor RJ-45 a zapojení</h3>
+<ul>
+<li><b>RJ-45</b> = <b>8pinový</b> konektor, na kabel se lisuje <b>krimpovacími kleštěmi</b></li>
+<li>pořadí barev určují standardy <b>T-568A</b> a <b>T-568B</b> (ANSI/TIA-568.2-D) – v objektu dodržovat jeden</li>
+<li><b>patch cord</b> = propojovací kabel (lanko) mezi zařízením a zásuvkou / patch panelem; zásuvka = samičí (F), zástrčka = samčí (M)</li>
+</ul>
+
+<h3>Optika</h3>
+<ul>
+<li>sklo nebo plast, <b>vysoká rychlost</b> (Gb/s), <b>odolnost proti elektromagnetickému rušení</b>, velké vzdálenosti (na velmi dlouhé zesilovače)</li>
+<li>ukončují se v <b>optických vanách</b> (ODF – Optical Distribution Frame)</li>
+<li><b>SFP modul</b> (Small Form-factor Pluggable, dříve GBIC) = <b>optopřevodník</b> – převod metalika ↔ optika</li>
+</ul>
+
+<h3>Koaxiální kabel</h3>
+<ul>
+<li>vyšší kapacita, nižší ztráty na delší vzdálenosti, odolný plášť – TV, satelit, kabelový internet</li>
+<li>konektor <b>BNC</b></li>
+</ul>`,
+  qs: [
+    M("Kolik vodičů má TP kabel v počítačových sítích?", "8 (4 páry)", ["4 (2 páry)", "2", "16"], "4 páry = 8 vodičů."),
+    F("Kolik pinů má konektor RJ-45?", ["8"], "RJ-45 = 8pinový konektor.", { exact: 1 }),
+    M("Co znamená <b>UTP</b>?", "nestíněná kroucená dvojlinka", ["stíněný každý pár", "optický kabel", "koaxiální kabel"], "UTP = Unshielded Twisted Pair."),
+    M("U kterého kabelu je folií stíněn <b>každý pár</b>?", "STP", ["UTP", "FTP", "koax"], "STP – každý pár; FTP – celý kabel; UTP – nic."),
+    M("U kterého kabelu je folií stíněn jen <b>celý kabel</b>?", "FTP", ["STP", "UTP", "optický"], "FTP = Foiled Twisted Pair."),
+    M("Který TP kabel je nejodolnější proti rušení, ale nejdražší?", "STP", ["UTP", "FTP", "všechny stejně"], "STP – vysoká odolnost, nižší ohebnost, vyšší cena."),
+    M("Jaký vodič se používá pro <b>patch cord</b>?", "lanko (stranded) – ohebné", ["drát (solid) – pevný", "optické vlákno", "koaxiální vodič"], "Lanko na propojování, drát do zdi."),
+    M("Které standardy určují pořadí barev při zapojení RJ-45?", "T-568A a T-568B", ["IEEE 802.1Q", "RFC 6335", "PoE 802.3af"], "T-568A × T-568B, ANSI/TIA-568.2-D."),
+    M("Čím se RJ-45 konektor připojuje na kabel?", "krimpovacími kleštěmi (lisuje se)", ["páječkou", "šroubovákem", "lepidlem"], "Konektor se lisuje krimpovacími kleštěmi."),
+    M("Jaký dosah má typicky TP kabel?", "do několika set metrů", ["desítky kilometrů", "pár centimetrů", "neomezený"], "Omezený dosah – obvykle do několika set metrů."),
+    M("Velká výhoda optického kabelu:", "odolnost proti elektromagnetickému rušení a vysoká rychlost", ["nejnižší cena", "nepotřebuje konektory", "přenáší napájení"], "Optika – Gb/s, odolnost proti rušení, dlouhé vzdálenosti."),
+    M("Co je <b>SFP modul</b>?", "optopřevodník – převod signálu metalika ↔ optika", ["PoE injektor", "typ RJ-45", "patch panel"], "SFP = Small Form-factor Pluggable."),
+    F("Rozepiš SFP: Small Form-factor ___", ["Pluggable", "Plugable"], "SFP = Small Form-factor Pluggable."),
+    M("Kde se ukončují optické kabely v rozvaděči?", "v optické vaně (ODF)", ["v RJ-45 zásuvce", "v PoE injektoru", "v BNC konektoru"], "Optická vana = ODF (Optical Distribution Frame)."),
+    M("Jaký konektor má koaxiální kabel?", "BNC", ["RJ-45", "SFP", "USB-C"], "Koax s BNC konektorem."),
+    O("Porovnej UTP, FTP a STP.", "Všechno jsou kroucené dvojlinky (4 páry, RJ-45). <b>UTP</b> – nestíněná, levná, menší odolnost proti rušení. <b>FTP</b> – folií stíněný celý kabel. <b>STP</b> – stíněný každý pár (někdy i celý kabel), nejodolnější, ale dražší a méně ohebná.")
+  ],
+  cards: [
+    ["TP kabel", "kroucená dvojlinka, 4 páry = 8 vodičů"], ["UTP", "nestíněná"], ["FTP", "stíněný celý kabel"], ["STP", "stíněný každý pár"],
+    ["Drát × lanko", "drát (solid) do zdi · lanko (stranded) na patch cordy"],
+    ["RJ-45", "8pinový konektor, lisuje se krimpovacími kleštěmi"], ["T-568A / T-568B", "pořadí barev vodičů v RJ-45"],
+    ["Optika", "rychlá, odolná proti rušení, velké vzdálenosti"], ["SFP", "optopřevodník (Small Form-factor Pluggable)"],
+    ["ODF", "optická vana"], ["Koax", "konektor BNC, TV a satelit"]
+  ]
+},
+/* ───────────────────────── 5. OSI A TCP/IP ───────────────────────── */
+{
+  id: "osi", title: "ISO/OSI a TCP/IP model", sub: "7 vrstev, PDU, funkce vrstev, TCP/IP 4 vrstvy, enkapsulace",
+  sheet: `
+<h3>ISO/OSI model</h3>
+<ul>
+<li>referenční model od <b>ISO</b>, <b>OSI</b> = Open Systems Interconnection; standardizace síťové komunikace</li>
+<li><b>7 vrstev</b>, každá využívá služeb nižší a poskytuje služby vyšší</li>
+<li>mezi vrstvami jednoho zařízení = <b>interface</b> (vertikální) · mezi stejnými vrstvami různých zařízení = <b>protokol</b> (horizontální)</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Vrstva</th><th>PDU / co dělá</th></tr>
+<tr><td>7</td><td><b>aplikační</b> (application)</td><td>rozhraní pro uživatele a aplikace – HTTP, FTP, SMTP, DNS</td></tr>
+<tr><td>6</td><td><b>prezentační</b> (presentation)</td><td>převod formátu (ASCII→UTF-8), <b>komprese</b>, <b>šifrování</b> (SSL/TLS)</td></tr>
+<tr><td>5</td><td><b>relační</b> (session)</td><td>navázání, udržení a ukončení <b>relace</b>, synchronizační body (checkpoints), simplex/duplex</td></tr>
+<tr><td>4</td><td><b>transportní</b> (transport)</td><td><b>segmenty</b> (TCP) / datagramy (UDP); spolehlivost, řízení toku, <b>porty</b> (multiplexování)</td></tr>
+<tr><td>3</td><td><b>síťová</b> (network)</td><td><b>pakety</b>; <b>IP adresy</b>, směrování (routing), fragmentace (MTU)</td></tr>
+<tr><td>2</td><td><b>linková</b> (data link)</td><td><b>rámce</b> (frames); <b>MAC adresy</b>, detekce chyb (CRC), CSMA/CD; podvrstvy <b>MAC</b> a <b>LLC</b></td></tr>
+<tr><td>1</td><td><b>fyzická</b> (physical)</td><td><b>bity</b> (0 a 1) jako signály – elektrické, světelné, rádiové; konektory, kódování, modulace</td></tr>
+</table></div>
+
+<h3>TCP/IP model – 4 vrstvy</h3>
+<div class="tablewrap"><table>
+<tr><th>TCP/IP vrstva</th><th>Protokoly</th><th>OSI</th></tr>
+<tr><td><b>Aplikační</b></td><td>HTTP/HTTPS, FTP, SMTP, POP3, IMAP, DNS, DHCP</td><td>7, 6, 5</td></tr>
+<tr><td><b>Transportní</b></td><td>TCP, UDP</td><td>4</td></tr>
+<tr><td><b>Internetová</b></td><td>IP (IPv4 32 b, IPv6 128 b), ICMP (ping, traceroute), ARP</td><td>3</td></tr>
+<tr><td><b>Síťový přístup</b> (Network Access)</td><td>Ethernet (IEEE 802.3), Wi-Fi (IEEE 802.11)</td><td>2 + 1</td></tr>
+</table></div>
+<p>Historie: ARPANET 1969 · TCP/IP – Vint Cerf a Bob Kahn 1974 · <b>flag day 1. 1. 1983</b> přechod z NCP na TCP/IP · 1983 DNS.</p>
+
+<h3>Enkapsulace (zapouzdření)</h3>
+<ul>
+<li>každá vrstva při odesílání přidá svou <b>hlavičku (PDU)</b> a vloží data do jednotky nižší vrstvy; příjemce postupně „rozbaluje“</li>
+<li>jako dopis: list → obálka → známka a adresa</li>
+</ul>
+<div class="flow">data → <b>segment</b> (+ porty, TCP/UDP) → <b>paket</b> (+ IP adresy) → <b>rámec</b> (+ MAC, Ethernet) → <b>bity</b> na médiu</div>`,
+  qs: [
+    M("Kolik vrstev má ISO/OSI model?", "7", ["4", "5", "3"], "OSI = 7 vrstev; TCP/IP = 4."),
+    M("Kolik vrstev má TCP/IP model?", "4", ["7", "5", "2"], "Aplikační, transportní, internetová, síťový přístup."),
+    M("Co znamená OSI?", "Open Systems Interconnection", ["Open Source Internet", "Optical Signal Interface", "Operating System Interface"], "OSI = Open Systems Interconnection, model od ISO."),
+    M("Seřaď vrstvy OSI od 1. do 7.:", "fyzická, linková, síťová, transportní, relační, prezentační, aplikační", ["fyzická, síťová, linková, transportní, prezentační, relační, aplikační", "aplikační, prezentační, relační, transportní, síťová, linková, fyzická", "linková, fyzická, síťová, relační, transportní, aplikační, prezentační"], "1 fyzická, 2 linková, 3 síťová, 4 transportní, 5 relační, 6 prezentační, 7 aplikační."),
+    M("Na které vrstvě se data nazývají <b>rámce</b> a adresuje se MAC adresami?", "2. linková", ["3. síťová", "1. fyzická", "4. transportní"], "Linková – rámce (frames), MAC."),
+    M("Na které vrstvě se data nazývají <b>pakety</b> a používají se IP adresy?", "3. síťová", ["2. linková", "4. transportní", "7. aplikační"], "Síťová – pakety, IP, směrování."),
+    M("Na které vrstvě se používají <b>porty</b> a segmenty?", "4. transportní", ["3. síťová", "2. linková", "6. prezentační"], "Transportní – segmenty (TCP) / datagramy (UDP), porty."),
+    M("Která vrstva přenáší <b>bity</b> jako elektrické, světelné nebo rádiové signály?", "1. fyzická", ["2. linková", "3. síťová", "7. aplikační"], "Fyzická – binární datový tok."),
+    M("Která vrstva zajišťuje <b>šifrování, kompresi a převod formátu</b>?", "6. prezentační", ["5. relační", "7. aplikační", "4. transportní"], "Prezentační – ASCII→UTF-8, JPEG/MPEG/gzip, SSL/TLS."),
+    M("Která vrstva navazuje, udržuje a ukončuje <b>relaci</b> a přidává checkpointy?", "5. relační", ["6. prezentační", "4. transportní", "3. síťová"], "Relační (session) vrstva."),
+    M("Která vrstva je rozhraním mezi uživatelem/aplikací a sítí (HTTP, FTP, SMTP)?", "7. aplikační", ["6. prezentační", "5. relační", "4. transportní"], "Aplikační vrstva – nejblíž uživateli."),
+    M("Na které vrstvě OSI pracuje <b>router</b>?", "3. síťová", ["2. linková", "1. fyzická", "7. aplikační"], "Router směruje podle IP – síťová vrstva."),
+    M("Které podvrstvy má linková vrstva?", "MAC a LLC", ["TCP a UDP", "IP a ICMP", "PHY a TLS"], "MAC (Media Access Control) a LLC (Logical Link Control)."),
+    M("Jakou metodou předchází Ethernet kolizím (podle zápisu)?", "CSMA/CD", ["CRC", "DNS", "NAT"], "CSMA/CD – Carrier Sense Multiple Access with Collision Detection."),
+    M("Čím linková vrstva detekuje chyby?", "CRC (Cyclic Redundancy Check)", ["ARP", "DHCP", "TTL"], "CRC – kontrolní součet rámce (pole FCS)."),
+    M("Které vrstvy OSI pokrývá <b>aplikační vrstva TCP/IP</b>?", "7, 6 a 5", ["jen 7", "4 a 3", "2 a 1"], "Aplikační TCP/IP = aplikační + prezentační + relační OSI."),
+    M("Které vrstvy OSI pokrývá <b>síťový přístup</b> (Network Access) TCP/IP?", "2 a 1", ["3 a 2", "4", "7 a 6"], "Linková + fyzická."),
+    M("Do které vrstvy TCP/IP patří IP, ICMP a ARP?", "internetová", ["transportní", "aplikační", "síťový přístup"], "Internetová vrstva – IP, ICMP, ARP (≈ OSI 3)."),
+    M("Kdy proběhl „flag day“ – přechod ARPANETu z NCP na TCP/IP?", "1. 1. 1983", ["1969", "1974", "1991"], "Flag day = 1. ledna 1983."),
+    M("Co je <b>enkapsulace</b>?", "zapouzdření – každá vrstva přidá svou hlavičku (PDU) a vloží data do jednotky nižší vrstvy", ["šifrování hesla", "rozdělení sítě na VLAN", "překlad domény na IP"], "Data se obalují hlavičkami; příjemce je postupně rozbaluje."),
+    M("Správné pořadí zapouzdření při odesílání:", "data → segment → paket → rámec → bity", ["rámec → paket → segment → data", "paket → data → bity → rámec", "bity → rámec → segment → paket"], "Transport přidá porty, internet IP, síťový přístup MAC a vysílá bity."),
+    F("Jak se nazývá PDU na linkové vrstvě?", ["rámec", "ramec", "frame", "rámce"], "Linková vrstva – rámec (frame)."),
+    F("Jak se nazývá PDU na síťové vrstvě?", ["paket", "packet", "pakety"], "Síťová vrstva – paket."),
+    O("Popiš 7 vrstev OSI modelu a co která dělá.", "1 <b>fyzická</b> – bity jako signály. 2 <b>linková</b> – rámce, MAC adresy, detekce chyb (CRC). 3 <b>síťová</b> – pakety, IP adresy, směrování. 4 <b>transportní</b> – segmenty/datagramy, porty, spolehlivost (TCP/UDP). 5 <b>relační</b> – relace, checkpointy. 6 <b>prezentační</b> – formát, komprese, šifrování. 7 <b>aplikační</b> – služby pro aplikace (HTTP, FTP, SMTP, DNS)."),
+    O("Porovnej OSI a TCP/IP model.", "OSI má <b>7 vrstev</b> (referenční model ISO), TCP/IP <b>4 vrstvy</b> a popisuje reálně používané protokoly. Aplikační TCP/IP = OSI 7+6+5, transportní = 4 (TCP, UDP), internetová = 3 (IP, ICMP, ARP), síťový přístup = 2+1 (Ethernet, Wi-Fi).")
+  ],
+  cards: [
+    ["OSI", "Open Systems Interconnection, ISO, 7 vrstev"],
+    ["1. fyzická", "bity, signály, konektory"], ["2. linková", "rámce, MAC, CRC, podvrstvy MAC + LLC"], ["3. síťová", "pakety, IP, směrování"],
+    ["4. transportní", "segmenty/datagramy, porty, TCP/UDP"], ["5. relační", "relace, checkpointy"], ["6. prezentační", "formát, komprese, šifrování"], ["7. aplikační", "HTTP, FTP, SMTP, DNS"],
+    ["TCP/IP model", "aplikační · transportní · internetová · síťový přístup"],
+    ["Aplikační TCP/IP", "= OSI 7 + 6 + 5"], ["Síťový přístup", "= OSI 2 + 1 (Ethernet, Wi-Fi)"],
+    ["Enkapsulace", "data → segment → paket → rámec → bity"],
+    ["Flag day", "1. 1. 1983 – ARPANET přechází na TCP/IP"]
+  ]
+},
+/* ───────────────────────── 6. MAC A IP ADRESY ───────────────────────── */
+{
+  id: "adr", title: "MAC a IP adresy", sub: "MAC 48 b, broadcast FF:FF…, IPv4, maska, CIDR, privátní rozsahy, příkazy",
+  sheet: `
+<h3>MAC adresa</h3>
+<ul>
+<li><b>MAC</b> – Media Access Control; jedinečný identifikátor síťového rozhraní (<b>NIC</b>) v lokální síti</li>
+<li>délka <b>48 bitů = 6 bytů</b>, zápis hexadecimálně: <code>00:1A:2B:3C:4D:5E</code> nebo <code>00-1A-2B-3C-4D-5E</code></li>
+<li>má být unikátní na světě, ale jde softwarově změnit – <b>MAC spoofing</b></li>
+<li><b>broadcast</b> MAC: <b>FF:FF:FF:FF:FF:FF</b> – všechna zařízení (např. ARP dotaz)</li>
+<li>mobily umí <b>náhodné MAC</b> (soukromí); využití: MAC filtrování, statické přidělení IP v DHCP (binding)</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>Kde zjistit MAC</th><th>Příkaz</th></tr>
+<tr><td>Windows CMD</td><td><code>ipconfig /all</code>, <code>getmac</code>, <code>arp -a</code> (ARP tabulka)</td></tr>
+<tr><td>PowerShell</td><td><code>Get-NetAdapter</code>, <code>Get-NetNeighbor</code></td></tr>
+<tr><td>Linux</td><td><code>ip link</code>, <code>ifconfig</code></td></tr>
+</table></div>
+
+<h3>IPv4 adresa</h3>
+<ul>
+<li>jednoznačně identifikuje rozhraní v IP síti; <b>32 bitů</b> (≈ 4 mld. adres), zápis <b>4 oktety</b> dekadicky: <code>192.168.25.67</code></li>
+<li>skládá se z <b>adresy sítě</b> a <b>adresy zařízení (host)</b>; síť určí <b>maska</b> (např. <code>255.255.255.0</code>)</li>
+<li><b>CIDR</b> (Classless Inter-Domain Routing, 1993): maska jako počet jedniček – <code>192.168.1.102/24</code></li>
+<li>staré třídy: A = 255.0.0.0, B = 255.255.0.0, C = 255.255.255.0</li>
+<li>IPv6 = <b>128 bitů</b></li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>Privátní rozsahy</th><th>CIDR</th></tr>
+<tr><td>10.0.0.0 – 10.255.255.255</td><td>10.0.0.0/8</td></tr>
+<tr><td>172.16.0.0 – 172.31.255.255</td><td>172.16.0.0/12</td></tr>
+<tr><td>192.168.0.0 – 192.168.255.255</td><td>192.168.0.0/16</td></tr>
+</table></div>
+<p>Speciální: <b>127.0.0.1</b> loopback (localhost, 127.0.0.0/8) · broadcast v síti /24 = <b>.255</b> · <b>0.0.0.0</b> = žádná adresa / výchozí cesta</p>
+
+<h3>Statická × dynamická IP</h3>
+<ul>
+<li><b>statická</b> – pevně přiřazená: servery, tiskárny, routery; snadná identifikace, ale omezený počet a snazší cíl útoku</li>
+<li><b>dynamická</b> – přiděluje <b>DHCP</b> automaticky; snadné a škálovatelné, ale horší identifikace a vzdálený přístup</li>
+</ul>
+
+<h3>Konfigurace koncového zařízení</h3>
+<p><b>IP adresa</b> · <b>maska</b> (nebo /CIDR) · <b>default gateway</b> · <b>DNS servery</b> (primární, alternativní)</p>`,
+  qs: [
+    M("Kolik bitů má MAC adresa?", "48", ["32", "128", "16"], "MAC = 48 bitů = 6 bytů."),
+    F("Kolik bytů má MAC adresa?", ["6"], "48 bitů = 6 bytů.", { exact: 1 }),
+    M("Jak vypadá zápis MAC adresy?", "00:1A:2B:3C:4D:5E", ["192.168.1.1", "2001:db8::1", "www.seznam.cz"], "6 hex. dvojic oddělených dvojtečkou nebo pomlčkou."),
+    M("Jaká je <b>broadcast</b> MAC adresa?", "FF:FF:FF:FF:FF:FF", ["00:00:00:00:00:00", "255.255.255.255", "127.0.0.1"], "FF:FF:FF:FF:FF:FF = všechna zařízení, např. ARP dotaz."),
+    M("Co je <b>MAC spoofing</b>?", "softwarová změna (podvržení) MAC adresy", ["přidělení IP přes DHCP", "šifrování MAC", "výměna síťové karty"], "MAC jde softwarově změnit – spoofing."),
+    F("Rozepiš MAC: Media ___ Control", ["Access"], "MAC = Media Access Control."),
+    M("Kterým příkazem ve Windows vypíšeš IP konfiguraci včetně MAC adres?", "ipconfig /all", ["ip link", "show mac address-table", "nslookup"], "ipconfig /all; také getmac."),
+    M("Kterým příkazem zobrazíš ARP tabulku (IP → MAC)?", "arp -a", ["getmac", "ping", "netstat -ano"], "arp -a; v PowerShellu Get-NetNeighbor."),
+    M("Kolik bitů má IPv4 adresa?", "32", ["48", "128", "64"], "IPv4 = 32 b, IPv6 = 128 b."),
+    M("Kolik bitů má IPv6 adresa?", "128", ["32", "48", "64"], "IPv6 = 128 bitů."),
+    M("Z čeho se skládá IPv4 adresa?", "z adresy sítě a adresy zařízení (host)", ["z MAC a portu", "z domény a TLD", "z VLAN ID a portu"], "Síťovou část určuje maska."),
+    M("Co znamená <code>/24</code> v zápisu 192.168.1.102/24?", "24 bitů je adresa sítě – maska 255.255.255.0", ["24 zařízení v síti", "port 24", "24. podsíť"], "CIDR – počet jedniček v masce."),
+    F("Napiš masku pro /24:", ["255.255.255.0"], "/24 = 255.255.255.0.", { exact: 1 }),
+    M("Která adresa je <b>privátní</b>?", "192.168.10.5", ["8.8.8.8", "93.184.216.34", "1.1.1.1"], "Privátní: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16."),
+    M("Která adresa je privátní?", "172.20.1.1", ["172.32.1.1", "11.0.0.1", "193.168.1.1"], "172.16.0.0 – 172.31.255.255 je privátní; 172.32.x.x už ne."),
+    M("Jaký je privátní rozsah s CIDR /8?", "10.0.0.0/8", ["192.168.0.0/8", "172.16.0.0/8", "127.0.0.0/16"], "10.0.0.0 – 10.255.255.255 = 10.0.0.0/8."),
+    F("Jaká IP adresa je loopback (localhost)?", ["127.0.0.1"], "127.0.0.1 – testování na lokálním počítači.", { exact: 1 }),
+    M("Jaká je typicky broadcast adresa v síti 192.168.10.0/24?", "192.168.10.255", ["192.168.10.0", "192.168.10.1", "255.255.255.0"], "V síti /24 bývá broadcast .255."),
+    M("Kdo přiděluje <b>dynamické</b> IP adresy?", "DHCP", ["DNS", "ARP", "switch podle MAC tabulky"], "Dynamická IP – automaticky přes DHCP."),
+    M("Kdy se používá <b>statická</b> IP adresa?", "u serverů, tiskáren, routerů", ["u hostů v kavárně", "u mobilů na Wi-Fi", "nikdy"], "Statické IP – zařízení, která se mají snadno najít."),
+    M("Co <b>nezadáváš</b> při ruční konfiguraci IP na PC?", "MAC adresu switche", ["IP adresu", "masku sítě", "default gateway a DNS"], "IP, maska, brána, DNS servery."),
+    O("Porovnej MAC a IP adresu.", "<b>MAC</b> – 48 b, hexadecimálně (00:1A:2B…), fyzická adresa síťové karty, používá se v <b>lokální síti na 2. vrstvě</b>; broadcast FF:FF:FF:FF:FF:FF. <b>IP (v4)</b> – 32 b, 4 oktety (192.168.1.10), logická adresa na <b>3. vrstvě</b>, skládá se z části sítě a hostu (určí maska/CIDR), umožňuje směrování mezi sítěmi. Mezi nimi překládá ARP.")
+  ],
+  cards: [
+    ["MAC adresa", "48 b = 6 B, hexadecimálně, identifikace NIC v LAN"],
+    ["Broadcast MAC", "FF:FF:FF:FF:FF:FF"],
+    ["MAC spoofing", "softwarová změna MAC"],
+    ["ipconfig /all · getmac · arp -a", "Windows: IP konfigurace a MAC · MAC · ARP tabulka"],
+    ["IPv4", "32 b, 4 oktety, síť + host"], ["IPv6", "128 b"],
+    ["CIDR /24", "maska 255.255.255.0"],
+    ["Privátní rozsahy", "10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16"],
+    ["127.0.0.1", "loopback / localhost"],
+    ["Statická × dynamická IP", "ručně (servery) × DHCP"],
+    ["Konfigurace PC", "IP, maska, brána, DNS"]
+  ]
+},
+/* ───────────────────────── 7. DNS ───────────────────────── */
+{
+  id: "dns", title: "DNS", sub: "doménová jména, TLD, záznamy A/AAAA, MX, CNAME, servery",
+  sheet: `
+<h3>DNS – Domain Name System</h3>
+<ul>
+<li>hierarchický, decentralizovaný systém – převádí <b>doménová jména na IP adresy</b></li>
+<li>jméno z částí oddělených tečkami; <b>vpravo obecnější</b>, vlevo konkrétnější; úplně vpravo <b>TLD</b> (Top Level Domain)</li>
+<li>část max. <b>63 znaků</b>, celé jméno max. <b>255 znaků</b>, až 127 úrovní</li>
+<li>TLD: generické (.com, .org), národní (.cz, .sk), infrastrukturní (.arpa), geografické (.london), sponzorované (.gov, .aero)</li>
+<li>DNS neříká nic o <b>zeměpisné poloze</b> a nesouvisí s IP směrováním</li>
+</ul>
+
+<h3>Záznamy (records)</h3>
+<div class="tablewrap"><table>
+<tr><th>Záznam</th><th>Význam</th></tr>
+<tr><td><b>A</b> / <b>AAAA</b></td><td>doménové jméno → IP adresa (A = IPv4, AAAA = IPv6); <b>TTL</b> = doba platnosti</td></tr>
+<tr><td><b>MX</b></td><td>Mail eXchanger – který server přijímá <b>e-maily</b> domény; nižší preference = vyšší priorita</td></tr>
+<tr><td><b>CNAME</b></td><td>Canonical name – <b>alias</b>, doména → jiná doména (www.seznam.cz → seznam.cz)</td></tr>
+</table></div>
+
+<h3>Servery</h3>
+<ul>
+<li><b>autoritativní</b> – trvale uložené záznamy zóny; min. dva (primární a sekundární)</li>
+<li><b>rekurzivní (caching, resolver)</b> – řeší dotazy klientů, výsledky drží v <b>cache</b> po dobu TTL; validace DNSSEC</li>
+<li><b>root servery</b> – <b>13</b> autoritativních serverů kořenové zóny po celém světě</li>
+</ul>`,
+  qs: [
+    M("K čemu slouží DNS?", "k převodu doménových jmen na IP adresy", ["k přidělování IP adres", "k převodu IP na MAC", "k šifrování webu"], "DNS = Domain Name System."),
+    M("Co je <b>TLD</b>?", "doména nejvyšší úrovně – úplně vpravo (např. .cz)", ["první část zleva (www)", "IP adresa serveru", "typ DNS záznamu"], "Top Level Domain, např. .cz, .com."),
+    M("Který záznam přiřazuje doméně <b>IPv4</b> adresu?", "A", ["AAAA", "MX", "CNAME"], "A = IPv4, AAAA = IPv6."),
+    M("Který záznam přiřazuje doméně <b>IPv6</b> adresu?", "AAAA", ["A", "MX", "CNAME"], "AAAA – pro IPv6."),
+    M("Který záznam určuje <b>poštovní server</b> domény?", "MX", ["A", "CNAME", "TTL"], "MX = Mail eXchanger."),
+    M("Který záznam vytváří <b>alias</b> (doména → jiná doména)?", "CNAME", ["MX", "A", "AAAA"], "CNAME – kanonické jméno, např. www.seznam.cz → seznam.cz."),
+    M("Co znamená <b>TTL</b> u DNS záznamu?", "dobu platnosti záznamu (jak dlouho se drží v cache)", ["počet routerů na cestě", "typ domény", "délku jména"], "TTL – Time To Live."),
+    M("U MX záznamů: který server má přednost?", "ten s nižším číslem preference", ["ten s vyšším číslem", "náhodný", "ten s delším jménem"], "Čím nižší číslo, tím vyšší priorita."),
+    M("Který DNS server má záznamy zóny <b>trvale uložené</b>?", "autoritativní", ["rekurzivní (caching)", "DHCP server", "proxy"], "Autoritativní – primární + sekundární."),
+    M("Kolik je <b>root</b> serverů DNS?", "13", ["1", "7", "256"], "13 autoritativních root serverů (nejsou to jednotlivé stroje)."),
+    F("Doplň: Celá doména může mít max. ___ znaků.", ["255"], "Část max. 63 znaků, celé jméno max. 255.", { exact: 1 }),
+    O("Vysvětli rozdíl mezi autoritativním a rekurzivním DNS serverem.", "<b>Autoritativní</b> server má záznamy zóny <b>trvale uložené</b> (min. primární + sekundární, provozuje registrátor/ISP). <b>Rekurzivní</b> (caching, resolver) řeší dotazy klientů – výsledek zjistí dotazy na autoritativní servery a uloží si ho do <b>cache</b> na dobu <b>TTL</b>; sám žádné zóny nemá.")
+  ],
+  cards: [
+    ["DNS", "doménové jméno → IP adresa"], ["TLD", "nejvyšší doména – .cz, .com"],
+    ["A / AAAA", "jméno → IPv4 / IPv6"], ["MX", "poštovní server domény"], ["CNAME", "alias jména"], ["TTL", "doba platnosti záznamu"],
+    ["Autoritativní server", "trvale uložené záznamy zóny"], ["Rekurzivní server", "řeší dotazy, cache po dobu TTL"], ["Root servery", "13, kořenová zóna"]
+  ]
+}
+  ]
+};
+
+/* Aplikace: domů, tahák, kvíz, kartičky, zkušební test, moje chyby */
+(function () {
+  "use strict";
+  var app = document.getElementById("app");
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function stripTags(s) { return String(s).replace(/<[^>]*>/g, ""); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function fmt(s) { var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+  function plural(n, one, few, many) { return n === 1 ? one : (n >= 2 && n <= 4 ? few : many); }
+
+  /* ---------- úložiště (localStorage může selhat – soukromé okno apod.) ---------- */
+  var PREFIX = "test-psi-2026-12-16:";
+  var mem = {};
+  var store = {
+    get: function (k, d) {
+      try { var v = localStorage.getItem(PREFIX + k); if (v != null) return JSON.parse(v); } catch (e) { if (k in mem) return mem[k]; }
+      return k in mem ? mem[k] : d;
+    },
+    set: function (k, v) { mem[k] = v; try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch (e) { /* ignorovat */ } }
+  };
+
+  /* ---------- denní série hlavní stránky ----------
+     Každá odpověď v kvízu i kartička se připíše do stejného záznamu aktivity,
+     ze kterého hlavní stránka (effects.js) počítá „dní v řadě“ a graf týdne. */
+  var ACTIVITY = "procvicovna-activity:v1";
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function dayKey(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function recordActivity() {
+    try {
+      var log = JSON.parse(localStorage.getItem(ACTIVITY) || "null");
+      if (!log || typeof log !== "object" || Array.isArray(log)) log = {};
+      var key = dayKey(new Date());
+      log[key] = (Number(log[key]) || 0) + 1;
+      var cutoff = Date.now() - 120 * 864e5;
+      Object.keys(log).forEach(function (k) { if (!(new Date(k + "T12:00:00").getTime() >= cutoff)) delete log[k]; });
+      localStorage.setItem(ACTIVITY, JSON.stringify(log));
+    } catch (e) { /* bez úložiště se série jen nezapíše */ }
+  }
+
+  /* ---------- zvuky ----------
+     Krátké tóny skládá prohlížeč sám (Web Audio API), žádné zvukové soubory.
+     Zapnuto/vypnuto se pamatuje v localStorage („procvicovna-sound“). Výchozí stav:
+     zapnuto, jen při omezení pohybu v systému vypnuto, dokud si to člověk nezapne. */
+  var Sound = (function () {
+    var KEY = "procvicovna-sound", ctx = null, master = null, on;
+    var calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    try { var v = localStorage.getItem(KEY); on = v === null ? !calm : v === "1"; } catch (e) { on = !calm; }
+    function ac() {
+      if (!ctx) {
+        var A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+        try { ctx = new A(); } catch (e) { return null; }
+        master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination);
+      }
+      if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+      return ctx;
+    }
+    // jeden tón s měkkým náběhem a doznívání (bez lupnutí)
+    function tone(c, f, t, dur, type, vol, fEnd) {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(f, t);
+      if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    // „švih“ při otočení kartičky: krátký šum přes pásmový filtr, který jede nahoru
+    function swish(c, t) {
+      var dur = 0.14, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      var src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = buf; flt.type = "bandpass"; flt.Q.value = 1.2;
+      flt.frequency.setValueAtTime(700, t); flt.frequency.exponentialRampToValueAtTime(2600, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(master);
+      src.start(t); src.stop(t + dur + 0.02);
+    }
+    var SFX = {
+      flip: function (c, t) { swish(c, t); },
+      // správně / Umím: dva stoupající tóny „ding-ding“
+      yes: function (c, t) { tone(c, 880, t, 0.14, "sine", 0.16); tone(c, 1318.5, t + 0.075, 0.22, "sine", 0.14); },
+      // špatně / Ještě ne: jeden měkký klesající tón, žádný bzučák
+      no: function (c, t) { tone(c, 330, t, 0.24, "triangle", 0.13, 250); },
+      // výsledek 50–89 %: krátký příjemný tón
+      nice: function (c, t) { tone(c, 659.3, t, 0.16, "sine", 0.14); tone(c, 987.8, t + 0.1, 0.3, "sine", 0.12); },
+      // hotovo / výsledek od 90 %: fanfára C–E–G–C
+      done: function (c, t) {
+        [523.3, 659.3, 784, 1046.5].forEach(function (f, i) { tone(c, f, t + i * 0.09, i === 3 ? 0.45 : 0.16, "triangle", 0.12); });
+        tone(c, 1568, t + 0.27, 0.4, "sine", 0.05);
+      }
+    };
+    function play(name) {
+      if (!on || !SFX[name]) return;
+      var c = ac(); if (!c) return;
+      try { SFX[name](c, c.currentTime + 0.01); } catch (e) { /* bez zvuku */ }
+    }
+    function set(v) {
+      on = !!v;
+      try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) { /* jen pro tuto návštěvu */ }
+      paint();
+      if (on) play("yes"); // potvrzení (a odemčení zvuku v Safari)
+    }
+    var ON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.3 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+    var OFF_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>';
+    function paint() {
+      var b = document.getElementById("soundToggle"); if (!b) return;
+      b.innerHTML = (on ? ON_SVG : OFF_SVG) + '<span class="theme-label">' + (on ? "Zvuk" : "Ztlumeno") + "</span>";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-label", on ? "Vypnout zvuky (M)" : "Zapnout zvuky (M)");
+      b.title = b.getAttribute("aria-label");
+    }
+    paint();
+    var btn = document.getElementById("soundToggle");
+    if (btn) btn.addEventListener("click", function () { set(!on); });
+    return { play: play, toggle: function () { set(!on); } };
+  })();
+
+  /* ---------- příprava dat ---------- */
+  var SUBJECTS = ["psi", "r1"];
+  SUBJECTS.forEach(function (sk) {
+    var S = DATA[sk]; S.key = sk;
+    S.topics.forEach(function (t, ti) {
+      t.n = ti + 1; t.subj = sk;
+      t.qs.forEach(function (q, i) { q.id = sk + "." + t.id + "." + i; q.subj = sk; q.topic = t; });
+      t.cardObjs = t.cards.map(function (c) { return { f: c[0], b: c[1], t: t.title }; });
+    });
+    S.allCards = [].concat.apply([], S.topics.map(function (t) { return t.cardObjs; }));
+    // „Všechna témata“ – virtuální téma: všechny otázky, celý tahák na jedné stránce, všechny kartičky
+    S.all = {
+      id: "vse", n: "Vše", all: true, title: "Všechna témata", sub: "všech " + S.topics.length + " témat najednou",
+      qs: [].concat.apply([], S.topics.map(function (t) { return t.qs; })),
+      cards: S.allCards, cardObjs: S.allCards,
+      sheet: S.topics.map(function (t) {
+        return '<section class="sheet-part"><h2 class="sheet-topic"><span class="card-icon">' + t.n + "</span>" + t.title + "</h2>" + t.sheet + "</section>";
+      }).join("")
+    };
+  });
+
+  var view = null, Q = null, C = null, timerId = null;
+
+  /* ---------- směrování přes #hash (funguje tlačítko Zpět i offline) ---------- */
+  function defaultSubj() { var s = store.get("subj", SUBJECTS[0]); return DATA[s] ? s : SUBJECTS[0]; }
+  function parseHash() {
+    var p = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    var sk = DATA[p[0]] ? p[0] : defaultSubj();
+    return { sk: sk, p: DATA[p[0]] ? p.slice(1) : [] };
+  }
+  /* ---------- motiv: stejný klíč jako hlavní stránka Procvičovny ---------- */
+  var SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
+  function applyTheme(t, save) {
+    var light = t === "light";
+    document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
+    if (save) { try { localStorage.setItem("procvicovna-theme", light ? "light" : "dark"); } catch (e) { /* nevadí */ } }
+    var b = $("#themeToggle");
+    if (b) {
+      b.innerHTML = (light ? MOON : SUN) + '<span class="theme-label">' + (light ? "Tmavý" : "Světlý") + "</span>";
+      b.setAttribute("aria-label", light ? "Přepnout na tmavý motiv" : "Přepnout na světlý motiv");
+      b.title = b.getAttribute("aria-label");
+    }
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", light ? "#f4f7f6" : "#05080a");
+  }
+  (function () {
+    var t = "dark";
+    try { if (localStorage.getItem("procvicovna-theme") === "light") t = "light"; } catch (e) { /* tmavý */ }
+    applyTheme(t, false);
+    var b = $("#themeToggle");
+    if (b) b.addEventListener("click", function () { applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light", true); });
+  })();
+
+  function setTabs(sk) {
+    $$(".tabs a").forEach(function (a) { if (a.dataset.s === sk) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    document.body.setAttribute("data-subject", DATA[sk].subject);
+    store.set("subj", sk);
+    document.title = DATA[sk].name + " – procvičování na test 16. 12.";
+  }
+  function route() {
+    stopTimer(); Q = null; C = null;
+    var r = parseHash(), S = DATA[r.sk], p = r.p;
+    setTabs(r.sk);
+    if (p[0] === "t") {
+      var t = p[1] === "vse" ? S.all : S.topics.filter(function (x) { return x.id === p[1]; })[0];
+      if (t) { renderTopic(S, t, p[2] || (t.all ? "quiz" : "sheet")); window.scrollTo(0, 0); return; }
+    }
+    if (p[0] === "test") renderTestSetup(S);
+    else if (p[0] === "chyby") renderMistakes(S);
+    else if (p[0] === "karty") renderAllCards(S);
+    else renderHome(S);
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+
+  function crumbs(S, last) {
+    return '<nav class="crumbs" aria-label="Kde jsem"><a href="index.html">Procvičovna</a><span class="sep">›</span>' +
+      (last ? '<a href="#/' + S.key + '">' + S.name + '</a><span class="sep">›</span><strong>' + last + "</strong>" : "<strong>" + S.name + "</strong>") + "</nav>";
+  }
+
+  /* ---------- domovská stránka předmětu ---------- */
+  function mistakesFor(sk) {
+    var m = store.get("mist", {});
+    return [].concat.apply([], DATA[sk].topics.map(function (t) { return t.qs; })).filter(function (q) { return m[q.id]; });
+  }
+  function renderHome(S) {
+    view = "home";
+    var best = store.get("best", {}), mist = mistakesFor(S.key).length, tb = best[S.key + ":test"];
+    var total = S.topics.reduce(function (n, t) { return n + t.qs.length; }, 0);
+    app.innerHTML = crumbs(S) +
+      '<section class="hero">' +
+      '<div class="hero-intro"><p class="hero-eyebrow"><span class="live-dot" aria-hidden="true"></span>Test ve středu 16. 12. 2026</p>' +
+      "<h1>" + S.heroPre + "<br><span class=\"grad-text\">" + S.heroWord + "</span></h1>" +
+      '<p class="hero-lead">' + S.lead + "</p>" +
+      '<div class="stats"><div class="stat"><strong>' + total + '</strong><span>otázek</span></div><div class="stat"><strong>' + S.allCards.length + '</strong><span>kartiček</span></div><div class="stat"><strong>' + S.topics.length + "</strong><span>témat</span></div></div></div>" +
+      '<div class="start-panel"><p class="start-panel-label">Ověř si, co umíš</p><div class="quick-actions">' +
+      '<a class="btn primary" href="#/' + S.key + '/test">🎯 Zkušební test · 25 otázek</a>' +
+      '<a class="btn" href="#/' + S.key + '/t/vse/quiz">📚 Procvičit všechna témata (' + total + ")</a>" +
+      '<a class="btn' + (mist ? " errors" : "") + '" href="#/' + S.key + '/chyby">Procvičit moje chyby' + (mist ? " (" + mist + ")" : "") + "</a>" +
+      '<a class="btn" href="#/' + S.key + '/t/vse/cards">Všechny kartičky (' + S.allCards.length + ")</a></div>" +
+      '<p class="panel-hint">' + (tb != null ? "Nejlepší výsledek zkušebního testu: <b>" + tb + " %</b>" : "Výsledky a chyby se ukládají v tomto prohlížeči.") + "</p></div>" +
+      "</section>" +
+      '<section class="section"><div class="section-head"><div><h2>Témata</h2><p>Ke každému tématu tahák, kvíz a kartičky.</p></div></div>' +
+      '<div class="topics">' + allCard(S, best) + S.topics.map(function (t, i) { return topicCard(S, t, best, i + 1); }).join("") + "</div></section>";
+  }
+  function allCard(S, best) {
+    var t = S.all, b = best[S.key + ":vse"], base = "#/" + S.key + "/t/vse/";
+    return '<article class="card topic all-topics" style="--i:0"><div class="all-main">' +
+      '<div class="card-top"><span class="card-icon word">Vše</span><span class="all-pill">všechna témata najednou</span></div>' +
+      "<h3>Procvičit všechna témata</h3><p>Všech " + t.qs.length + " otázek ze " + S.topics.length + " témat v náhodném pořadí, celý tahák na jedné stránce a všechny kartičky.</p>" +
+      '<div class="card-meta">' + t.qs.length + " otázek · " + S.allCards.length + " kartiček</div>" +
+      '<div class="card-mastery" title="Nejlepší skóre"><span class="mastery-track"><span class="mastery-fill" style="width:' + (b || 0) + '%"></span></span><span class="mastery-label">' + (b != null ? "nejlepší " + b + " %" : "zatím neprocvičeno") + "</span></div></div>" +
+      '<div class="acts"><a class="btn" href="' + base + 'sheet">Celý tahák</a><a class="btn primary" href="' + base + 'quiz">Procvičit vše</a><a class="btn" href="' + base + 'cards">Všechny kartičky</a></div></article>';
+  }
+  function topicCard(S, t, best, i) {
+    var b = best[S.key + ":" + t.id], base = "#/" + S.key + "/t/" + t.id + "/";
+    return '<article class="card topic' + (t.main ? " main" : "") + '" style="--i:' + i + '">' +
+      '<div class="card-top"><span class="card-icon">' + t.n + "</span>" + (t.main ? '<span class="main-pill">hlavní téma testu</span>' : "") + "</div>" +
+      "<h3>" + t.title + "</h3><p>" + t.sub + "</p>" +
+      '<div class="card-meta">' + t.qs.length + " otázek · " + t.cards.length + " kartiček</div>" +
+      '<div class="card-mastery" title="Nejlepší skóre v kvízu"><span class="mastery-track"><span class="mastery-fill" style="width:' + (b || 0) + '%"></span></span><span class="mastery-label">' + (b != null ? "nejlepší " + b + " %" : "zatím bez kvízu") + "</span></div>" +
+      '<div class="acts"><a class="btn" href="' + base + 'sheet">Tahák</a><a class="btn primary" href="' + base + 'quiz">Procvičit</a><a class="btn" href="' + base + 'cards">Kartičky</a></div></article>';
+  }
+
+  /* ---------- téma: tahák / kvíz / kartičky ---------- */
+  function renderTopic(S, t, tab) {
+    var tabs = [["sheet", "Tahák"], ["quiz", "Procvičit"], ["cards", "Kartičky"]];
+    app.innerHTML = crumbs(S, t.title) +
+      '<div class="ttl"><span class="card-icon' + (t.all ? " word" : "") + '">' + t.n + '</span><div><h1>' + t.title + '</h1><p class="muted">' + t.sub + "</p></div></div>" +
+      '<nav class="seg" aria-label="Části tématu">' + tabs.map(function (x) {
+        return '<a href="#/' + S.key + "/t/" + t.id + "/" + x[0] + '"' + (x[0] === tab ? ' class="on" aria-current="page"' : "") + ">" + x[1] + "</a>";
+      }).join("") + '</nav><div id="pane"></div>';
+    var pane = $("#pane");
+    if (tab === "quiz") startQuiz({ mount: pane, qs: t.qs, key: S.key + ":" + t.id, mode: t.all ? "all" : "topic", subj: S.key });
+    else if (tab === "cards") startCards({ mount: pane, cards: t.cardObjs, showTopic: !!t.all });
+    else {
+      view = "sheet";
+      pane.innerHTML = '<article class="sheet">' + t.sheet + '</article><div class="sheet-foot">' +
+        '<a class="btn primary" href="#/' + S.key + "/t/" + t.id + '/quiz">Procvičit otázky →</a>' +
+        '<a class="btn" href="#/' + S.key + "/t/" + t.id + '/cards">Kartičky</a>' +
+        '<button class="btn ghost" type="button" id="print">Vytisknout tahák</button></div>';
+      $("#print").onclick = function () { window.print(); };
+      // tabulky se 3+ sloupci se na mobilu skládají pod sebe – každá buňka dostane popisek sloupce
+      $$(".sheet table", pane).forEach(function (tb) {
+        var head = tb.rows[0];
+        if (!head || head.cells.length < 3 || head.cells[0].tagName !== "TH") return;
+        var labels = Array.prototype.map.call(head.cells, function (c) { return c.textContent.trim(); });
+        tb.classList.add("stack");
+        Array.prototype.slice.call(tb.rows, 1).forEach(function (r) {
+          Array.prototype.forEach.call(r.cells, function (c, i) { if (i > 0 && labels[i]) c.setAttribute("data-l", labels[i]); });
+        });
+      });
+    }
+  }
+
+  /* ---------- kvíz ---------- */
+  function cur() { return Q && Q.list[Q.i]; }
+  function startQuiz(o) {
+    view = "quiz";
+    Q = Object.assign({ strict: false }, o);
+    Q.orig = o;
+    Q.list = shuffle(o.qs.slice()).map(function (q) {
+      return { q: q, opts: q.t === "mc" ? shuffle([q.a].concat(q.w)) : null, sel: null, done: false, revealed: false };
+    });
+    Q.i = 0; Q.res = []; Q.t0 = Date.now();
+    if (o.mode === "test") startTimer();
+    renderQ(true);
+  }
+  function typeLabel(q) { return q.t === "mc" ? "výběr" : q.t === "fill" ? "doplň" : "otevřená – ohodnoť se sám"; }
+  function renderQ(first) {
+    var it = cur(), q = it.q, n = Q.list.length;
+    var ok = Q.res.filter(function (r) { return r.ok; }).length, bad = Q.res.length - ok;
+    var badges = [];
+    if (Q.mode !== "topic") badges.push('<span class="badge">' + q.topic.title + "</span>");
+    if (q.ctx) badges.push('<span class="badge ctx">Souvislost – mimo hlavní téma testu</span>');
+    badges.push('<span class="badge type">' + typeLabel(q) + "</span>");
+    var body = "";
+    if (q.t === "mc") {
+      body = '<div class="opts">' + it.opts.map(function (o, i) {
+        return '<button type="button" class="opt" data-i="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + o + "</span></button>";
+      }).join("") + "</div>";
+    } else if (q.t === "fill") {
+      body = '<div class="fill"><input id="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Napiš odpověď…" aria-label="Tvoje odpověď">' +
+        '<button type="button" class="btn primary" id="chk">' + (Q.strict ? "Další →" : "Zkontrolovat") + "</button></div>" +
+        (Q.strict ? "" : '<button type="button" class="linkbtn" id="idk">Nevím – ukázat odpověď</button>');
+    } else {
+      body = '<textarea id="ans" rows="3" placeholder="Napiš si odpověď, nebo si ji aspoň řekni nahlas (nepovinné)…" aria-label="Tvoje odpověď"></textarea>' +
+        '<div class="row"><button type="button" class="btn primary" id="reveal">Ukázat vzorovou odpověď</button><span class="muted small kbdhint">Enter mimo pole nebo Ctrl+Enter</span></div><div id="model"></div>';
+    }
+    Q.mount.innerHTML =
+      '<div class="qtop"><span>Otázka <b>' + (Q.i + 1) + "</b> / " + n + '</span><span class="qscore">' +
+      (Q.strict ? '<span class="muted">ostrý režim</span>' : '<span class="okc">✓ ' + ok + '</span> <span class="badc">✗ ' + bad + "</span>") +
+      (Q.mode === "test" ? ' <span id="timer" class="timer"></span>' : "") + "</span></div>" +
+      '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + Q.i + '"><i style="width:' + (Q.i / n * 100) + '%"></i></div>' +
+      '<section class="qcard"><div class="badges">' + badges.join("") + '</div><div class="qtext">' + q.q + "</div>" + body +
+      '<div id="fb" class="fb" hidden aria-live="polite"></div>' +
+      '<div class="qnav"><button type="button" class="btn primary" id="next"' + (Q.strict && q.t === "mc" ? " disabled" : " hidden") + ">" + (Q.strict ? "Další →" : "Další otázka →") + "</button></div></section>";
+
+    if (q.t === "mc") $$(".opt", Q.mount).forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (it.done) return;
+        selectOpt(+b.dataset.i);
+        if (!Q.strict) answerMC();
+      });
+    });
+    if (q.t === "fill") {
+      $("#chk").onclick = function () { answerFill(false); };
+      var idk = $("#idk"); if (idk) idk.onclick = function () { answerFill(true); };
+      var inp = $("#ans");
+      setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }, 0);
+    }
+    if (q.t === "open") $("#reveal").onclick = reveal;
+    $("#next").onclick = function () { if (Q.strict && !it.done && q.t === "mc") answerMC(); else next(); };
+    updTimer();
+    if (!first) {
+      var r = Q.mount.getBoundingClientRect();
+      if (r.top < 0 || r.top > window.innerHeight * 0.5) window.scrollTo({ top: window.scrollY + r.top - 12 });
+    }
+  }
+  function selectOpt(i) {
+    var it = cur(); if (!it || it.done || !it.opts || i >= it.opts.length) return;
+    it.sel = i;
+    $$(".opt", Q.mount).forEach(function (b, k) { b.classList.toggle("sel", k === i); });
+    if (Q.strict) { var nx = $("#next"); nx.disabled = false; }
+  }
+  function record(it, ok, given) {
+    it.done = true; it.ok = ok;
+    Q.res.push({ q: it.q, ok: ok, given: given });
+    recordActivity();
+    var m = store.get("mist", {});
+    if (ok) delete m[it.q.id]; else m[it.q.id] = (m[it.q.id] || 0) + 1;
+    store.set("mist", m);
+    var sc = $(".qscore", Q.mount);
+    if (sc && !Q.strict) {
+      var k = Q.res.filter(function (r) { return r.ok; }).length;
+      sc.innerHTML = '<span class="okc">✓ ' + k + '</span> <span class="badc">✗ ' + (Q.res.length - k) + "</span>" + (Q.mode === "test" ? ' <span id="timer" class="timer"></span>' : "");
+      updTimer();
+    }
+  }
+  function answerMC() {
+    var it = cur(); if (!it || it.done || it.sel == null) return;
+    var chosen = it.opts[it.sel], ok = chosen === it.q.a;
+    record(it, ok, stripTags(chosen));
+    if (Q.strict) return next();
+    $$(".opt", Q.mount).forEach(function (b, i) {
+      b.disabled = true;
+      if (it.opts[i] === it.q.a) b.classList.add("right");
+      else if (i === it.sel) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+    showFb(ok, ok ? "" : it.q.a);
+  }
+  function answerFill(idk) {
+    var it = cur(); if (!it || it.done) return;
+    var inp = $("#ans"), val = inp.value.trim();
+    if (!val && !idk && Q.strict) { record(it, false, "(bez odpovědi)"); return next(); }
+    if (!val && !idk) { inp.focus(); inp.classList.add("nudge"); setTimeout(function () { inp.classList.remove("nudge"); }, 400); return; }
+    var r = idk ? { ok: false } : Norm.check(it.q, val);
+    record(it, r.ok, idk ? "(nevím)" : val);
+    if (Q.strict) return next();
+    inp.disabled = true; inp.classList.add(r.ok ? "right" : "wrong");
+    $("#chk").hidden = true; var b = $("#idk"); if (b) b.hidden = true;
+    var extra = r.typo ? "Uznáno, jen drobný překlep – správně se píše <b>" + esc(r.typo) + "</b>." : "";
+    // ukázat jen opravdu jiné odpovědi, ne jejich prodloužené varianty (Configuration → Configuration Manager …)
+    var shown = [it.q.a[0]];
+    it.q.a.slice(1).forEach(function (x) {
+      var bx = Norm.base(x);
+      if (!shown.some(function (s) { return bx.indexOf(Norm.base(s)) === 0; })) shown.push(x);
+    });
+    var alts = shown.length > 1 ? '<span class="muted small"> (uznává se i: ' + shown.slice(1).map(esc).join(", ") + ")</span>" : "";
+    showFb(r.ok, esc(it.q.a[0]) + alts, extra);
+  }
+  function reveal() {
+    var it = cur(); if (!it || it.revealed) return;
+    it.revealed = true;
+    if (document.activeElement && document.activeElement.id === "ans") document.activeElement.blur();
+    $("#reveal").parentNode.hidden = true;
+    $("#model").innerHTML = '<div class="model"><div class="lbl">Vzorová odpověď</div>' + it.q.a + "</div>" +
+      '<p class="muted small selfq">Porovnej se svou odpovědí. Věděl jsi to?</p>' +
+      '<div class="self"><button type="button" class="btn good" data-k="1"><kbd>1</kbd> Věděl jsem</button><button type="button" class="btn bad" data-k="0"><kbd>2</kbd> Nevěděl jsem</button></div>';
+    $$(".self .btn", Q.mount).forEach(function (b) { b.onclick = function () { selfGrade(b.dataset.k === "1"); }; });
+    var first = $(".self .btn", Q.mount); if (first) first.scrollIntoView({ block: "nearest" });
+  }
+  function selfGrade(ok) {
+    var it = cur(); if (!it || it.done || !it.revealed) return;
+    var txt = $("#ans").value.trim();
+    record(it, ok, (ok ? "věděl jsem" : "nevěděl jsem") + (txt ? " – „" + txt + "“" : ""));
+    if (!Q.strict) Sound.play(ok ? "yes" : "no");
+    $$(".self .btn", Q.mount).forEach(function (b) { b.disabled = true; if ((b.dataset.k === "1") === ok) b.classList.add("chosen"); else b.classList.add("dimmed"); });
+    $("#ans").disabled = true;
+    var fb = $("#fb"); fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "bad");
+    fb.innerHTML = '<div class="fb-h">' + (ok ? "✓ Počítá se jako správně" : "✗ Zapsáno mezi chyby") + '</div><div class="fb-e">' +
+      (ok ? "Dobře. Zkus si to při opakování říct ještě stručněji." : "Vzorovou odpověď si přečti ještě jednou nahlas – otázka se ti vrátí v „Moje chyby“.") + "</div>";
+    showNext();
+  }
+  function showFb(ok, correct, extra) {
+    var it = cur(), fb = $("#fb");
+    Sound.play(ok ? "yes" : "no");
+    fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "bad");
+    fb.innerHTML = '<div class="fb-h">' + (ok ? "✓ Správně!" : "✗ Špatně") + "</div>" +
+      (correct ? '<div class="fb-a">Správná odpověď: <b>' + correct + "</b></div>" : "") +
+      (extra ? '<div class="fb-x">' + extra + "</div>" : "") +
+      (it.q.e ? '<div class="fb-e"><span>Proč:</span> ' + it.q.e + "</div>" : "");
+    showNext();
+  }
+  function showNext() {
+    var nx = $("#next"); nx.hidden = false; nx.disabled = false;
+    nx.textContent = Q.i + 1 < Q.list.length ? "Další otázka →" : "Zobrazit výsledek";
+    try { nx.focus({ preventScroll: true }); } catch (e) { nx.focus(); }
+    var r = nx.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 8) window.scrollBy({ top: r.bottom - window.innerHeight + 24, behavior: "smooth" });
+  }
+  function next() {
+    var it = cur(); if (!it || !it.done) return;
+    Q.i++;
+    if (Q.i >= Q.list.length) return showResults();
+    renderQ(false);
+  }
+  function correctOf(q) {
+    if (q.t === "mc") return q.a;
+    if (q.t === "fill") return esc(q.a[0]);
+    return '<details><summary>Vzorová odpověď</summary><div class="model">' + q.a + "</div></details>";
+  }
+  function showResults() {
+    stopTimer();
+    var n = Q.res.length, ok = Q.res.filter(function (r) { return r.ok; }).length, pct = n ? Math.round(ok / n * 100) : 0;
+    var wrong = Q.res.filter(function (r) { return !r.ok; });
+    var newBest = false;
+    if (Q.key && (Q.mode === "topic" || Q.mode === "test" || Q.mode === "all")) {
+      var b = store.get("best", {});
+      if (b[Q.key] == null || pct > b[Q.key]) { newBest = b[Q.key] != null; b[Q.key] = pct; store.set("best", b); }
+    }
+    var secs = Math.round((Date.now() - Q.t0) / 1000);
+    if (n) Sound.play(pct >= 90 ? "done" : pct >= 50 ? "nice" : "");
+    var grade = pct >= 90 ? "Výborně!" : pct >= 75 ? "Dobře, ještě kousek." : pct >= 50 ? "Půl napůl – zopakuj chyby." : "Projdi tahák a zkus to znovu.";
+    var label = Q.mode === "retry" ? "Opakování chyb" : Q.mode === "mistakes" ? "Moje chyby" : Q.mode === "test" ? "Zkušební test" + (Q.strict ? " (ostrý režim)" : "") : "Kvíz";
+    Q.mount.innerHTML =
+      '<section class="result"><div class="ring" style="--p:' + pct + '"><span>' + pct + " %</span></div><div><p class=\"muted small\">" + label + "</p><h2>" + grade + "</h2><p>" + ok + " z " + n + " správně · čas " + fmt(secs) +
+      (newBest ? ' · <b class="nb">nové nejlepší skóre</b>' : "") + "</p></div></section>" +
+      '<div class="acts res-acts">' +
+      (wrong.length ? '<button type="button" class="btn primary" id="rep">Zopakovat chyby (' + wrong.length + ")</button>" : "") +
+      '<button type="button" class="btn' + (wrong.length ? "" : " primary") + '" id="again">Znovu</button>' +
+      '<a class="btn ghost" href="#/' + Q.subj + '">Zpět na témata</a></div>' +
+      (wrong.length ? '<h3 class="sec">Chyby (' + wrong.length + ')</h3><ol class="mistakes">' + wrong.map(function (r) {
+        return "<li>" + (Q.mode !== "topic" ? '<span class="badge">' + r.q.topic.title + "</span> " : "") +
+          '<div class="m-q">' + r.q.q + "</div>" +
+          '<div class="m-row"><span class="lbl">Tvoje odpověď</span><span class="bad">' + esc(r.given) + "</span></div>" +
+          '<div class="m-row"><span class="lbl">Správně</span><span class="ok">' + correctOf(r.q) + "</span></div>" +
+          (r.q.e ? '<div class="m-e">' + r.q.e + "</div>" : "") + "</li>";
+      }).join("") + "</ol>" : '<p class="allok">Bez jediné chyby. 🎉</p>');
+    var base = Q.orig, rep = $("#rep");
+    if (rep) rep.onclick = function () {
+      startQuiz(Object.assign({}, base, { qs: wrong.map(function (r) { return r.q; }), mode: "retry", key: null, strict: false, rebuild: null }));
+      window.scrollTo(0, Q.mount.getBoundingClientRect().top + window.scrollY - 12);
+    };
+    $("#again").onclick = function () {
+      startQuiz(Object.assign({}, base, { qs: base.rebuild ? base.rebuild() : base.qs }));
+      window.scrollTo(0, Q.mount.getBoundingClientRect().top + window.scrollY - 12);
+    };
+    window.scrollTo(0, Math.max(0, Q.mount.getBoundingClientRect().top + window.scrollY - 12));
+  }
+
+  /* ---------- časomíra pro test ---------- */
+  function startTimer() { stopTimer(); timerId = setInterval(updTimer, 1000); }
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  function updTimer() { var el = document.getElementById("timer"); if (el && Q) el.textContent = "⏱ " + fmt(Math.round((Date.now() - Q.t0) / 1000)); }
+
+  /* ---------- zkušební test ---------- */
+  function buildTest(S, strict) {
+    var out = [], openLeft = strict ? 0 : (S.openInTest || 0);
+    S.topics.forEach(function (t) {
+      var need = S.quotas[t.id] || 0;
+      shuffle(t.qs.filter(function (q) { return !q.ctx; })).forEach(function (q) {
+        if (!need) return;
+        if (q.t === "open") { if (openLeft <= 0) return; openLeft--; }
+        out.push(q); need--;
+      });
+    });
+    return out;
+  }
+  function renderTestSetup(S) {
+    view = "testsetup";
+    var b = store.get("best", {})[S.key + ":test"], strict = !!store.get("strict", false);
+    app.innerHTML = crumbs(S, "Zkušební test") + "<h1>Zkušební test – " + S.name + "</h1>" +
+      '<div class="card setup"><p>' + S.testInfo + "</p>" +
+      '<ul class="quota">' + S.topics.map(function (t) { var n = S.quotas[t.id] || 0; return "<li><span>" + t.title + "</span><b>" + n + "×</b></li>"; }).join("") + "</ul>" +
+      '<label class="check"><input type="checkbox" id="strict"' + (strict ? " checked" : "") + "><span><b>Ostrý režim</b> – bez průběžné kontroly, výsledek a vysvětlení až na konci (jako ve škole)." + (S.openInTest ? " Bez otevřených otázek." : "") + "</span></label>" +
+      '<button type="button" class="btn primary big" id="go">Spustit test</button>' +
+      (b != null ? '<p class="muted small">Nejlepší výsledek: <b>' + b + " %</b></p>" : "") + '</div><div id="pane"></div>';
+    $("#go").onclick = function () {
+      var st = $("#strict").checked; store.set("strict", st);
+      var pane = $("#pane"); $(".setup").remove();
+      startQuiz({ mount: pane, qs: buildTest(S, st), key: S.key + ":test", mode: "test", subj: S.key, strict: st, rebuild: function () { return buildTest(S, st); } });
+    };
+  }
+
+  /* ---------- moje chyby ---------- */
+  function renderMistakes(S) {
+    view = "mistakes";
+    var qs = mistakesFor(S.key);
+    app.innerHTML = crumbs(S, "Moje chyby") + "<h1>Moje chyby – " + S.name + "</h1>" + (qs.length
+      ? '<p class="muted">Otázky, ve kterých byla naposledy chyba (' + qs.length + '). Po správné odpovědi ze seznamu zmizí. <button type="button" class="linkbtn" id="clr">Vymazat seznam</button></p><div id="pane"></div>'
+      : '<div class="card"><p>Zatím tu nic není. Chyby z kvízů a testů se sem ukládají automaticky.</p><a class="btn primary" href="#/' + S.key + '">Na témata</a></div>');
+    if (qs.length) {
+      startQuiz({ mount: $("#pane"), qs: qs, mode: "mistakes", subj: S.key, key: null, rebuild: function () { var x = mistakesFor(S.key); return x.length ? x : qs; } });
+      $("#clr").onclick = function () {
+        if (!confirm("Opravdu vymazat seznam chyb pro " + S.name + "?")) return;
+        var m = store.get("mist", {});
+        S.topics.forEach(function (t) { t.qs.forEach(function (q) { delete m[q.id]; }); });
+        store.set("mist", m); route();
+      };
+    }
+  }
+
+  /* ---------- kartičky ---------- */
+  function renderAllCards(S) {
+    app.innerHTML = crumbs(S, "Všechny kartičky") + "<h1>Všechny kartičky – " + S.name + '</h1><div id="pane"></div>';
+    startCards({ mount: $("#pane"), cards: S.allCards, showTopic: true });
+  }
+  function startCards(o) {
+    view = "cards";
+    C = Object.assign({ known: 0, flipped: false, rev: !!store.get("rev", false), missed: {} }, o);
+    C.queue = shuffle(o.cards.map(function (_, i) { return i; }));
+    C.total = o.cards.length;
+    renderCard();
+  }
+  function renderCard() {
+    if (!C.queue.length) return cardsDone();
+    var c = C.cards[C.queue[0]], front = C.rev ? c.b : c.f, back = C.rev ? c.f : c.b;
+    var pctOld = C.prevPct || 0, pctNew = C.known / C.total * 100;
+    var enter = C.enter, bump = C.bump;
+    C.flipped = false; C.enter = false; C.bump = false; C.prevPct = pctNew;
+    C.mount.innerHTML =
+      '<div class="qtop"><span>Zbývá <b>' + C.queue.length + '</b></span><span><span class="okc' + (bump ? " bump" : "") + '">Umím ' + C.known + "</span> / " + C.total + "</span></div>" +
+      '<div class="progress"><i style="width:' + pctOld + '%"></i></div>' +
+      '<div class="flip' + (enter ? " enter" : "") + '" id="card" tabindex="0" role="button" aria-label="Kartička – klikni nebo stiskni mezerník pro otočení">' +
+      '<div class="flip-in"><div class="face front">' + (C.showTopic ? '<span class="badge">' + c.t + "</span>" : "") +
+      '<div class="ftext">' + front + '</div><span class="hint">klikni nebo mezerník = otočit</span></div>' +
+      '<div class="face back"><span class="hint">odpověď</span><div class="ftext">' + back + "</div></div></div></div>" +
+      '<div class="cardbtns"><button type="button" class="btn bad" id="no">✗ Ještě ne <kbd>←</kbd></button><button type="button" class="btn good" id="yes">✓ Umím <kbd>→</kbd></button></div>' +
+      '<div class="cardtools"><button type="button" class="btn ghost sm" id="rev">⇄ Otočit směr' + (C.rev ? " (zapnuto)" : "") + '</button><button type="button" class="btn ghost sm" id="restart">↻ Začít znovu</button></div>';
+    var el = $("#card");
+    el.onclick = flip;
+    $("#yes").onclick = cardYes; $("#no").onclick = cardNo;
+    $("#rev").onclick = function () { C.rev = !C.rev; store.set("rev", C.rev); renderCard(); };
+    $("#restart").onclick = function () { startCards({ mount: C.mount, cards: C.cards, showTopic: C.showTopic }); };
+    try { el.focus({ preventScroll: true }); } catch (e) { /* starší prohlížeč */ }
+    // ukazatel průběhu se posune plynule ze staré hodnoty na novou
+    var bar = $(".progress i", C.mount);
+    if (pctOld !== pctNew) { void bar.offsetWidth; bar.style.width = pctNew + "%"; }
+  }
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function flip() { if (!C || !C.queue.length || C.busy) return; C.flipped = !C.flipped; $("#card").classList.toggle("on", C.flipped); Sound.play("flip"); }
+  // Umím → karta s razítkem odletí doprava; Ještě ne → odletí doleva a vrátí se na konec balíčku
+  function cardAnswer(yes) {
+    if (!C || !C.queue.length || C.busy) return;
+    recordActivity();
+    Sound.play(yes ? "yes" : "no");
+    var deck = C;
+    var finish = function () {
+      if (C !== deck) return; // mezitím se přešlo jinam
+      C.busy = false;
+      if (yes) { C.queue.shift(); C.known++; C.bump = true; }
+      else { var i = C.queue.shift(); C.missed[i] = 1; C.queue.push(i); }
+      C.enter = true;
+      renderCard();
+    };
+    var el = $("#card");
+    if (reduceMotion || !el) return finish();
+    C.busy = true;
+    var btn = $(yes ? "#yes" : "#no");
+    if (btn) {
+      btn.classList.add("hit");
+      if (yes) btn.insertAdjacentHTML("beforeend", '<span class="plus1" aria-hidden="true">+1</span>');
+    }
+    el.insertAdjacentHTML("beforeend", '<span class="stamp ' + (yes ? "yes" : "no") + '" aria-hidden="true">' + (yes ? "✓ Umím" : "↺ Ještě ne") + "</span>");
+    el.classList.remove("enter");
+    el.classList.add(yes ? "fly-right" : "fly-left");
+    setTimeout(finish, 520);
+  }
+  function cardYes() { cardAnswer(true); }
+  function cardNo() { cardAnswer(false); }
+  function cardsDone() {
+    var miss = Object.keys(C.missed).map(Number);
+    Sound.play("done");
+    C.mount.innerHTML = '<section class="result"><div class="ring" style="--p:100"><span>✓</span></div><div><h2>Hotovo!</h2><p>Všech ' + C.total + " karet je za tebou. Napoprvé správně: " + (C.total - miss.length) + " z " + C.total + ".</p></div></section>" +
+      '<div class="acts"><button type="button" class="btn primary" id="again">Znovu všechny</button>' +
+      (miss.length ? '<button type="button" class="btn" id="hard">Jen ty, co nešly napoprvé (' + miss.length + ")</button>" : "") + "</div>";
+    var all = C.cards, mount = C.mount, st = C.showTopic;
+    $("#again").onclick = function () { startCards({ mount: mount, cards: all, showTopic: st }); };
+    var h = $("#hard"); if (h) h.onclick = function () { startCards({ mount: mount, cards: miss.map(function (i) { return all[i]; }), showTopic: st }); };
+  }
+
+  /* ---------- klávesnice ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.metaKey) return;
+    var t = e.target || {}, tag = (t.tagName || "").toUpperCase();
+    var typing = tag === "INPUT" || tag === "TEXTAREA";
+    if (!typing && !e.ctrlKey && (e.code === "KeyM" || e.key === "m" || e.key === "M")) { e.preventDefault(); Sound.toggle(); return; }
+    if (view === "quiz" && cur()) return quizKey(e, t, tag, typing);
+    if (view === "cards" && C && C.queue.length) return cardKey(e, typing);
+    if (view === "testsetup" && e.key === "Enter" && tag !== "BUTTON" && tag !== "A" && !typing) { var g = $("#go"); if (g) { e.preventDefault(); g.click(); } }
+  });
+  function quizKey(e, t, tag, typing) {
+    var it = cur(), q = it.q;
+    if (e.key === "Enter") {
+      if (e.repeat) { e.preventDefault(); return; }
+      if (e.ctrlKey) { if (q.t === "open" && !it.revealed) { e.preventDefault(); reveal(); } return; }
+      if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY") {
+        if (Q.strict && t.classList && t.classList.contains("opt") && !it.done) { e.preventDefault(); selectOpt(+t.dataset.i); answerMC(); }
+        return; // tlačítko se aktivuje samo
+      }
+      if (tag === "TEXTAREA") return; // nový řádek
+      e.preventDefault();
+      if (it.done) return next();
+      if (q.t === "mc") { if (it.sel != null) answerMC(); }
+      else if (q.t === "fill") answerFill(false);
+      else if (!it.revealed) reveal();
+      return;
+    }
+    if (typing || e.ctrlKey) return;
+    var k = numKey(e);
+    if (k) {
+      if (q.t === "mc" && !it.done) { e.preventDefault(); selectOpt(k - 1); }
+      else if (q.t === "open" && it.revealed && !it.done && k <= 2) { e.preventDefault(); selfGrade(k === 1); }
+    }
+  }
+  // 1–4 podle fyzické klávesy (horní řada i numerická), takže funguje i česká
+  // klávesnice, kde horní řada bez Shiftu píše + ě š č
+  function numKey(e) {
+    var m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code || "");
+    if (m) return +m[1];
+    var i = "1234".indexOf(e.key); if (i < 0) i = "+ěšč".indexOf((e.key || "").toLowerCase());
+    return i < 0 || !e.key || e.key.length !== 1 ? 0 : i + 1;
+  }
+  function cardKey(e, typing) {
+    if (typing || e.ctrlKey) return;
+    var k = e.key;
+    if (k === " " || k === "Spacebar" || (k === "Enter" && e.target && e.target.id === "card")) { e.preventDefault(); flip(); }
+    else if (k === "ArrowRight" || k === "u" || k === "U") { e.preventDefault(); cardYes(); }
+    else if (k === "ArrowLeft" || k === "j" || k === "J") { e.preventDefault(); cardNo(); }
+  }
+  // mezerník na tlačítku by po keyup kartičku „odklikl“ znovu – zablokovat
+  document.addEventListener("keyup", function (e) { if (view === "cards" && (e.key === " " || e.key === "Spacebar")) e.preventDefault(); });
+
+  /* ---------- start ---------- */
+  if (!location.hash) history.replaceState(null, "", "#/" + defaultSubj());
+  route();
+})();
+
+</script>
+</body>
+</html>
