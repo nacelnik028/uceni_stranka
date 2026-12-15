@@ -45,8 +45,8 @@ window.TEST_PREP = [
     nazev: "Počítačové sítě – switch, porty, sockety",
     datum: "2026-12-16",
     predmety: ["Počítačové sítě"],
-    popis: "Switch a MAC tabulka, VLAN a typy portů, CLI switche, porty (well-known, registered, ephemeral) a sockety, TCP a UDP. K tomu opakování 1. ročníku: topologie, vysílání, prvky, kabeláž, OSI a TCP/IP, MAC a IP adresy, DNS.",
-    otazek: 305,
-    karticek: 165
+    popis: "Všechno o switchi (i z 1. ročníku), MAC / CAM tabulka, bezpečnost switche (port security, DHCP snooping, DAI), access × trunk porty a VLAN, porty a sockety.",
+    otazek: 239,
+    karticek: 118
   }
 ];

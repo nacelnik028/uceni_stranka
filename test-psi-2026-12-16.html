@@ -464,8 +464,7 @@ main{overflow-x:clip}
   </a>
   <div class="top-right">
     <nav class="tabs" aria-label="Předmět">
-      <a href="#/psi" data-s="psi"><span class="t-long">Switch, porty, sockety</span><span class="t-short">PSI</span></a>
-      <a href="#/r1" data-s="r1"><span class="t-long">1. ročník</span><span class="t-short">1. roč.</span></a>
+      <a href="#/psi" data-s="psi"><span class="t-long">Počítačové sítě</span><span class="t-short">PSI</span></a>
     </nav>
     <button type="button" class="ghost theme-btn sound-btn" id="soundToggle" aria-label="Zvuky"></button>
     <button type="button" class="ghost theme-btn" id="themeToggle" aria-label="Přepnout motiv"></button>
@@ -537,180 +536,346 @@ var Norm = (function () {
   return { base: base, check: check, lev: lev };
 })();
 
-/* PSI 2. ROČNÍK – pouze z OrgPad mapy „Počítačové sítě - 2. ročník 26/27“ (Switch, VLAN, CLI, Porty, Socket, TCP/UDP) */
+/* PSI – pouze z OrgPad map „Počítačové sítě - 2. ročník 26/27“ a „Počítačové sítě - 1. ročník“ (vše o switchi, MAC/CAM tabulka, bezpečnost switche, access × trunk, porty, sockety) */
 DATA.psi = {
-  name: "PSI – switch, porty, sockety",
+  name: "Počítačové sítě",
   subject: "Počítačové sítě",
   heroPre: "Na test z PSI:",
   heroWord: "switch, porty, sockety",
-  lead: "Switch a MAC tabulka, VLAN a typy portů, CLI switche, porty (well-known, registered, ephemeral) a sockety. Všechno z prezentace v OrgPadu, včetně tabulek portů, které jsou tam jen jako obrázky.",
-  testInfo: "25 náhodných otázek ze všech šesti témat, nejvíc na switch a MAC tabulku, porty a sockety.",
+  lead: "Všechno o switchi (i z 1. ročníku), MAC / CAM tabulka, bezpečnost switche, access × trunk porty a VLAN, porty a sockety. Jen z prezentací v OrgPadu (2. a 1. ročník), včetně tabulek, které jsou tam jen jako obrázky.",
+  testInfo: "25 náhodných otázek ze všech sedmi témat, nejvíc na MAC / CAM tabulku, bezpečnost switche, access × trunk a porty.",
   openInTest: 2,
-  quotas: { sw: 6, vlan: 4, cli: 2, port: 6, sock: 5, tcp: 2 },
+  quotas: { sw: 3, cam: 5, sec: 5, vlan: 4, cli: 1, port: 4, sock: 3 },
   topics: [
-/* ───────────────────────── 1. SWITCH A MAC TABULKA ───────────────────────── */
+/* ───────────────────────── 1. SWITCH ───────────────────────── */
 {
-  id: "sw", title: "Switch a MAC tabulka", sub: "přepínání podle MAC, flooding, aging, porty switche, port security", main: 1,
+  id: "sw", title: "Switch", sub: "co je switch (2. i 1. ročník), hub × switch × router, rámec, porty switche, PoE switch", main: 1,
   sheet: `
 <h3>Switch – přepínač</h3>
 <ul>
-<li><b>aktivní síťový prvek</b>, který propojuje zařízení v <b>LAN</b></li>
-<li>přeposílá ethernetové <b>rámce</b> primárně na <b>2. vrstvě (L2)</b> podle <b>MAC adres</b></li>
-<li><b>Flooding</b> = rozeslání rámce na <b>všechny porty</b> v síti nebo ve VLAN <b>kromě vstupního</b> – typicky když switch <b>nezná cílovou MAC</b></li>
+<li><b>aktivní síťový prvek</b>, který propojuje zařízení v <b>LAN</b> – potřebuje <b>napájení</b> a s daty aktivně pracuje (1. ročník: aktivní prvky = repeater, hub, <b>switch</b>, router, AP, bridge…)</li>
+<li>pracuje na <b>linkové (2.) vrstvě</b> OSI, přeposílá ethernetové <b>rámce</b> podle <b>MAC adres</b> (směruje rámce na základě <b>cílových MAC</b>)</li>
+<li>switche umožňují <b>přímou komunikaci mezi zařízeními v síti bez kolizí</b></li>
+<li>ve <b>hvězdicové topologii</b> je switch typicky <b>centrální prvek</b> (pozor: SPOF – Single Point of Failure)</li>
+<li><b>Flooding</b> = rozeslání rámce na <b>všechny porty</b> v síti / VLAN <b>kromě vstupního</b> – když switch <b>nezná cílovou MAC</b> (nebo je cíl broadcast)</li>
 </ul>
 
 <h3>Switch vs. hub vs. router</h3>
 <div class="tablewrap"><table>
 <tr><th>Zařízení</th><th>Jak pracuje</th></tr>
-<tr><td><b>Hub</b> (opakovač)</td><td>posílá vše na <b>všechny porty</b> → velká zátěž sítě (zastaralé)</td></tr>
-<tr><td><b>Switch</b> (L2)</td><td>posílá rámec <b>jen na port</b>, kde očekává cílovou MAC → <b>každý port = samostatná kolizní doména</b></td></tr>
-<tr><td><b>Router</b> (L3)</td><td>propojuje sítě / IP podsítě, routuje podle <b>IP adres</b></td></tr>
+<tr><td><b>Hub</b> (rozbočovač, opakovač)</td><td>posílá vše na <b>všechny porty</b> → velká zátěž sítě (zastaralé)</td></tr>
+<tr><td><b>Switch</b> (L2)</td><td>posílá rámec <b>jen na port</b>, kde očekává cílovou MAC → <b>každý port = samostatná kolizní doména</b>; bez VLAN je ale <b>celý switch jedna broadcast doména</b></td></tr>
+<tr><td><b>L3 switch</b></td><td>L2 switch + funkce routeru (směrování mezi VLAN)</td></tr>
+<tr><td><b>Router</b> (L3)</td><td>propojuje sítě / IP podsítě, routuje podle <b>IP adres</b>, odděluje broadcast domény</td></tr>
 </table></div>
+
+<h3>Ethernetový rámec (to, co switch přepíná)</h3>
+<div class="tablewrap"><table>
+<tr><th>Pole</th><th>Velikost</th><th>Význam</th></tr>
+<tr><td>Preambule</td><td>7 B</td><td>synchronizace (10101010…)</td></tr>
+<tr><td>SFD</td><td>1 B</td><td>začátek rámce (10101011)</td></tr>
+<tr><td><b>Destination MAC</b></td><td>6 B</td><td>MAC příjemce – podle ní switch <b>rozhoduje, kam rámec pošle</b></td></tr>
+<tr><td><b>Source MAC</b></td><td>6 B</td><td>MAC odesílatele – tu si switch <b>zapíše do MAC tabulky</b></td></tr>
+<tr><td>EtherType / Length</td><td>2 B</td><td>typ protokolu (IPv4 0x0800, ARP 0x0806, <b>802.1Q VLAN 0x8100</b>)</td></tr>
+<tr><td>Data / payload</td><td>46–1500 B</td><td>data vyšší vrstvy</td></tr>
+<tr><td>FCS</td><td>4 B</td><td>kontrolní součet <b>CRC-32</b>; poškozený rámec se <b>zahodí</b></td></tr>
+</table></div>
+<p>Rámec má <b>64–1518 B</b>. Ethernet = norma <b>IEEE 802.3</b>.</p>
 
 <h3>Porty switche (fyzicky)</h3>
 <div class="tablewrap"><table>
 <tr><th>Port</th><th>K čemu</th></tr>
-<tr><td><b>Access port</b> (RJ-45, vpředu)</td><td>připojení <b>koncových zařízení</b> – PC, server, NB, tiskárna; patří do <b>jedné VLAN</b>, <b>netagovaný</b> provoz; jde softwarově vypnout (<code>shutdown</code>) a zapnout</td></tr>
-<tr><td><b>Uplink / Trunk port</b></td><td>propojení zařízení „<b>nahoru</b>“: switch ↔ switch, switch ↔ router, access switch ↔ distribution/core switch; může propojovat VLAN</td></tr>
-<tr><td><b>SFP slot</b></td><td>optický uplink – do šachty se zasune <b>optopřevodník – SFP modul</b> (není to klasický RJ-45)</td></tr>
-<tr><td><b>Console</b> (vzadu, RJ-45)</td><td>připojení PC/NB <b>pro konfiguraci</b> – tzv. <b>rollover</b> kabel (většinou světle modrý)</td></tr>
+<tr><td><b>Access porty</b> (RJ-45, vpředu)</td><td>připojení <b>koncových zařízení</b> – PC, server, NB, tiskárna</td></tr>
+<tr><td><b>Uplink / trunk porty</b> (RJ-45 nebo SFP)</td><td>propojení do infrastruktury – další switche, routery</td></tr>
+<tr><td><b>SFP slot</b></td><td>do šachty se zasune <b>optopřevodník – SFP modul</b> (Small Form-factor Pluggable) → optický kabel</td></tr>
+<tr><td><b>Informační LED</b></td><td>stav zařízení a portů</td></tr>
+<tr><td><b>Console</b> (vzadu, RJ-45)</td><td>připojení PC/NB <b>pro konfiguraci</b> – <b>rollover</b> kabel (většinou světle modrý)</td></tr>
+<tr><td>Napájení</td><td>střídavý proud 100–240 V (případně stejnosměrný konektor 12 V – 48 V)</td></tr>
 </table></div>
-<ul>
-<li>Uplink/trunk <b>není speciální typ portu daný hardwarem</b> – je to <b>funkční role</b> portu daná konfigurací a použitím.</li>
-<li>Často ale bývá speciální – <b>vyšší rychlost, optický port</b> – protože přenáší data ze všech zařízení připojených ke switchi.</li>
-</ul>
 
-<h3>MAC tabulka (CAM tabulka)</h3>
+<h3>PoE switch (1. ročník)</h3>
+<ul>
+<li><b>PoE</b> (Power over Ethernet) = napájení <b>spolu s daty</b> po jednom TP kabelu</li>
+<li><b>PoE switch</b> je <b>PSE</b> (Power Sourcing Equipment) – dodává napájení; další PSE = <b>midspan / PoE injektor</b></li>
+<li>napájená zařízení = <b>PD</b> (Powered Device): IP kamery, access pointy, VoIP telefony</li>
+<li>PSE nejdřív <b>detekuje</b> kompatibilní PD, pak ho <b>klasifikuje</b> podle výkonu a dodá napětí a proud</li>
+<li>výhody: jednodušší instalace, nižší náklady, <b>centrální správa</b> napájení (vzdáleně zapnout/vypnout), záloha přes <b>UPS</b></li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>Typ</th><th>Standard</th><th>Max. výkon na port</th></tr>
+<tr><td>PoE (typ 1)</td><td><b>802.3af</b></td><td>15,4 W</td></tr>
+<tr><td>PoE+ (typ 2)</td><td><b>802.3at</b></td><td>30 W</td></tr>
+<tr><td>PoE++ (typ 3)</td><td>802.3bt</td><td>60 W</td></tr>
+<tr><td>PoE++ (typ 4)</td><td>802.3bt</td><td>100 W</td></tr>
+</table></div>`,
+  qs: [
+    M("Co je <b>switch</b>?", "aktivní síťový prvek, který propojuje zařízení v LAN", ["pasivní prvek, který jen vede signál", "zařízení, které propojuje různé IP sítě podle IP adres", "konektor pro připojení optického kabelu"], "Switch (přepínač) je aktivní síťový prvek propojující zařízení v LAN."),
+    M("Proč je switch <b>aktivní</b> síťový prvek?", "s daty aktivně pracuje a potřebuje elektrické napájení", ["protože je vždy zapnutý", "protože má LED diody", "protože je to kabel"], "Aktivní prvky data zpracovávají/směrují a potřebují napájení; pasivní jen vedou signál."),
+    M("Podle čeho switch přeposílá rámce?", "podle MAC adres", ["podle IP adres", "podle čísel portů TCP/UDP", "podle doménových jmen"], "Switch pracuje primárně na 2. vrstvě (L2) podle MAC adres."),
+    M("Na které vrstvě OSI pracuje (L2) switch?", "na 2. – linkové", ["na 1. – fyzické", "na 3. – síťové", "na 4. – transportní"], "Switch přeposílá ethernetové rámce na L2 = linková vrstva."),
+    F("Doplň: Switch přeposílá ethernetové rámce na ___. vrstvě OSI.", ["2", "druhé", "druhá", "L2"], "Primárně na 2. vrstvě (L2) podle MAC adres.", { exact: 1 }),
+    M("Jakou datovou jednotku switch přeposílá?", "rámec (frame)", ["paket", "segment", "datagram"], "Na linkové vrstvě se data přenáší v rámcích."),
+    M("Co podle 1. ročníku umožňují switche?", "přímou komunikaci mezi zařízeními v síti bez kolizí", ["komunikaci mezi různými IP sítěmi", "překlad doménových jmen", "šifrování provozu"], "Ze zápisu linkové vrstvy: switche umožňují přímou komunikaci bez kolizí."),
+    M("Jakou roli má switch ve <b>hvězdicové topologii</b>?", "centrální prvek, ke kterému jsou připojena zařízení", ["koncové zařízení", "páteřní sběrnice", "zakončovací odpor"], "Hvězda = zařízení připojená k jednomu centrálnímu prvku (SPOF)."),
+    M("Co je <b>flooding</b>?", "rozeslání rámce na všechny porty (v síti nebo VLAN) kromě vstupního", ["zahození rámce s chybou", "odeslání rámce jen na jeden port", "vypnutí portu po útoku"], "Flooding = rozeslání na všechny porty kromě vstupního, typicky když switch nezná cílovou MAC."),
+    M("Kdy switch typicky dělá <b>flooding</b>?", "když nezná cílovou MAC adresu", ["když zná cílovou MAC adresu", "když přijde rámec ze stejného portu, kam míří", "jen když je vypnutý"], "Neznámá cílová MAC (není v MAC tabulce) → flooding."),
+    M("Jak se chová <b>hub</b>?", "posílá vše na všechny porty", ["posílá rámec jen na port s cílovou MAC", "routuje podle IP adres", "šifruje provoz"], "Hub (rozbočovač) posílá vše na všechny porty → velká zátěž sítě, zastaralé."),
+    M("Čím se switch liší od hubu?", "posílá rámec jen na port, kde očekává cílovou MAC", ["posílá data na všechny porty", "pracuje na 3. vrstvě", "nepotřebuje napájení"], "Switch díky MAC tabulce posílá rámec jen na správný port."),
+    M("Co platí o <b>kolizních doménách</b> u switche?", "každý port switche je samostatná kolizní doména", ["celý switch je jedna kolizní doména", "switch kolizní domény nemá", "kolizní doména je celá VLAN"], "Ze zápisu: Switch (L2) – každý port = samostatná kolizní doména."),
+    M("Kolik <b>broadcast domén</b> má switch bez VLAN?", "jednu – celý switch", ["tolik, kolik má portů", "žádnou", "dvě"], "Bez VLAN celý switch = jedna broadcast doména; s VLAN každá VLAN = samostatná."),
+    M("Které zařízení propojuje <b>různé IP sítě/podsítě</b> a routuje podle IP?", "router (L3)", ["hub", "L2 switch", "patch panel"], "Router (L3) propojuje sítě/IP podsítě a routuje podle IP adres."),
+    M("Podle kterého pole rámce switch rozhoduje, <b>kam rámec pošle</b>?", "Destination MAC", ["Source MAC", "FCS", "Preambule"], "Cílová MAC rozhoduje o portu; zdrojovou MAC si switch zapíše do tabulky."),
+    M("Kolik bytů má MAC adresa v ethernetovém rámci?", "6", ["4", "2", "8"], "Destination i Source MAC mají po 6 B (48 bitů)."),
+    M("K čemu slouží pole <b>FCS</b> rámce?", "kontrolní součet (CRC-32) pro detekci chyb – poškozený rámec se zahodí", ["adresa příjemce", "číslo VLAN", "synchronizace hodin"], "FCS = Frame Check Sequence, CRC-32, 4 B."),
+    M("Jakou hodnotu EtherType má rámec s <b>VLAN tagem 802.1Q</b>?", "0x8100", ["0x0800", "0x0806", "0x86DD"], "0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6, 0x8100 802.1Q."),
+    M("Jakou velikost má ethernetový rámec?", "64–1518 B", ["1–64 B", "1500–9000 B", "přesně 1500 B"], "Rámec 64 B až 1518 B; payload 46–1500 B."),
+    M("Která norma popisuje Ethernet?", "IEEE 802.3", ["IEEE 802.11", "IEEE 802.1Q", "ISO 9001"], "IEEE 802.3 – fyzická a linková vrstva Ethernetu."),
+    M("K čemu je na switchi <b>SFP slot</b>?", "pro SFP modul (optopřevodník) – připojení optického kabelu", ["pro napájecí kabel", "pro konzolový kabel", "pro USB disk"], "SFP = Small Form-factor Pluggable, převod metalika ↔ optika."),
+    F("Rozepiš SFP: Small Form-factor ___", ["Pluggable", "Plugable"], "SFP = Small Form-factor Pluggable."),
+    M("K čemu je port <b>Console</b> na zadní straně switche?", "k připojení PC/NB pro konfiguraci (rollover kabel)", ["k připojení internetu", "k napájení", "k připojení dalšího switche"], "Console RJ-45 – připojení PC/NB pro konfiguraci, kabel rollover (většinou světle modrý)."),
+    M("Jaký kabel se používá pro konzolový port switche?", "rollover (většinou světle modrý)", ["koaxiální", "optický patch cord", "napájecí 230 V"], "Konzolový kabel = rollover."),
+    M("Co je <b>PoE switch</b>?", "switch, který po TP kabelu posílá data i napájení", ["switch napájený z baterie", "switch jen pro optiku", "switch bez portů"], "PoE switch = PSE, napájí zařízení po ethernetovém kabelu."),
+    M("Která zařízení typicky napájí PoE switch?", "IP kamery, access pointy, VoIP telefony", ["monitory a tiskárny přes HDMI", "servery v racku", "routery ISP"], "PD (Powered Device): IP kamera, AP, VoIP telefon."),
+    M("Jak se v PoE jmenuje zařízení, které napájení <b>dodává</b> (např. PoE switch)?", "PSE", ["PD", "SFP", "NIC"], "PSE = Power Sourcing Equipment; PD = Powered Device."),
+    M("Co udělá PoE switch před tím, než začne napájet port?", "detekuje kompatibilní PD a klasifikuje ho podle výkonu", ["nic, napájí každý port", "restartuje se", "pošle ARP dotaz"], "Detekce → klasifikace → dodání napětí a proudu."),
+    M("Jaký max. výkon na port má <b>PoE (802.3af)</b>?", "15,4 W", ["30 W", "60 W", "100 W"], "802.3af 15,4 W · 802.3at (PoE+) 30 W · 802.3bt 60/100 W."),
+    M("Který standard je <b>PoE+</b> (30 W na port)?", "802.3at", ["802.3af", "802.3bt", "802.1Q"], "PoE+ = 802.3at, 30 W."),
+    O("Porovnej hub, switch a router.", "<b>Hub</b> posílá vše na všechny porty (velká zátěž, zastaralé). <b>Switch</b> pracuje na <b>L2 podle MAC</b>: díky MAC tabulce posílá rámec jen na port s cílovou MAC, každý port je samostatná kolizní doména (bez VLAN je celý switch jedna broadcast doména). <b>Router</b> pracuje na <b>L3 podle IP</b>, propojuje různé IP sítě a odděluje broadcast domény.")
+  ],
+  cards: [
+    ["Switch", "aktivní prvek LAN, přeposílá <b>rámce</b> na <b>L2</b> podle <b>MAC</b>"],
+    ["Aktivní prvek", "zpracovává data, potřebuje napájení"],
+    ["Switch v hvězdě", "<b>centrální prvek</b> (SPOF)"],
+    ["Flooding", "rámec na <b>všechny porty kromě vstupního</b> – neznámá cílová MAC nebo broadcast"],
+    ["Hub × switch × router", "hub = vše všude · switch = jen na správný port (L2, MAC) · router = mezi sítěmi (L3, IP)"],
+    ["Kolizní doména u switche", "<b>každý port</b> = samostatná kolizní doména"],
+    ["Broadcast doména bez VLAN", "celý switch = jedna"],
+    ["Rozhodnutí o portu", "podle <b>Destination MAC</b>"],
+    ["Ethernetový rámec", "Preambule 7 · SFD 1 · Dst MAC 6 · Src MAC 6 · Type 2 · Data 46–1500 · FCS 4 (B)"],
+    ["FCS", "CRC-32, poškozený rámec se zahodí"],
+    ["EtherType 0x8100", "rámec s VLAN tagem 802.1Q"],
+    ["SFP slot", "optopřevodník – SFP modul (Small Form-factor Pluggable)"],
+    ["Console port", "konfigurace z PC/NB, <b>rollover</b> kabel"],
+    ["PoE switch", "PSE – napájí PD (kamery, AP, VoIP telefony) po TP kabelu"],
+    ["PoE standardy", "802.3af 15,4 W · 802.3at (PoE+) 30 W · 802.3bt 60 / 100 W"]
+  ]
+},
+/* ───────────────────────── 2. MAC / CAM TABULKA ───────────────────────── */
+{
+  id: "cam", title: "MAC / CAM tabulka", sub: "záznam, učení zdrojové MAC, flooding, aging, statické záznamy, příkazy", main: 1,
+  sheet: `
+<h3>MAC tabulka = CAM tabulka</h3>
 <ul>
 <li><b>CAM</b> = <b>Content Addressable Memory</b> – interní databáze switche</li>
 <li>mapuje <b>MAC adresu → port</b> switche</li>
-<li>umožňuje inteligentní přepínání rámců, <b>eliminuje zbytečný flooding</b></li>
+<li>umožňuje inteligentní přepínání rámců, <b>eliminuje zbytečné zahlcování sítě (flooding)</b></li>
 <li><b>bez MAC tabulky by se switch choval jako hub</b></li>
 </ul>
-<p>Záznam obsahuje: <b>MAC adresa</b> · <b>VLAN</b> · <b>Port</b> (kde byla MAC zjištěna) · <b>Typ</b> (dynamická = získaná za provozu / statická = ručně zadaná) · <b>Čas (aging)</b></p>
+
+<h3>Struktura záznamu</h3>
+<p><b>MAC adresa</b> (fyzická adresa zařízení) · <b>VLAN</b> · <b>Port</b> (kde byla MAC zjištěna) · <b>Typ</b> – <b>dynamická</b> (získaná za provozu) / <b>statická</b> (ručně zadaná) · <b>Čas (aging)</b> – doba platnosti</p>
 <div class="tablewrap"><table>
 <tr><th>MAC adresa</th><th>VLAN</th><th>Port</th><th>Typ</th><th>Čas</th></tr>
 <tr><td>00:11:22:33:44:55</td><td>10</td><td>Fa0/1</td><td>dynamická</td><td>180 s</td></tr>
 <tr><td>AA:BB:CC:DD:EE:FF</td><td>20</td><td>Gi0/2</td><td>statická</td><td>—</td></tr>
 </table></div>
 
-<h3>Jak switch pracuje</h3>
-<div class="flow">1) přijde rámec → switch <b>zapíše ZDROJOVOU MAC</b> do tabulky („tato MAC je na tomto portu“) → zkontroluje <b>cílovou MAC</b><br>2) cílová MAC <b>je v tabulce</b> → rámec jen na ten port · <b>není v tabulce</b> → flooding (všechny porty kromě vstupního) · <b>broadcast</b> → flooding na všechny porty</div>
+<h3>Jak to funguje</h3>
+<div class="flow"><b>Krok 1 – příchozí rámec</b> (obsahuje zdrojovou a cílovou MAC): switch <b>zapíše ZDROJOVOU MAC</b> do tabulky („tato MAC je na tomto portu“) a zkontroluje <b>cílovou MAC</b><br><b>Krok 2 – rozhodnutí:</b> cílová MAC <b>je v tabulce</b> → rámec <b>jen na daný port</b> · <b>není v tabulce</b> → <b>flooding</b> (všechny porty kromě vstupního) · <b>broadcast</b> (FF:FF:FF:FF:FF:FF) → flooding na všechny porty</div>
 
 <h3>Aging – stárnutí záznamů</h3>
 <ul>
-<li>dynamické záznamy mají omezenou platnost (řádově <b>minuty</b>), výchozí aging time zpravidla <b>300 s</b></li>
+<li>dynamické záznamy mají časově omezenou platnost (řádově <b>minuty</b>), výchozí aging time zpravidla <b>300 s</b></li>
 <li>když od dané MAC během té doby nepřijde žádný rámec, <b>záznam se vymaže</b></li>
-<li>důvody: změna/vypnutí zařízení, změna portu, optimalizace paměti a výkonu</li>
+<li>důvody: změna / vypnutí zařízení, změna portu, optimalizace paměti a výkonu</li>
 </ul>
 
 <h3>Statické záznamy</h3>
 <ul>
 <li>vhodné, když: je požadována <b>vysoká kontrola přístupu</b>, nechceme, aby zařízení měnilo MAC, hrozí <b>MAC flooding útok</b>, kritická infrastruktura, bezpečnostní dohled</li>
-<li>typicky: fyzické <b>servery</b>, <b>storage</b>, síťové <b>tiskárny</b>, bezpečnostní systémy</li>
-<li>proč: zařízení se nepřesouvají, MAC je známá, chceme stabilitu a předvídatelnost</li>
+<li>typicky: fyzické <b>servery</b>, <b>storage</b> systémy, síťové <b>tiskárny</b>, bezpečnostní systémy</li>
+<li>proč: zařízení se <b>nepřesouvají</b>, MAC je <b>známá</b>, chceme <b>stabilitu a předvídatelnost</b></li>
 </ul>
 
-<h3>Příkazy pro MAC tabulku (Cisco)</h3>
+<h3>Příkazy (Cisco)</h3>
 <div class="tablewrap"><table>
 <tr><th>Akce</th><th>Příkaz</th><th>Režim</th></tr>
 <tr><td>zobrazit tabulku</td><td><code>show mac address-table</code></td><td>privilegovaný (<code>enable</code>)</td></tr>
-<tr><td>jen dynamické / VLAN / port</td><td><code>show mac address-table dynamic</code> · <code>… vlan 1</code> · <code>… interface fa0/1</code></td><td>privilegovaný</td></tr>
-<tr><td>vymazat (flush)</td><td><code>clear mac address-table dynamic</code> (i <code>… vlan 1</code>)</td><td>privilegovaný</td></tr>
-<tr><td>statický záznam</td><td><code>mac address-table static 00da.f4e3.54a1 vlan 1 interface fa0/1</code></td><td>globální konfigurační (<code>configure terminal</code>)</td></tr>
-<tr><td>změna aging time</td><td><code>mac address-table aging-time 600</code></td><td>globální konfigurační</td></tr>
+<tr><td>jen dynamické</td><td><code>show mac address-table dynamic</code></td><td>privilegovaný</td></tr>
+<tr><td>jen jedna VLAN</td><td><code>show mac address-table vlan 1</code></td><td>privilegovaný</td></tr>
+<tr><td>jen jeden port</td><td><code>show mac address-table interface fa0/1</code></td><td>privilegovaný</td></tr>
+<tr><td>vymazat (flush)</td><td><code>clear mac address-table dynamic</code> (příp. <code>… dynamic vlan 1</code>)</td><td>privilegovaný</td></tr>
+<tr><td>přidat statický záznam</td><td><code>mac address-table static 00da.f4e3.54a1 vlan 1 interface fa0/1</code></td><td>globální konfigurační (<code>configure terminal</code>)</td></tr>
+<tr><td>změnit aging time</td><td><code>mac address-table aging-time 600</code></td><td>globální konfigurační</td></tr>
 </table></div>
-
-<h3>Bezpečnost na access portu – port security</h3>
-<ul>
-<li>porty inteligentních switchů si umí <b>zapamatovat první připojené zařízení (MAC)</b> a při změně MAC reagovat</li>
-<li><code>switchport port-security</code> · <code>switchport port-security maximum 1</code> · <code>switchport port-security mac-address sticky</code> · <code>switchport port-security violation shutdown</code></li>
-<li><b>sticky</b> – port si „přilepí“ MAC prvního připojeného zařízení; objeví-li se jiná → <b>violation</b>; konfiguraci je pak potřeba <b>uložit</b>, aby platila i po restartu</li>
-</ul>
-<div class="tablewrap"><table>
-<tr><th>violation</th><th>Co udělá</th></tr>
-<tr><td><b>protect</b></td><td>rámec z nepovolené MAC <b>zahodí</b>, nic neloguje</td></tr>
-<tr><td><b>restrict</b></td><td>zahodí + <b>zápis do logu</b>, zvýší čítač violation</td></tr>
-<tr><td><b>shutdown</b></td><td>zahodí + <b>port vypne</b> (err-disabled)</td></tr>
-</table></div>
-<ul>
-<li><b>DHCP Snooping</b> – ochrana proti <b>falešnému DHCP</b></li>
-<li><b>Dynamic ARP Inspection</b> – ochrana proti <b>ARP spoofingu</b></li>
-</ul>`,
+<p>Ve výpisu <code>show mac address-table dynamic</code> jsou sloupce <b>Vlan · Mac Address · Type (DYNAMIC) · Ports</b> (Fa0/1, Fa0/21…).</p>`,
   qs: [
-    M("Co je <b>switch</b>?", "aktivní síťový prvek, který propojuje zařízení v LAN", ["pasivní prvek, který jen vede signál", "zařízení, které propojuje různé IP sítě podle IP adres", "konektor pro připojení optického kabelu"], "Switch (přepínač) je aktivní síťový prvek propojující zařízení v LAN."),
-    M("Podle čeho switch přeposílá rámce?", "podle MAC adres", ["podle IP adres", "podle čísel portů TCP/UDP", "podle doménových jmen"], "Switch pracuje primárně na 2. vrstvě (L2) podle MAC adres."),
-    M("Na které vrstvě OSI pracuje (L2) switch?", "na 2. – linkové", ["na 1. – fyzické", "na 3. – síťové", "na 4. – transportní"], "Switch přeposílá ethernetové rámce na L2 = linková vrstva."),
-    F("Doplň: Switch přeposílá ethernetové rámce na ___. vrstvě OSI.", ["2", "druhé", "druhá", "L2"], "Primárně na 2. vrstvě (L2) podle MAC adres.", { exact: 1 }),
-    M("Co je <b>flooding</b>?", "rozeslání rámce na všechny porty (v síti nebo VLAN) kromě vstupního", ["zahození rámce s chybou", "odeslání rámce jen na jeden port", "vypnutí portu po útoku"], "Flooding = rozeslání na všechny porty kromě vstupního, typicky když switch nezná cílovou MAC."),
-    M("Kdy switch typicky dělá <b>flooding</b>?", "když nezná cílovou MAC adresu", ["když zná cílovou MAC adresu", "když přijde rámec ze stejného portu, kam míří", "jen když je vypnutý"], "Neznámá cílová MAC (není v MAC tabulce) → flooding."),
-    M("Jak se chová <b>hub</b>?", "posílá vše na všechny porty", ["posílá rámec jen na port s cílovou MAC", "routuje podle IP adres", "šifruje provoz"], "Hub (opakovač) posílá vše na všechny porty → velká zátěž sítě, zastaralé."),
-    M("Čím se switch liší od hubu?", "posílá rámec jen na port, kde očekává cílovou MAC", ["posílá data na všechny porty", "pracuje na 3. vrstvě", "nepotřebuje napájení"], "Switch díky MAC tabulce posílá rámec jen na správný port."),
-    M("Co platí o <b>kolizních doménách</b> u switche?", "každý port switche je samostatná kolizní doména", ["celý switch je jedna kolizní doména", "switch kolizní domény nemá", "kolizní doména je celá VLAN"], "Ze zápisu: Switch (L2) – každý port = samostatná kolizní doména."),
-    M("Které zařízení propojuje <b>různé IP sítě/podsítě</b> a routuje podle IP?", "router (L3)", ["hub", "L2 switch", "patch panel"], "Router (L3) propojuje sítě/IP podsítě a routuje podle IP adres."),
     M("Co je <b>MAC tabulka</b>?", "interní databáze switche, která mapuje MAC adresu na port", ["tabulka IP adres v routeru", "seznam povolených webů", "seznam DNS záznamů"], "MAC tabulka mapuje MAC adresu → port switche."),
     M("Jak se jinak říká MAC tabulce?", "CAM tabulka", ["ARP tabulka", "routovací tabulka", "DNS cache"], "Často se nazývá CAM tabulka – Content Addressable Memory."),
     F("Rozepiš zkratku CAM (CAM tabulka): Content ___ Memory", ["Addressable"], "CAM = Content Addressable Memory."),
+    F("Co mapuje MAC tabulka? MAC adresu → ___ switche", ["port", "porty"], "MAC tabulka mapuje MAC adresu na port switche."),
     M("Jak by se switch choval <b>bez MAC tabulky</b>?", "jako hub", ["jako router", "jako firewall", "vůbec by nepřeposílal"], "Bez MAC tabulky by switch musel posílat všechno všude – choval by se jako hub."),
-    M("Kterou MAC adresu si switch z příchozího rámce <b>zapíše do MAC tabulky</b>?", "zdrojovou MAC", ["cílovou MAC", "broadcast MAC", "MAC adresu routeru"], "Krok 1: switch zapíše zdrojovou MAC – „tato MAC je na tomto portu“, pak zkontroluje cílovou MAC."),
+    M("Co MAC tabulka <b>eliminuje</b>?", "zbytečné zahlcování sítě (flooding)", ["kolize IP adres", "potřebu kabelů", "potřebu DNS"], "Umožňuje inteligentní přepínání a eliminuje zbytečný flooding."),
+    M("Kterou MAC adresu si switch z příchozího rámce <b>zapíše do MAC tabulky</b>?", "zdrojovou MAC", ["cílovou MAC", "broadcast MAC", "MAC adresu routeru"], "Krok 1: switch zapíše zdrojovou MAC – „tato MAC je na tomto portu“."),
+    F("Doplň: Switch si do MAC tabulky zapíše ___ MAC adresu příchozího rámce.", ["zdrojovou", "zdrojová", "source"], "Zapisuje se zdrojová (source) MAC + port, odkud rámec přišel."),
     M("Cílová MAC adresa rámce <b>je</b> v MAC tabulce. Co switch udělá?", "pošle rámec pouze na daný port", ["udělá flooding", "rámec zahodí", "pošle ho routeru"], "Známá cílová MAC → rámec jen na příslušný port."),
+    M("Cílová MAC adresa rámce <b>není</b> v MAC tabulce. Co switch udělá?", "pošle rámec na všechny porty kromě vstupního (flooding)", ["rámec zahodí", "pošle ho jen na port 1", "počká, až se MAC objeví"], "Neznámá cílová MAC → flooding."),
     M("Cílová MAC je <b>broadcast</b> adresa. Co switch udělá?", "flooding – pošle rámec na všechny porty", ["pošle ho jen na jeden port", "rámec zahodí", "zapíše ji jako statický záznam"], "Broadcast → flooding na všechny porty."),
+    F("Jak vypadá broadcast MAC adresa? (zápis s dvojtečkami)", ["FF:FF:FF:FF:FF:FF", "ff:ff:ff:ff:ff:ff", "FF-FF-FF-FF-FF-FF"], "Broadcast MAC = FF:FF:FF:FF:FF:FF.", { exact: 1 }),
+    M("Seřaď, co switch udělá s příchozím rámcem:", "zapíše zdrojovou MAC a port → vyhledá cílovou MAC → pošle na port nebo udělá flooding", ["vyhledá cílovou MAC → smaže tabulku → pošle všem", "pošle všem → zapíše cílovou MAC → zahodí", "zeptá se routeru → zapíše IP → pošle"], "Krok 1 – učení zdrojové MAC, krok 2 – rozhodnutí podle cílové MAC."),
     M("Co <b>neobsahuje</b> typický záznam v MAC tabulce?", "IP adresu cílového serveru", ["MAC adresu", "VLAN", "port, kde byla MAC zjištěna"], "Záznam: MAC adresa, VLAN, port, typ (dynamická/statická), čas (aging)."),
+    M("Proč je v záznamu MAC tabulky i <b>VLAN</b>?", "záznam určuje, ve které VLAN byla MAC na portu zjištěna", ["protože VLAN je součást MAC adresy", "kvůli DNS", "kvůli IP adrese"], "Struktura záznamu: MAC – VLAN – port – typ – čas."),
     M("Jaký je rozdíl mezi <b>dynamickým</b> a <b>statickým</b> záznamem?", "dynamický je získaný za provozu, statický je ručně zadaný při konfiguraci", ["dynamický je ručně zadaný, statický získaný za provozu", "dynamický patří routeru, statický switchi", "není mezi nimi rozdíl"], "Typ: dynamická (získaná za provozu) / statická (ručně zadaná)."),
     M("Co je <b>aging</b>?", "mechanismus stárnutí – dynamický záznam se po čase bez provozu vymaže", ["zálohování MAC tabulky", "šifrování záznamů", "přidání statického záznamu"], "Když od MAC během doby platnosti nepřijde žádný rámec, záznam se vymaže."),
     F("Jaký je výchozí aging time na switchích (zpravidla)? ___ s", ["300", "300 s", "300 sekund"], "Defaultní aging time je zpravidla 300 s (5 minut).", { exact: 1 }),
-    M("Proč se dynamické záznamy mažou (aging)?", "změna/vypnutí zařízení, změna portu, optimalizace paměti a výkonu", ["kvůli šifrování", "protože je smaže router", "kvůli DNS"], "Důvody agingu ze zápisu: změna/vypnutí zařízení, změna portu, optimalizace paměti a výkonu."),
-    M("Kdy se hodí <b>statické záznamy</b> v MAC tabulce?", "u zařízení, která se nepřesouvají a chceme vysokou kontrolu (servery, storage, tiskárny)", ["u notebooků hostů na Wi-Fi", "u zařízení, která často mění port", "nikdy, jsou zakázané"], "Statické: vysoká kontrola přístupu, hrozí MAC flooding, kritická infrastruktura – servery, storage, tiskárny, bezpečnostní systémy."),
+    M("Kdy se dynamický záznam z MAC tabulky vymaže?", "když od dané MAC během aging time nepřijde žádný rámec", ["každou půlnoc", "jen po restartu", "nikdy"], "Aging – po době platnosti bez provozu."),
+    M("Proč se dynamické záznamy mažou (aging)?", "změna/vypnutí zařízení, změna portu, optimalizace paměti a výkonu", ["kvůli šifrování", "protože je smaže router", "kvůli DNS"], "Důvody agingu ze zápisu."),
+    M("Mají statické záznamy aging (čas platnosti)?", "ne – zůstávají, dokud je správce nesmaže", ["ano, 300 s", "ano, 600 s", "ano, 1 den"], "V ukázce má statický záznam v sloupci Čas „—“."),
+    M("Kdy se hodí <b>statické záznamy</b> v MAC tabulce?", "u zařízení, která se nepřesouvají a chceme vysokou kontrolu (servery, storage, tiskárny)", ["u notebooků hostů na Wi-Fi", "u zařízení, která často mění port", "nikdy, jsou zakázané"], "Statické: vysoká kontrola přístupu, hrozí MAC flooding, kritická infrastruktura."),
+    M("Které zařízení je vhodné pro statický záznam?", "síťová tiskárna", ["notebook návštěvy", "mobil studenta", "nově zapojené PC na hodinu"], "Fyzické servery, storage, síťové tiskárny, bezpečnostní systémy."),
+    M("Proč jsou statické záznamy vhodné pro servery? (zápis)", "zařízení se nepřesouvají, MAC je známá, chceme stabilitu a předvídatelnost", ["protože servery nemají MAC", "aby se server mohl přesouvat", "aby byl rychlejší internet"], "Proč? Nepřesouvají se, MAC je známá, stabilita a předvídatelnost."),
     M("Proti jakému útoku pomáhají statické záznamy?", "MAC flooding", ["phishing", "SQL injection", "brute-force hesla do Wi-Fi"], "Statické záznamy jsou vhodné, když hrozí MAC flooding útok."),
     M("Kterým příkazem zobrazíš MAC tabulku na switchi Cisco?", "show mac address-table", ["show ip route", "ipconfig /all", "arp -a"], "V privilegovaném režimu: show mac address-table."),
-    F("Doplň příkaz pro zobrazení MAC tabulky: show ___", ["mac address-table"], "show mac address-table (varianty: dynamic, vlan 1, interface fa0/1).", { exact: 1 }),
-    M("Kterým příkazem vymažeš dynamické záznamy MAC tabulky?", "clear mac address-table dynamic", ["delete mac table", "no mac address-table", "erase startup-config"], "clear mac address-table dynamic – v privilegovaném režimu (lze i jen pro VLAN)."),
+    F("Doplň příkaz pro zobrazení MAC tabulky: show ___", ["mac address-table"], "show mac address-table.", { exact: 1 }),
+    M("V jakém režimu se MAC tabulka zobrazuje a maže?", "v privilegovaném režimu (enable)", ["v uživatelském režimu", "v konfiguraci rozhraní", "v BIOSu"], "Zobrazení i vymazání – privilegovaný mód."),
+    M("Co zobrazí <code>show mac address-table dynamic</code>?", "jen dynamické záznamy", ["jen statické záznamy", "jen VLAN 1", "routovací tabulku"], "Varianta show pro dynamické záznamy."),
+    M("Co zobrazí <code>show mac address-table vlan 1</code>?", "jen záznamy určité VLAN (VLAN 1)", ["jen port 1", "jen první záznam", "jen statické záznamy"], "Zobrazení pouze určité VLAN."),
+    M("Co zobrazí <code>show mac address-table interface fa0/1</code>?", "záznamy pro daný port", ["záznamy jen VLAN 1", "jen statické záznamy", "IP adresu portu"], "Zobrazení záznamů pro daný port."),
+    M("Kterým příkazem vymažeš dynamické záznamy MAC tabulky?", "clear mac address-table dynamic", ["delete mac table", "no mac address-table", "erase startup-config"], "clear mac address-table dynamic (lze i … dynamic vlan 1)."),
+    F("Doplň příkaz pro vymazání: ___ mac address-table dynamic", ["clear"], "clear mac address-table dynamic.", { exact: 1 }),
     M("V jakém režimu se přidává <b>statický záznam</b> do MAC tabulky?", "v globálním konfiguračním režimu (configure terminal)", ["v uživatelském režimu (>)", "v privilegovaném režimu bez configure terminal", "v BIOSu switche"], "mac address-table static … se zadává v globálním konfiguračním režimu."),
+    M("Který příkaz přidá statický záznam?", "mac address-table static 00da.f4e3.54a1 vlan 1 interface fa0/1", ["show mac address-table static", "clear mac address-table static", "switchport access vlan 1"], "Syntaxe: mac address-table static &lt;MAC&gt; vlan &lt;č.&gt; interface &lt;port&gt;."),
     M("Co udělá příkaz <code>mac address-table aging-time 600</code>?", "nastaví dobu stárnutí záznamů na 600 s", ["smaže 600 záznamů", "přidá statický záznam na port 600", "zobrazí 600 záznamů"], "Nastavení jiného aging time v globálním konfiguračním režimu."),
-    M("Co zobrazí <code>show mac address-table interface fa0/1</code>?", "záznamy pro daný port", ["záznamy jen VLAN 1", "jen statické záznamy", "IP adresu portu"], "Varianta show mac address-table pro konkrétní port."),
-    M("K čemu slouží <b>access port</b>?", "k připojení koncových zařízení (PC, server, tiskárna)", ["k propojení switchů mezi sebou", "k připojení optického páteřního vedení", "ke konfiguraci switche"], "Access port – koncová zařízení, jedna VLAN, netagovaný provoz."),
-    M("K čemu slouží <b>uplink / trunk port</b>?", "k propojení zařízení „nahoru“ – switch ↔ switch, switch ↔ router", ["k připojení tiskárny", "k napájení switche", "k připojení klávesnice"], "Uplink/trunk propojuje síťové prvky v topologii směrem nahoru."),
-    M("Je uplink/trunk speciální typ portu daný hardwarem?", "ne – je to funkční role portu daná konfigurací a použitím", ["ano, vždy je to optický port", "ano, má jiný konektor než RJ-45", "ano, je jen na routerech"], "Uplink/trunk je funkční role; často je ale port rychlejší nebo optický."),
-    M("Co se zasouvá do optického uplink slotu switche?", "SFP modul (optopřevodník)", ["RJ-45 konektor", "PoE injektor", "rollover kabel"], "Optický port je slot (šachta) pro optopřevodník – SFP modul."),
-    M("K čemu je port <b>Console</b> na zadní straně switche?", "k připojení PC/NB pro konfiguraci (rollover kabel)", ["k připojení internetu", "k napájení", "k připojení dalšího switche"], "Console RJ-45 – připojení PC/NB pro konfiguraci, kabel rollover (většinou světle modrý)."),
-    M("Jak lze odpojit zařízení na access portu <b>bez vytažení kabelu</b>?", "port softwarově vypnout (shutdown)", ["smazat MAC tabulku", "změnit aging time", "nijak, jen fyzicky"], "Porty jde softwarově vypínat (shutdown) a zapínat."),
-    M("Co dělá <code>switchport port-security mac-address sticky</code>?", "port si zapamatuje MAC prvního připojeného zařízení; jiná MAC vyvolá violation", ["vymaže MAC tabulku", "povolí libovolný počet zařízení", "zapne PoE"], "Sticky „přilepí“ MAC prvního zařízení; jiná MAC → violation."),
-    M("Režim violation <b>protect</b>:", "zahodí rámec z nepovolené MAC, nic neloguje", ["zahodí a zaloguje", "vypne port", "povolí rámec"], "protect – jen zahazuje, bez logu."),
-    M("Režim violation <b>restrict</b>:", "zahodí rámec, zapíše do logu a zvýší čítač violation", ["jen zahodí, bez logu", "vypne port (err-disabled)", "rámec propustí"], "restrict – zahazuje + loguje + zvyšuje čítač."),
-    M("Režim violation <b>shutdown</b>:", "zahodí rámec a port vypne (err-disabled)", ["jen zahodí rámec", "jen zaloguje", "restartuje switch"], "shutdown – zahazuje + port vypne (err-disabled)."),
-    F("Který režim port-security violation port úplně vypne?", ["shutdown"], "shutdown → err-disabled. protect = jen zahodí, restrict = zahodí + log.", { exact: 1 }),
-    M("Co se musí udělat po načtení MAC adres přes <b>sticky</b>, aby platily i po restartu?", "uložit konfiguraci", ["nic, uloží se samy", "vymazat MAC tabulku", "vypnout port"], "Po načtení MAC je potřeba konfiguraci uložit, aby se načetla i po restartu switche."),
-    M("Proti čemu chrání <b>DHCP Snooping</b>?", "proti falešnému DHCP serveru", ["proti ARP spoofingu", "proti MAC flooding na trunku", "proti virům"], "DHCP Snooping = ochrana proti falešnému DHCP."),
-    M("Proti čemu chrání <b>Dynamic ARP Inspection</b>?", "proti ARP spoofingu", ["proti falešnému DHCP", "proti přetížení CPU", "proti špatnému kabelu"], "Dynamic ARP Inspection = ochrana proti ARP spoofingu."),
-    O("Popiš, jak switch zpracuje příchozí rámec (MAC tabulka, flooding).", "Switch si nejdřív <b>zapíše zdrojovou MAC</b> a port, odkud rámec přišel, do <b>MAC (CAM) tabulky</b>. Pak se podívá na <b>cílovou MAC</b>: je-li v tabulce, pošle rámec <b>jen na ten port</b>; není-li v tabulce, nebo je to <b>broadcast</b>, udělá <b>flooding</b> – pošle rámec na všechny porty kromě vstupního. Dynamické záznamy po čase bez provozu vymaže <b>aging</b> (typicky 300 s)."),
-    O("Vysvětli port security na access portu a tři režimy violation.", "Port si pamatuje povolenou MAC (např. <code>maximum 1</code>, <b>sticky</b> = MAC prvního zařízení). Když se objeví jiná MAC, nastane <b>violation</b>: <b>protect</b> – rámec zahodí bez logu, <b>restrict</b> – zahodí + log + čítač, <b>shutdown</b> – zahodí a port vypne (err-disabled). Doplňkově <b>DHCP Snooping</b> (proti falešnému DHCP) a <b>Dynamic ARP Inspection</b> (proti ARP spoofingu).")
+    O("Popiš, jak switch plní a používá MAC (CAM) tabulku.", "Switch si u každého příchozího rámce <b>zapíše zdrojovou MAC</b> a port (a VLAN) – dynamický záznam. Pak hledá <b>cílovou MAC</b>: je-li v tabulce, pošle rámec <b>jen na ten port</b>; není-li, nebo je to <b>broadcast</b>, udělá <b>flooding</b> (všechny porty kromě vstupního). Dynamické záznamy maže <b>aging</b> (typicky 300 s bez provozu). <b>Statické</b> záznamy zadá správce ručně (servery, tiskárny, storage)."),
+    O("Vyjmenuj příkazy pro práci s MAC tabulkou a režim, ve kterém se zadávají.", "Privilegovaný režim (<code>enable</code>): <code>show mac address-table</code> (+ <code>dynamic</code>, <code>vlan 1</code>, <code>interface fa0/1</code>), <code>clear mac address-table dynamic</code>. Globální konfigurační režim (<code>configure terminal</code>): <code>mac address-table static 00da.f4e3.54a1 vlan 1 interface fa0/1</code>, <code>mac address-table aging-time 600</code>.")
   ],
   cards: [
-    ["Switch", "aktivní prvek LAN, přeposílá <b>rámce</b> na <b>L2</b> podle <b>MAC</b>"],
-    ["Flooding", "rámec na <b>všechny porty kromě vstupního</b> – neznámá cílová MAC nebo broadcast"],
-    ["Hub × switch × router", "hub = vše všude · switch = jen na správný port (L2, MAC) · router = mezi sítěmi (L3, IP)"],
-    ["Kolizní doména u switche", "<b>každý port</b> = samostatná kolizní doména"],
     ["MAC tabulka", "= <b>CAM</b> (Content Addressable Memory), mapuje <b>MAC → port</b>"],
     ["Bez MAC tabulky", "switch by se choval jako <b>hub</b>"],
     ["Záznam MAC tabulky", "MAC · VLAN · port · typ (dynamická/statická) · čas (aging)"],
     ["Co si switch zapíše", "<b>zdrojovou</b> MAC + port"],
+    ["Cílová MAC v tabulce", "rámec <b>jen na ten port</b>"],
+    ["Cílová MAC není v tabulce", "<b>flooding</b> – všechny porty kromě vstupního"],
+    ["Broadcast FF:FF:FF:FF:FF:FF", "flooding na všechny porty"],
+    ["Dynamický × statický záznam", "získaný za provozu × ručně zadaný"],
     ["Aging", "dynamický záznam bez provozu se smaže; výchozí zpravidla <b>300 s</b>"],
-    ["Statické záznamy – kdy", "servery, storage, tiskárny; vysoká kontrola, hrozba <b>MAC flooding</b>"],
+    ["Statické záznamy – kdy", "servery, storage, tiskárny, bezpečnostní systémy; hrozba <b>MAC flooding</b>"],
     ["show mac address-table", "zobrazí MAC tabulku (privilegovaný režim)"],
+    ["… dynamic / vlan 1 / interface fa0/1", "jen dynamické / jen VLAN / jen port"],
     ["clear mac address-table dynamic", "vymaže dynamické záznamy (privilegovaný režim)"],
     ["mac address-table static …", "statický záznam – <b>globální konfigurační</b> režim"],
-    ["mac address-table aging-time 600", "změna aging time na 600 s"],
-    ["Access port", "koncová zařízení, <b>jedna VLAN</b>, netagovaný"],
-    ["Uplink / trunk port", "switch ↔ switch / router; <b>funkční role</b>, často rychlý / optický (SFP)"],
-    ["Console port", "konfigurace z PC/NB, <b>rollover</b> kabel"],
-    ["sticky", "port si zapamatuje MAC <b>prvního</b> zařízení"],
-    ["violation protect / restrict / shutdown", "zahodí · zahodí + log · zahodí + vypne port (err-disabled)"],
-    ["DHCP Snooping / DAI", "proti falešnému DHCP / proti ARP spoofingu"]
+    ["mac address-table aging-time 600", "změna aging time na 600 s (globální konfigurační)"]
   ]
 },
-/* ───────────────────────── 2. VLAN ───────────────────────── */
+/* ───────────────────────── 3. BEZPEČNOST SWITCHE ───────────────────────── */
 {
-  id: "vlan", title: "VLAN a typy portů", sub: "broadcast doména, access × trunk, 802.1Q tag, L2 × L3 switch",
+  id: "sec", title: "Bezpečnost switche", sub: "port security, sticky, violation, DHCP snooping, DAI, 802.1X, MAC flooding a spoofing", main: 1,
+  sheet: `
+<h3>MAC a security</h3>
+<ul>
+<li>ke kontrole, zda je k fyzickému portu připojeno „<b>oprávněné</b>“ zařízení, lze použít opatření na switchi</li>
+<li>porty inteligentních switchů si umí <b>zapamatovat první připojené zařízení (MAC)</b> a při změně MAC příslušně reagovat (<b>shutdown portu, restrikce + log</b>)</li>
+<li>MAC adresu lze softwarově změnit = <b>MAC spoofing</b> (1. ročník) – proto samotná MAC není důkaz identity</li>
+</ul>
+
+<h3>Port security na access portu</h3>
+<div class="flow"><code>enable</code> → <code>configure terminal</code> → <code>interface fa0/1</code> → <code>switchport mode access</code> → <code>switchport port-security</code> → <code>switchport port-security maximum 1</code> → <code>switchport port-security mac-address sticky</code> → <code>switchport port-security violation shutdown</code> → <code>end</code></div>
+<ul>
+<li><code>maximum 1</code> – na port smí jen <b>jedno zařízení (MAC)</b></li>
+<li><b>sticky</b> – port si „<b>přilepí</b>“ MAC <b>prvního připojeného zařízení</b>; objeví-li se jiná MAC → <b>violation</b></li>
+<li>po načtení MAC adres je potřeba <b>konfiguraci uložit</b>, aby platila i po restartu switche</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>violation</th><th>Co udělá</th></tr>
+<tr><td><b>protect</b></td><td>provoz z nepovolené MAC <b>zahodí</b>, <b>nic neloguje</b></td></tr>
+<tr><td><b>restrict</b></td><td>zahodí + <b>zapíše do logu</b> + zvýší čítač violation</td></tr>
+<tr><td><b>shutdown</b></td><td>zahodí + <b>port vypne</b> (stav <b>err-disabled</b>)</td></tr>
+</table></div>
+
+<h3>Další ochrany na switchi (L2, enterprise)</h3>
+<div class="tablewrap"><table>
+<tr><th>Ochrana</th><th>Co dělá</th></tr>
+<tr><td><b>DHCP Snooping</b></td><td>ochrana proti <b>falešnému DHCP</b>; vytváří tabulku <b>IP – MAC – port</b> z důvěryhodného DHCP</td></tr>
+<tr><td><b>Dynamic ARP Inspection (DAI)</b></td><td>ochrana proti <b>ARP spoofingu</b>; povolí ARP jen pokud odpovídá <b>DHCP snooping databázi</b> nebo statickým vazbám</td></tr>
+<tr><td><b>Port security</b></td><td>omezení <b>počtu MAC adres na port</b>, „sticky MAC“ pro kancelářské porty</td></tr>
+<tr><td><b>Private VLAN / klientská izolace</b></td><td>zmenšuje <b>laterální pohyb</b> mezi klienty</td></tr>
+<tr><td><b>802.1X / NAC</b></td><td><b>autentizace na portu</b> – přístup jen pro schválená zařízení</td></tr>
+<tr><td><b>Statické MAC záznamy</b></td><td>servery, tiskárny… – ochrana při hrozbě <b>MAC flooding</b></td></tr>
+<tr><td><b>VLAN</b></td><td>segmentace – HR oddělené od studentů, kamer, IoT</td></tr>
+</table></div>
+
+<h3>Útoky, proti kterým to je</h3>
+<ul>
+<li><b>MAC flooding</b> – zahlcení MAC (CAM) tabulky → proti tomu statické záznamy, port security (omezení počtu MAC)</li>
+<li><b>ARP spoofing</b> – útočník posílá podvržené ARP reply (IP brány → jeho MAC) → MitM nebo DoS; ARP nemá autentizaci a věří poslední odpovědi → proti tomu <b>DAI</b> + DHCP snooping</li>
+<li><b>falešný DHCP server</b> → <b>DHCP Snooping</b></li>
+<li>detekce na switchi: <b>MAC flapping</b> = stejná MAC adresa na více portech</li>
+</ul>
+
+<h3>Provoz a kontrola</h3>
+<ul>
+<li><b>logování z přepínačů</b> – porušení DHCP snooping / DAI, události port security</li>
+<li>⚠️ <b>dokumentovat</b> VLANy a porty, kontrolovat, že konfigurace odpovídá dokumentaci, a <b>pravidelně zálohovat konfigurace</b> aktivních prvků</li>
+<li>nevyužité porty lze <b>softwarově vypnout</b> (<code>shutdown</code>)</li>
+</ul>`,
+  qs: [
+    M("Co je cílem bezpečnosti na access portu?", "aby k portu bylo připojeno jen oprávněné zařízení", ["aby byl internet rychlejší", "aby port přenášel více VLAN", "aby switch nepotřeboval napájení"], "Kontrola, zda je k fyzickému portu připojeno „oprávněné“ zařízení."),
+    M("Co si umí porty inteligentních switchů zapamatovat?", "MAC adresu prvního připojeného zařízení", ["heslo uživatele", "IP adresu brány", "doménové jméno PC"], "Pamatují si první MAC a při změně reagují (shutdown, restrikce + log)."),
+    M("Co je <b>MAC spoofing</b>?", "softwarová změna (podvržení) MAC adresy", ["zahlcení MAC tabulky", "vypnutí portu", "šifrování MAC adresy"], "MAC lze softwarově změnit – proto samotná MAC není důkaz identity."),
+    M("Kterým příkazem zapneš port security na rozhraní?", "switchport port-security", ["port-security enable all", "show port-security", "switchport mode trunk"], "switchport port-security (v konfiguraci rozhraní)."),
+    M("Co znamená <code>switchport port-security maximum 1</code>?", "na port smí být připojeno jen jedno zařízení (MAC)", ["port má rychlost 1 Gb/s", "port patří do VLAN 1", "port se vypne po 1 minutě"], "Omezení počtu MAC adres na portu."),
+    M("Co dělá <code>switchport port-security mac-address sticky</code>?", "port si zapamatuje MAC prvního připojeného zařízení; jiná MAC vyvolá violation", ["vymaže MAC tabulku", "povolí libovolný počet zařízení", "zapne PoE"], "Sticky „přilepí“ MAC prvního zařízení; jiná MAC → violation."),
+    F("Jak se jmenuje volba port security, při které si port „přilepí“ MAC prvního zařízení?", ["sticky"], "switchport port-security mac-address sticky.", { exact: 1 }),
+    M("Co se musí udělat po načtení MAC adres přes <b>sticky</b>, aby platily i po restartu?", "uložit konfiguraci", ["nic, uloží se samy", "vymazat MAC tabulku", "vypnout port"], "Po načtení MAC je potřeba konfiguraci uložit."),
+    M("Na jaký typ portu se port security typicky nastavuje?", "access port", ["trunk port", "console port", "napájecí konektor"], "Bezpečnost na access portu – port se nejdřív nastaví switchport mode access."),
+    M("Režim violation <b>protect</b>:", "zahodí provoz z nepovolené MAC, nic neloguje", ["zahodí a zaloguje", "vypne port", "povolí rámec"], "protect – jen zahazuje, bez logu."),
+    M("Režim violation <b>restrict</b>:", "zahodí, zapíše do logu a zvýší čítač violation", ["jen zahodí, bez logu", "vypne port (err-disabled)", "rámec propustí"], "restrict – zahazuje + loguje + zvyšuje čítač."),
+    M("Režim violation <b>shutdown</b>:", "zahodí a port vypne (err-disabled)", ["jen zahodí rámec", "jen zaloguje", "restartuje switch"], "shutdown – zahazuje + port vypne (err-disabled)."),
+    F("Který režim port-security violation port úplně vypne?", ["shutdown"], "shutdown → err-disabled. protect = jen zahodí, restrict = zahodí + log.", { exact: 1 }),
+    F("Který režim violation zahodí provoz a zapíše do logu, ale port nevypne?", ["restrict"], "restrict = zahodí + log + čítač.", { exact: 1 }),
+    F("Který režim violation provoz jen potichu zahodí (bez logu)?", ["protect"], "protect = jen zahodí.", { exact: 1 }),
+    M("V jakém stavu je port po violation v režimu shutdown?", "err-disabled", ["forwarding", "trunk", "learning"], "Port se vypne do stavu err-disabled."),
+    M("Seřaď režimy violation od nejmírnějšího:", "protect → restrict → shutdown", ["shutdown → restrict → protect", "restrict → protect → shutdown", "protect → shutdown → restrict"], "protect (zahodí) → restrict (+ log) → shutdown (+ vypne port)."),
+    M("Proti čemu chrání <b>DHCP Snooping</b>?", "proti falešnému DHCP serveru", ["proti ARP spoofingu", "proti MAC flooding na trunku", "proti virům"], "DHCP Snooping = ochrana proti falešnému DHCP."),
+    M("Jakou tabulku vytváří DHCP Snooping?", "IP – MAC – port z důvěryhodného DHCP", ["DNS záznamy", "routovací tabulku", "seznam VLAN"], "DHCP snooping vytváří vazby IP–MAC–port."),
+    M("Proti čemu chrání <b>Dynamic ARP Inspection</b>?", "proti ARP spoofingu", ["proti falešnému DHCP", "proti přetížení CPU", "proti špatnému kabelu"], "Dynamic ARP Inspection = ochrana proti ARP spoofingu."),
+    M("Kdy DAI povolí ARP zprávu?", "když odpovídá DHCP snooping databázi nebo statickým vazbám", ["vždy", "jen když přijde z trunku", "jen o půlnoci"], "DAI povolí ARP jen pokud odpovídá DHCP snooping DB nebo statickým vazbám."),
+    F("Zkratka ochrany switche proti ARP spoofingu (Dynamic ARP Inspection):", ["DAI"], "DAI = Dynamic ARP Inspection.", { exact: 1 }),
+    M("Co je <b>ARP spoofing</b>?", "útočník posílá podvržené ARP odpovědi (např. IP brány → jeho MAC)", ["zahlcení switche broadcasty", "krádež kabelu", "změna VLAN ID"], "Oběť pak posílá rámce útočníkovi → MitM nebo DoS."),
+    M("Proč ARP spoofing funguje?", "ARP nemá autentizaci a věří poslední odpovědi", ["protože ARP je šifrovaný", "protože switch nemá MAC tabulku", "protože IP adresy jsou veřejné"], "ARP je bez autentizace, „last writer wins“, přijímá i nevyžádané odpovědi."),
+    M("Co je <b>MAC flapping</b> na switchi?", "stejná MAC adresa se objevuje na více portech – znak útoku", ["rychlé blikání LED", "změna VLAN", "aging záznamu"], "Detekce ARP spoofingu: MAC flapping – stejná MAC na více portech."),
+    M("Co pomáhá proti <b>MAC flooding</b> útoku?", "statické záznamy a omezení počtu MAC na port (port security)", ["vypnutí VLAN", "zvýšení aging time na maximum", "hub místo switche"], "MAC flooding zahlcuje CAM tabulku – statické záznamy, port security."),
+    M("Co zajišťuje <b>802.1X / NAC</b> na switchi?", "autentizaci na portu – přístup jen pro schválená zařízení", ["tagování VLAN", "napájení PoE", "zrychlení portu"], "802.1X / NAC = autentizace na portu."),
+    M("K čemu je <b>private VLAN / klientská izolace</b>?", "zmenšuje laterální pohyb mezi klienty", ["zvyšuje rychlost trunku", "přiděluje IP adresy", "šifruje Wi-Fi"], "Private VLAN / klientská izolace – omezí komunikaci klient–klient."),
+    M("Které události by měl switch <b>logovat</b>?", "porušení DHCP snooping / DAI a události port security", ["jen zapnutí switche", "každý ping z PC", "nic"], "Logování z přepínačů – DHCP snooping/DAI porušení, port security události."),
+    M("Co patří podle zápisu k bezpečnému provozu switchů?", "dokumentace VLAN a portů, kontrola konfigurace a pravidelné zálohy konfigurací", ["nikdy neměnit heslo", "všechny porty v trunku", "vypnout logování"], "⚠️ Důležité: dokumentovat, kontrolovat, zálohovat."),
+    M("Jak zabezpečíš nevyužitý port switche bez fyzického zásahu?", "softwarově ho vypneš (shutdown)", ["smažeš MAC tabulku", "nastavíš ho jako trunk", "zvýšíš aging time"], "Porty jde softwarově vypnout (shutdown) a zapnout."),
+    M("Jak pomáhají VLAN bezpečnosti?", "segmentací – např. HR síť oddělená od studentů, kamer a IoT", ["šifrují provoz", "nahrazují hesla", "zrychlují ARP"], "VLAN přínosy: segmentace a bezpečnost."),
+    O("Napiš konfiguraci port security pro port fa0/1 (1 zařízení, sticky, vypnutí při porušení) a vysvětli režimy violation.", "<code>enable</code> → <code>configure terminal</code> → <code>interface fa0/1</code> → <code>switchport mode access</code> → <code>switchport port-security</code> → <code>switchport port-security maximum 1</code> → <code>switchport port-security mac-address sticky</code> → <code>switchport port-security violation shutdown</code> → <code>end</code> (a uložit konfiguraci). Violation: <b>protect</b> – zahodí bez logu, <b>restrict</b> – zahodí + log + čítač, <b>shutdown</b> – zahodí a port vypne (err-disabled)."),
+    O("Jaké ochrany proti útokům na L2 nabízí switch? Ke každé napiš, proti čemu je.", "<b>Port security</b> (omezení počtu MAC, sticky) – neoprávněná zařízení, MAC flooding. <b>Statické MAC záznamy</b> – MAC flooding u kritických zařízení. <b>DHCP Snooping</b> – falešný DHCP, vytváří tabulku IP–MAC–port. <b>DAI</b> – ARP spoofing (pustí ARP jen podle DHCP snooping DB). <b>802.1X / NAC</b> – autentizace na portu. <b>Private VLAN</b> – laterální pohyb mezi klienty. Plus logování, dokumentace a zálohy konfigurací.")
+  ],
+  cards: [
+    ["Bezpečnost access portu", "pustit jen <b>oprávněné</b> zařízení"],
+    ["MAC spoofing", "softwarová změna MAC – MAC není důkaz identity"],
+    ["switchport port-security", "zapne port security na portu"],
+    ["maximum 1", "na port jen <b>1 MAC</b>"],
+    ["sticky", "port si zapamatuje MAC <b>prvního</b> zařízení; pak <b>uložit konfiguraci</b>"],
+    ["protect", "zahodí, <b>bez logu</b>"],
+    ["restrict", "zahodí + <b>log</b> + čítač"],
+    ["shutdown", "zahodí + <b>vypne port</b> (err-disabled)"],
+    ["DHCP Snooping", "proti <b>falešnému DHCP</b>; tabulka IP–MAC–port"],
+    ["DAI", "Dynamic ARP Inspection – proti <b>ARP spoofingu</b>"],
+    ["ARP spoofing", "podvržené ARP reply (IP brány → MAC útočníka) → MitM / DoS"],
+    ["MAC flooding", "zahlcení CAM tabulky → statické záznamy, port security"],
+    ["MAC flapping", "stejná MAC na <b>více portech</b> – podezřelé"],
+    ["802.1X / NAC", "autentizace na portu"],
+    ["Private VLAN", "izolace klientů, méně laterálního pohybu"],
+    ["Provoz", "logovat, dokumentovat, zálohovat konfigurace"]
+  ]
+},
+/* ───────────────────────── 4. ACCESS × TRUNK A VLAN ───────────────────────── */
+{
+  id: "vlan", title: "Access × trunk a VLAN", sub: "typy portů switche, VLAN, broadcast doména, 802.1Q tag, L2 × L3 switch", main: 1,
   sheet: `
 <h3>VLAN</h3>
 <ul>
@@ -735,6 +900,14 @@ DATA.psi = {
 <tr><td>Tagy</td><td>rámce <b>netagované</b></td><td><b>VLAN tagging</b> – rámce doplněny o tagy</td></tr>
 <tr><td>Použití</td><td>PC, tiskárny, IP telefony</td><td>switch–switch, switch–router</td></tr>
 </table></div>
+
+<h3>Uplink / trunk port – role portu</h3>
+<ul>
+<li>port pro propojení zařízení „<b>nahoru</b>“ v topologii: <b>switch ↔ switch</b>, <b>switch ↔ router</b>, access switch ↔ distribution / core switch; může propojovat VLAN (VLAN routing)</li>
+<li><b>není to speciální typ portu daný hardwarem</b> – uplink/trunk je <b>funkční role</b> portu daná <b>konfigurací a použitím</b></li>
+<li>často bývá speciální – <b>vyšší rychlost, optický port</b> (SFP), protože přenáší data ze všech zařízení na switchi</li>
+<li>access porty jde softwarově <b>vypnout (<code>shutdown</code>) a zapnout</b> – zařízení se odpojí bez vytahování kabelu</li>
+</ul>
 
 <h3>VLAN tag – IEEE 802.1Q</h3>
 <ul>
@@ -773,6 +946,12 @@ DATA.psi = {
     M("Kolik VLAN patří na <b>access port</b>?", "jedna", ["více najednou", "žádná", "vždy všechny"], "Access port patří do jedné VLAN, rámce nejsou tagované."),
     M("Které tvrzení o <b>access portu</b> platí?", "rámce nejsou tagované", ["přenáší více VLAN s tagy", "používá se jen mezi switchi", "nepatří do žádné VLAN"], "Access – jedna VLAN, netagovaný provoz, koncová zařízení."),
     M("Které tvrzení o <b>trunk portu</b> platí?", "přenáší data z více VLAN současně pomocí tagů", ["patří jen do jedné VLAN", "připojují se k němu jen tiskárny", "nesmí přenášet VLAN"], "Trunk – více VLAN, VLAN tagging, typicky switch–switch, switch–router."),
+    M("K čemu slouží <b>uplink / trunk port</b>?", "k propojení zařízení „nahoru“ – switch ↔ switch, switch ↔ router", ["k připojení tiskárny", "k napájení switche", "k připojení klávesnice"], "Uplink/trunk propojuje síťové prvky v topologii směrem nahoru."),
+    M("Je uplink/trunk speciální typ portu daný hardwarem?", "ne – je to funkční role portu daná konfigurací a použitím", ["ano, vždy je to optický port", "ano, má jiný konektor než RJ-45", "ano, je jen na routerech"], "Uplink/trunk je funkční role; často je ale port rychlejší nebo optický."),
+    M("Proč bývá uplink/trunk port často rychlejší nebo optický?", "přenáší velký objem dat ze všech zařízení připojených ke switchi", ["protože je blíž k napájení", "protože je zadarmo", "protože nemá MAC tabulku"], "Uplink nese provoz všech zařízení na switchi."),
+    M("Jak lze odpojit zařízení na access portu <b>bez vytažení kabelu</b>?", "port softwarově vypnout (shutdown)", ["smazat MAC tabulku", "změnit aging time", "nijak, jen fyzicky"], "Porty jde softwarově vypínat (shutdown) a zapínat."),
+    M("Ke kterému portu připojíš <b>tiskárnu</b>?", "k access portu", ["k trunk portu", "ke console portu", "k SFP slotu"], "Koncová zařízení (PC, tiskárna, IP telefon) → access port."),
+    M("Kterým portem propojíš <b>dva switche</b>, mezi kterými mají jít VLAN 10 i 20?", "trunk portem (802.1Q)", ["access portem ve VLAN 10", "console portem", "nijak, VLAN nejdou přes více switchů"], "Více VLAN mezi switchi = trunk s tagy 802.1Q."),
     M("Podle jakého standardu se používají VLAN tagy?", "IEEE 802.1Q", ["IEEE 802.11", "IEEE 802.3af", "RFC 6335"], "VLAN tagy jsou podle IEEE 802.1Q."),
     F("Doplň standard pro VLAN tagy: IEEE 802.___", ["1Q", "1q"], "IEEE 802.1Q.", { exact: 1 }),
     M("Jaký rozsah má <b>VLAN ID</b>?", "1–4094", ["0–65535", "1–1023", "1–255"], "VLAN ID 1–4094 (VID má 12 bitů)."),
@@ -798,6 +977,8 @@ DATA.psi = {
     ["Přínosy VLAN", "segmentace a bezpečnost, méně broadcastů, flexibilita, jednodušší správa"],
     ["Access port", "<b>1 VLAN</b>, netagované rámce, PC/tiskárny/IP telefony"],
     ["Trunk port", "<b>více VLAN</b>, tagování, switch–switch, switch–router"],
+    ["Uplink / trunk – role", "<b>funkční role</b> portu daná konfigurací, ne hardware; často rychlý / optický"],
+    ["Access port – vypnutí", "softwarově <b>shutdown</b>, bez vytažení kabelu"],
     ["802.1Q", "standard pro <b>VLAN tagy</b>"],
     ["VLAN ID", "<b>1–4094</b> (VID 12 bitů)"],
     ["Části 802.1Q tagu", "TPID 16 b · PCP 3 b (priorita) · CFI 1 b · VID 12 b"],
@@ -809,9 +990,9 @@ DATA.psi = {
     ["spanning-tree portfast", "rychlejší přechod do forwarding"]
   ]
 },
-/* ───────────────────────── 3. CLI ───────────────────────── */
+/* ───────────────────────── 5. KONFIGURACE SWITCHE (CLI) ───────────────────────── */
 {
-  id: "cli", title: "CLI switche", sub: "uživatelský a privilegovaný režim, konfigurační režimy, příkazy",
+  id: "cli", title: "Konfigurace switche (CLI)", sub: "uživatelský a privilegovaný režim, konfigurační režimy, příkazy",
   sheet: `
 <h3>CLI – příkazový řádek zařízení</h3>
 <ul>
@@ -874,7 +1055,7 @@ DATA.psi = {
     ["Pořadí režimů", "User EXEC → Privileged EXEC → Global config → Interface…"]
   ]
 },
-/* ───────────────────────── 4. PORTY ───────────────────────── */
+/* ───────────────────────── 6. PORTY ───────────────────────── */
 {
   id: "port", title: "Porty", sub: "16bitové číslo, well-known / registered / ephemeral, tabulky portů, netstat", main: 1,
   sheet: `
@@ -1044,7 +1225,7 @@ DATA.psi = {
     ["Port exhaustion", "vyčerpání ephemeral portů (moc socketů v TIME_WAIT)"]
   ]
 },
-/* ───────────────────────── 5. SOCKETY ───────────────────────── */
+/* ───────────────────────── 7. SOCKETY ───────────────────────── */
 {
   id: "sock", title: "Sockety", sub: "socket, typy, stavy TCP socketů, 5-tuple, princip TCP/UDP socketů", main: 1,
   sheet: `
@@ -1148,490 +1329,6 @@ DATA.psi = {
     ["CLOSE_WAIT, TIME_WAIT", "ukončování spojení"],
     ["5-tuple", "IP_src, port_src, IP_dst, port_dst, protokol"],
     ["Odpověď v 5-tuple", "<b>opačná</b> pětice → komunikace = 2 pětice"]
-  ]
-},
-/* ───────────────────────── 6. TCP A UDP ───────────────────────── */
-{
-  id: "tcp", title: "TCP a UDP", sub: "transportní protokoly, hlavičky, 3-way handshake, použití",
-  sheet: `
-<h3>Srovnání</h3>
-<div class="tablewrap"><table>
-<tr><th></th><th>TCP</th><th>UDP</th></tr>
-<tr><td>Spojení</td><td><b>spojovaný</b> – 3-way handshake</td><td><b>bezspojový</b></td></tr>
-<tr><td>Spolehlivost</td><td>doručí vše, bez duplicit, ve správném pořadí</td><td><b>negarantuje</b> doručení, ztrátu neopakuje</td></tr>
-<tr><td>Řízení toku / přetížení</td><td>ano (Window Size)</td><td>ne</td></tr>
-<tr><td>Hlavička</td><td><b>20–40 B</b></td><td><b>8 B</b></td></tr>
-<tr><td>Data</td><td>proud dat (stream), segmenty</td><td>UDP segmenty / datagramy, max. 65535 B</td></tr>
-<tr><td>Použití</td><td>HTTP/HTTPS, FTP, SMTP/IMAP/POP3, SSH</td><td>DNS (53), DHCP (67/68), VoIP, online hry, streaming</td></tr>
-</table></div>
-<p>Oba pracují na <b>4. (transportní) vrstvě</b>.</p>
-
-<h3>UDP hlavička (8 B)</h3>
-<p>Source port 16 b · Destination port 16 b · Length 16 b (hlavička + payload) · Checksum 16 b (v IPv4 volitelný, v IPv6 povinný)</p>
-<p>Nevýhody UDP: žádná záruka doručení, snadnější spoofing, žádné řízení toku.</p>
-
-<h3>TCP hlavička – hlavní pole</h3>
-<ul>
-<li>Source / Destination Port (16 b) · <b>Sequence Number</b> (32 b) · <b>Acknowledgment Number</b> (32 b) · Data Offset · Flags · <b>Window Size</b> (řízení toku) · Checksum · Urgent Pointer · Options</li>
-<li>Flags: <b>SYN</b> (navázání), <b>ACK</b> (potvrzení), <b>FIN</b> (ukončení), <b>RST</b> (okamžitý reset), PSH, URG, ECE, CWR, NS</li>
-</ul>
-
-<h3>3-way handshake a ukončení</h3>
-<div class="flow">Klient → Server: <b>SYN</b> · Server → Klient: <b>SYN-ACK</b> · Klient → Server: <b>ACK</b> → spojení navázáno<br>Ukončení (4 kroky): klient <b>FIN</b> → server <b>ACK</b> → server <b>FIN</b> → klient <b>ACK</b></div>
-<p>Nevýhody TCP: vyšší režie, nevhodný pro real-time (hlas, video), <b>head-of-line blocking</b>. Payload závisí na <b>MTU</b> (typicky 1500 B na Ethernetu).</p>`,
-  qs: [
-    M("Na které vrstvě OSI pracují TCP a UDP?", "4. – transportní", ["3. – síťová", "2. – linková", "7. – aplikační"], "TCP i UDP jsou transportní protokoly (4. vrstva)."),
-    M("Který protokol je <b>spojovaný</b> a spolehlivý?", "TCP", ["UDP", "IP", "ICMP"], "TCP navazuje spojení 3-way handshake a zaručuje doručení."),
-    M("Který protokol je <b>bezspojový</b> a negarantuje doručení?", "UDP", ["TCP", "SSH", "HTTPS"], "UDP – rychlý, bez spojení, bez záruky doručení."),
-    M("Jak velká je <b>UDP hlavička</b>?", "8 bytů", ["20–40 bytů", "4 byty", "64 bytů"], "UDP hlavička 8 B; TCP 20–40 B."),
-    M("Jak velká je <b>TCP hlavička</b>?", "20–40 bytů", ["8 bytů", "2 byty", "1500 bytů"], "TCP hlavička 20–40 B."),
-    M("Seřaď <b>3-way handshake</b>:", "SYN → SYN-ACK → ACK", ["ACK → SYN → FIN", "SYN → ACK → FIN", "FIN → ACK → SYN"], "Klient SYN, server SYN-ACK, klient ACK."),
-    M("Který TCP flag slouží k <b>ukončení</b> spojení?", "FIN", ["SYN", "ACK", "URG"], "FIN – Finish; RST – okamžitý reset."),
-    M("Které pole TCP hlavičky slouží k řízení toku?", "Window Size", ["Sequence Number", "Urgent Pointer", "Checksum"], "Window Size – velikost přijímacího okna (řízení toku)."),
-    M("Která služba typicky používá <b>UDP</b>?", "DNS (53), DHCP (67/68), VoIP", ["SSH", "SMTP", "FTP"], "UDP: DNS, DHCP, VoIP, online hry, streaming."),
-    M("Která služba typicky používá <b>TCP</b>?", "HTTP/HTTPS, SSH, SMTP", ["DHCP", "VoIP", "online hry"], "TCP: HTTP/HTTPS, FTP, SMTP/IMAP/POP3, SSH."),
-    M("Kolika kroky se ukončuje TCP spojení?", "4 (FIN, ACK, FIN, ACK)", ["3 (SYN, SYN-ACK, ACK)", "1 (RST)", "2 (FIN, FIN)"], "Ukončení: klient FIN → server ACK → server FIN → klient ACK."),
-    M("Proč je TCP méně vhodný pro real-time přenos hlasu a videa?", "vyšší režie a ztráta paketu může blokovat tok (head-of-line blocking)", ["protože nemá porty", "protože nepoužívá IP", "protože je nešifrovaný"], "Nevýhody TCP: režie, potvrzování, head-of-line blocking."),
-    O("Porovnej TCP a UDP.", "<b>TCP</b> – spojovaný (3-way handshake SYN, SYN-ACK, ACK), spolehlivý (pořadí, bez duplicit, opakování), řízení toku a přetížení, hlavička 20–40 B; web, e-mail, FTP, SSH. <b>UDP</b> – bezspojový, rychlý, bez záruky doručení a řízení toku, hlavička 8 B; DNS, DHCP, VoIP, hry, streaming.")
-  ],
-  cards: [
-    ["TCP", "spojovaný, spolehlivý, řízení toku, hlavička 20–40 B"],
-    ["UDP", "bezspojový, rychlý, bez záruky, hlavička 8 B"],
-    ["3-way handshake", "SYN → SYN-ACK → ACK"],
-    ["Ukončení TCP", "FIN → ACK → FIN → ACK"],
-    ["SYN / ACK / FIN / RST", "navázání / potvrzení / ukončení / okamžitý reset"],
-    ["Window Size", "řízení toku v TCP"],
-    ["TCP služby", "HTTP/HTTPS, FTP, SMTP, IMAP, POP3, SSH"],
-    ["UDP služby", "DNS, DHCP, VoIP, hry, streaming"]
-  ]
-}
-  ]
-};
-
-/* PSI 1. ROČNÍK – pouze z OrgPad mapy „Počítačové sítě - 1. ročník“ */
-DATA.r1 = {
-  name: "PSI – opakování 1. ročníku",
-  subject: "Počítačové sítě",
-  heroPre: "Opakování z",
-  heroWord: "1. ročníku PSI",
-  lead: "Topologie, typy vysílání, síťové prvky, kabeláž, ISO/OSI a TCP/IP model, MAC a IP adresy a DNS. Podle OrgPad mapy „Počítačové sítě – 1. ročník“.",
-  testInfo: "25 náhodných otázek ze všech témat 1. ročníku, nejvíc na OSI/TCP-IP model a adresy.",
-  openInTest: 2,
-  quotas: { zak: 3, vys: 3, prv: 3, kab: 4, osi: 5, adr: 5, dns: 2 },
-  topics: [
-/* ───────────────────────── 1. SÍTĚ A TOPOLOGIE ───────────────────────── */
-{
-  id: "zak", title: "Sítě a topologie", sub: "co je síť, PAN/LAN/MAN/WAN, média, sběrnice/hvězda/strom/mesh",
-  sheet: `
-<h3>Počítačová síť</h3>
-<ul>
-<li>skupina zařízení vzájemně propojených tak, aby mohla <b>komunikovat a využívat svých prostředků</b> podle předem stanovených pravidel</li>
-<li>k čemu: <b>sdílení HW</b> (tiskárny, úložiště, servery), <b>sdílení dat a programů</b> (uloženo 1×), <b>komunikace</b> (e-mail, IM, web)</li>
-</ul>
-
-<h3>Dle rozlehlosti</h3>
-<div class="tablewrap"><table>
-<tr><th>Síť</th><th>Rozsah</th></tr>
-<tr><td><b>PAN</b> – Personal Area Network</td><td>dosah jedné osoby – USB, Bluetooth</td></tr>
-<tr><td><b>LAN</b> – Local Area Network</td><td>stovky m až jednotky km, budova/komplex, rychlosti řádově Gb/s</td></tr>
-<tr><td><b>MAN</b> – Metropolitan Area Network</td><td>města, páteř z optických kabelů</td></tr>
-<tr><td><b>WAN</b> – Wide Area Network</td><td>mezi městy, státy, kontinenty; spojují LAN a MAN</td></tr>
-</table></div>
-
-<h3>Dle přenosového média</h3>
-<p><b>kov</b> (metalické kabely) · <b>vzduch / vakuum</b> (bezdrátové – Wi-Fi, GSM, Bluetooth, satelit, IoT sítě) · <b>sklo / plast</b> (optická vlákna)</p>
-
-<h3>Topologie</h3>
-<p>Určuje, jak jsou zařízení v síti uspořádána a propojena.</p>
-<div class="tablewrap"><table>
-<tr><th>Topologie</th><th>Popis</th><th>Výhody / nevýhody</th></tr>
-<tr><td><b>Sběrnice</b> (bus)</td><td>zařízení za sebou na jednom kabelu</td><td>+ levná, málo kabeláže · − těžké hledání závad, s počtem zařízení klesá rychlost</td></tr>
-<tr><td><b>Hvězda</b> (star)</td><td>vše k jednomu <b>centrálnímu prvku</b></td><td>+ odolná, snadné rozšíření a hledání závad · − hodně kabeláže, <b>SPOF</b> – Single Point of Failure</td></tr>
-<tr><td><b>Strom</b> (tree)</td><td>kombinace sběrnice a hvězdy (patra přes páteř – <b>backbone</b>)</td><td>+ méně kabeláže než hvězda · − závislost na páteři</td></tr>
-<tr><td><b>Mesh</b></td><td>každý uzel propojen s jedním či více dalšími; <b>plná</b> (každý s každým) / <b>částečná</b></td><td>+ vysoká spolehlivost, více cest, bez centrálního bodu · − drahá, složitá; využití: Wi-Fi mesh, páteř ISP, armáda</td></tr>
-</table></div>`,
-  qs: [
-    M("Co je počítačová síť?", "skupina vzájemně propojených zařízení, která mohou komunikovat a sdílet prostředky podle pravidel", ["jeden výkonný počítač", "kabel mezi dvěma PC bez pravidel", "internetový prohlížeč"], "Síť = propojená zařízení komunikující podle předem stanovených pravidel."),
-    M("Která síť má dosah jedné osoby (USB, Bluetooth)?", "PAN", ["LAN", "MAN", "WAN"], "PAN – Personal Area Network."),
-    M("Síť v budově nebo komplexu budov je:", "LAN", ["PAN", "MAN", "WAN"], "LAN – stovky m až jednotky km."),
-    M("Síť pokrývající město je:", "MAN", ["LAN", "PAN", "WAN"], "MAN – Metropolitan Area Network."),
-    M("Síť mezi státy a kontinenty je:", "WAN", ["MAN", "LAN", "PAN"], "WAN – Wide Area Network."),
-    F("Rozepiš zkratku LAN: ___ Area Network", ["Local"], "LAN = Local Area Network."),
-    M("Která přenosová média rozlišujeme?", "kov, vzduch/vakuum, sklo/plast", ["jen kov", "jen optiku a Wi-Fi", "papír, kov, dřevo"], "Kov (metalické), vzduch/vakuum (bezdrát), sklo/plast (optika)."),
-    M("Ve které topologii jsou všechna zařízení připojena k jednomu centrálnímu prvku?", "hvězdicové", ["sběrnicové", "mesh", "kruhové"], "Hvězda (star) – centrální prvek."),
-    M("Jaká je hlavní nevýhoda hvězdicové topologie?", "závislost na centrálním prvku – SPOF", ["nejde rozšiřovat", "těžko se hledají závady", "nepotřebuje kabely"], "SPOF = Single Point of Failure."),
-    M("Ve které topologii jsou zařízení za sebou na jednom kabelu?", "sběrnicové (bus)", ["hvězdicové", "stromové", "mesh"], "Sběrnice – jedna sběrnice (kabel)."),
-    M("Stromová topologie je kombinací:", "sběrnicové a hvězdicové", ["mesh a hvězdy", "dvou sběrnic", "Wi-Fi a optiky"], "Tree = sběrnice (páteř/backbone) + hvězdy."),
-    M("V plné mesh topologii:", "je každé zařízení propojeno s každým", ["jsou zařízení za sebou na jednom kabelu", "je vše připojeno k jednomu prvku", "jsou propojeny jen routery"], "Plná mesh – každý s každým; částečná – jen některé."),
-    M("Hlavní výhoda mesh topologie:", "vysoká spolehlivost – při výpadku spoje jde data jinou cestou", ["nejnižší cena", "nejjednodušší instalace", "nejméně kabelů"], "Mesh – redundance, bez centrálního bodu selhání."),
-    F("Zkratka pro jediný bod selhání (anglicky): ___", ["SPOF"], "SPOF = Single Point of Failure.", { exact: 1 }),
-    O("Porovnej hvězdicovou a mesh topologii.", "<b>Hvězda</b> – vše k jednomu centrálnímu prvku; snadné rozšíření a hledání závad, ale hodně kabeláže a <b>SPOF</b>. <b>Mesh</b> – uzly propojeny navzájem (plná = každý s každým); vysoká spolehlivost a více cest, bez centrálního bodu, ale drahá a složitá (Wi-Fi mesh, páteř ISP).")
-  ],
-  cards: [
-    ["PAN", "osobní síť – USB, Bluetooth"], ["LAN", "lokální – budova, Gb/s"], ["MAN", "metropolitní – města, optika"], ["WAN", "rozlehlá – státy, kontinenty"],
-    ["Přenosová média", "kov · vzduch/vakuum · sklo/plast"],
-    ["Sběrnice", "vše na jednom kabelu; levné, ale těžké hledání závad"],
-    ["Hvězda", "centrální prvek; SPOF"],
-    ["Strom", "sběrnice (backbone) + hvězdy"],
-    ["Mesh", "plná = každý s každým; spolehlivá, drahá"],
-    ["SPOF", "Single Point of Failure"]
-  ]
-},
-/* ───────────────────────── 2. TYPY VYSÍLÁNÍ A MÓDY ───────────────────────── */
-{
-  id: "vys", title: "Typy vysílání a přenosové módy", sub: "unicast, multicast, broadcast; simplex, half-duplex, full-duplex",
-  sheet: `
-<h3>Typy vysílání</h3>
-<div class="tablewrap"><table>
-<tr><th>Typ</th><th>Komunikace</th><th>Příklad</th></tr>
-<tr><td><b>Unicast</b></td><td><b>1:1</b> – jeden zdroj, jeden příjemce; nízká zátěž sítě</td><td>web (klient/server), telefonní hovor</td></tr>
-<tr><td><b>Multicast</b></td><td><b>1:n</b> – jeden zdroj, <b>skupina</b> příjemců; data se rozešlou jednou, kopie vznikají, kde se cesty dělí</td><td>videokonference, skupinový hovor</td></tr>
-<tr><td><b>Broadcast</b></td><td>jeden zdroj → <b>všem</b> zařízením v síti; vyšší zátěž sítě</td><td>pozemní TV a rozhlas, ARP dotaz</td></tr>
-</table></div>
-
-<h3>Přenosové módy</h3>
-<div class="tablewrap"><table>
-<tr><th>Mód</th><th>Popis</th><th>Příklad</th></tr>
-<tr><td><b>Simplex</b></td><td><b>jednosměrný</b> – přijímač nemůže odpovědět</td><td>TV a rozhlasové vysílání</td></tr>
-<tr><td><b>Half-duplex</b> (poloduplex)</td><td>oba směry, ale <b>v jednom okamžiku jen jedním</b></td><td>vysílačky (walkie-talkie), PTT</td></tr>
-<tr><td><b>Full-duplex</b></td><td>oba směry <b>současně</b></td><td>telefonie, Ethernet, Wi-Fi, GSM</td></tr>
-</table></div>`,
-  qs: [
-    M("Komunikace <b>1:1</b> (jeden zdroj, jeden příjemce) je:", "unicast", ["multicast", "broadcast", "simplex"], "Unicast = 1:1, např. prohlížení webu."),
-    M("Komunikace <b>1:n</b> se skupinou příjemců je:", "multicast", ["unicast", "broadcast", "full-duplex"], "Multicast – data jednou, kopie tam, kde se cesty rozdělují."),
-    M("Vysílání všem zařízením v síti je:", "broadcast", ["unicast", "multicast", "half-duplex"], "Broadcast = všem; vyšší zátěž sítě."),
-    M("Videokonference je typický příklad:", "multicastu", ["unicastu", "broadcastu", "simplexu"], "Multicast – videokonference, skupinový hovor."),
-    M("Prohlížení webu (klient/server) je typický příklad:", "unicastu", ["multicastu", "broadcastu", "simplexu"], "Unicast 1:1."),
-    M("Který typ vysílání nejvíc zatěžuje síť?", "broadcast", ["unicast", "multicast", "všechny stejně"], "Broadcast – vyšší zátěž; unicast nízká."),
-    M("Jednosměrný přenos bez možnosti odpovědi je:", "simplex", ["half-duplex", "full-duplex", "multicast"], "Simplex – TV a rozhlas."),
-    M("Oba směry, ale v jednom okamžiku jen jedním:", "half-duplex", ["simplex", "full-duplex", "broadcast"], "Half-duplex – vysílačky."),
-    M("Oba směry současně:", "full-duplex", ["half-duplex", "simplex", "unicast"], "Full-duplex – telefon, Ethernet, Wi-Fi, GSM."),
-    M("Vysílačky (walkie-talkie) pracují v režimu:", "half-duplex", ["full-duplex", "simplex", "multicast"], "Mluví vždy jen jeden – half-duplex."),
-    M("Ethernetová síť pracuje typicky v režimu:", "full-duplex", ["simplex", "half-duplex", "broadcast-only"], "Datové (ethernetové) sítě – full-duplex."),
-    F("Doplň: Televizní vysílání je příklad přenosového módu ___.", ["simplex", "simplexního", "simplexni"], "Simplex – jednosměrný."),
-    O("Vysvětli rozdíl mezi simplex, half-duplex a full-duplex s příklady.", "<b>Simplex</b> – jen jedním směrem (TV, rozhlas). <b>Half-duplex</b> – oběma směry, ale ne současně (vysílačky). <b>Full-duplex</b> – oběma směry současně (telefon, Ethernet, Wi-Fi).")
-  ],
-  cards: [
-    ["Unicast", "1:1 – web, telefonní hovor"], ["Multicast", "1:n skupině – videokonference"], ["Broadcast", "všem – TV, ARP; vysoká zátěž"],
-    ["Simplex", "jen jedním směrem – TV, rozhlas"], ["Half-duplex", "oba směry, ne současně – vysílačky"], ["Full-duplex", "oba směry současně – Ethernet, telefon"]
-  ]
-},
-/* ───────────────────────── 3. SÍŤOVÉ PRVKY ───────────────────────── */
-{
-  id: "prv", title: "Síťové prvky a PoE", sub: "aktivní, pasivní, speciální prvky, default gateway, PoE",
-  sheet: `
-<h3>Síťové prvky</h3>
-<p>Zařízení zajišťující funkčnost a propojení sítě: přenos dat, správné doručení, ochrana před útoky, optimalizace provozu.</p>
-<div class="tablewrap"><table>
-<tr><th>Druh</th><th>Vlastnosti</th><th>Příklady</th></tr>
-<tr><td><b>Aktivní</b></td><td>data <b>zpracovávají</b>, upravují, směrují; potřebují <b>napájení</b></td><td>repeater, hub, <b>switch</b>, router, access point, bridge, gateway, powerline adaptéry, síťové adaptéry, optopřevodník</td></tr>
-<tr><td><b>Pasivní</b></td><td>jen <b>přenášejí</b> signál, nemění data, <b>nepotřebují napájení</b></td><td>kabely, spojky, rozvaděče, patch panely, konektory, zásuvky</td></tr>
-<tr><td><b>Speciální</b></td><td>specializované úkoly</td><td>firewall, load balancer, proxy, DNS/DHCP server, VPN koncentrátor</td></tr>
-</table></div>
-
-<h3>Default Gateway (výchozí brána)</h3>
-<ul>
-<li>zařízení (nejčastěji <b>router</b>), přes které PC posílá pakety, když je cíl <b>v jiné síti</b></li>
-<li>cíl ve <b>stejné síti</b> (podle IP a masky) → komunikace přímo v LAN přes <b>ARP</b> na MAC cíle, brána není potřeba</li>
-<li>v IPv6 „Default Router“</li>
-</ul>
-
-<h3>PoE – Power over Ethernet</h3>
-<ul>
-<li>přenos <b>napájení spolu s daty</b> po jednom TP (ethernetovém) kabelu – IP kamery, access pointy, VoIP telefony</li>
-<li>výhody: jednodušší instalace, nižší náklady, centrální správa napájení, zálohování přes UPS</li>
-<li><b>PSE</b> (Power Sourcing Equipment) = dodává napájení – <b>PoE switch</b>, <b>midspan – PoE injektor</b></li>
-<li><b>PD</b> (Powered Device) = napájené zařízení – IP kamera, AP, VoIP telefon</li>
-<li>metody (10/100 Mb/s): <b>aktivní páry</b> (data + napájení na stejných vodičích) nebo <b>volné páry</b>; u Gigabit Ethernetu jsou všechny páry pro data → napájení přes všechny páry</li>
-<li>PSE nejdřív <b>detekuje</b> kompatibilní PD, pak ho <b>klasifikuje</b> podle výkonu a dodá napětí/proud (max. 350–960 mA podle standardu)</li>
-</ul>`,
-  qs: [
-    M("Co je typické pro <b>aktivní</b> síťové prvky?", "zpracovávají data a potřebují napájení", ["jen vedou signál bez napájení", "jsou to jen kabely", "nikdy nemění data"], "Aktivní – zpracovávají, směrují, potřebují napájení."),
-    M("Co je typické pro <b>pasivní</b> síťové prvky?", "jen přenášejí signál a nepotřebují napájení", ["směrují pakety", "šifrují data", "přidělují IP adresy"], "Pasivní – kabely, konektory, patch panely, zásuvky."),
-    M("Který prvek je <b>pasivní</b>?", "patch panel", ["switch", "router", "access point"], "Patch panel, kabely, zásuvky, konektory = pasivní."),
-    M("Který prvek je <b>aktivní</b>?", "switch", ["patch panel", "RJ-45 konektor", "datová zásuvka"], "Switch, router, hub, AP, repeater… = aktivní."),
-    M("Který prvek patří mezi <b>speciální</b>?", "firewall", ["kabel", "hub", "zásuvka"], "Speciální: firewall, load balancer, proxy, DNS/DHCP server, VPN koncentrátor."),
-    M("Co je <b>default gateway</b>?", "zařízení (nejčastěji router), přes které PC posílá pakety do jiné sítě", ["DNS server", "switch v LAN", "MAC adresa PC"], "Brána = výchozí router pro cíle mimo lokální síť."),
-    M("Potřebuje PC default gateway pro komunikaci s PC ve stejné síti?", "ne – pošle rámec přímo na MAC cíle (přes ARP)", ["ano, vždy", "ano, jen pro UDP", "ne, použije DNS"], "Stejná síť → přímo přes ARP; jiná síť → gateway."),
-    M("Co je <b>PoE</b>?", "napájení zařízení po ethernetovém (TP) kabelu spolu s daty", ["typ optického kabelu", "protokol pro VLAN", "šifrování Wi-Fi"], "PoE = Power over Ethernet."),
-    F("Rozepiš PoE: Power over ___", ["Ethernet"], "PoE = Power over Ethernet."),
-    M("Co je <b>PSE</b> v PoE?", "zařízení, které dodává napájení (PoE switch, injektor)", ["napájené zařízení (kamera)", "typ kabelu", "PoE standard"], "PSE = Power Sourcing Equipment; PD = Powered Device."),
-    M("Co je <b>PD</b> v PoE?", "napájené zařízení (IP kamera, AP, VoIP telefon)", ["PoE switch", "PoE injektor", "UPS"], "PD = Powered Device."),
-    M("Jak se jmenuje PoE zařízení vložené mezi běžný switch a PD?", "midspan – PoE injektor", ["SFP modul", "patch panel", "balun"], "Midspan = PoE injektor."),
-    M("Co udělá PSE před dodáním napájení?", "detekuje kompatibilní PD a klasifikuje ho podle výkonu", ["nic, napájí vždy", "vyžádá heslo", "pošle ARP dotaz"], "Detekce → klasifikace → dodání napětí a proudu."),
-    O("Vysvětli rozdíl mezi aktivními a pasivními síťovými prvky a uveď příklady.", "<b>Aktivní</b> prvky data zpracovávají/směrují a potřebují napájení – switch, router, hub, access point, repeater. <b>Pasivní</b> jen přenášejí signál, nic nemění a napájení nepotřebují – kabely, konektory, zásuvky, patch panely, rozvaděče.")
-  ],
-  cards: [
-    ["Aktivní prvky", "zpracovávají data, potřebují napájení – switch, router, AP"],
-    ["Pasivní prvky", "jen vedou signál – kabely, zásuvky, patch panel"],
-    ["Speciální prvky", "firewall, proxy, load balancer, DNS/DHCP server"],
-    ["Default gateway", "router pro cíle v <b>jiné síti</b>"],
-    ["PoE", "Power over Ethernet – napájení + data po TP kabelu"],
-    ["PSE", "dodává napájení – PoE switch, injektor (midspan)"],
-    ["PD", "napájené zařízení – kamera, AP, VoIP telefon"]
-  ]
-},
-/* ───────────────────────── 4. KABELÁŽ ───────────────────────── */
-{
-  id: "kab", title: "Kabeláž", sub: "TP (UTP/FTP/STP), RJ-45, T-568A/B, patch cord, optika, SFP, koax",
-  sheet: `
-<h3>Kroucená dvojlinka – TP (Twisted Pair)</h3>
-<ul>
-<li>v sítích <b>4 páry = 8 vodičů</b>, vodiče v páru zkroucené, páry zakroucené i mezi sebou</li>
-<li><b>drát (solid)</b> – pevný, do zdi (infrastruktura) · <b>lanko (stranded)</b> – ohebné, na propojování (patch cord)</li>
-<li>+ levné, flexibilní, univerzální · − nižší rychlost než optika, dosah obvykle do <b>několika set metrů</b>, náchylnost k rušení</li>
-</ul>
-<div class="tablewrap"><table>
-<tr><th>Typ</th><th>Stínění</th></tr>
-<tr><td><b>UTP</b> – Unshielded TP</td><td><b>nestíněná</b>, nižší odolnost proti rušení</td></tr>
-<tr><td><b>FTP</b> – Foiled TP</td><td>folií stíněný <b>celý kabel</b></td></tr>
-<tr><td><b>STP</b> – Shielded TP</td><td>folií stíněný <b>každý pár</b> (někdy i celý kabel); nejodolnější, nejdražší, méně ohebný</td></tr>
-</table></div>
-
-<h3>Konektor RJ-45 a zapojení</h3>
-<ul>
-<li><b>RJ-45</b> = <b>8pinový</b> konektor, na kabel se lisuje <b>krimpovacími kleštěmi</b></li>
-<li>pořadí barev určují standardy <b>T-568A</b> a <b>T-568B</b> (ANSI/TIA-568.2-D) – v objektu dodržovat jeden</li>
-<li><b>patch cord</b> = propojovací kabel (lanko) mezi zařízením a zásuvkou / patch panelem; zásuvka = samičí (F), zástrčka = samčí (M)</li>
-</ul>
-
-<h3>Optika</h3>
-<ul>
-<li>sklo nebo plast, <b>vysoká rychlost</b> (Gb/s), <b>odolnost proti elektromagnetickému rušení</b>, velké vzdálenosti (na velmi dlouhé zesilovače)</li>
-<li>ukončují se v <b>optických vanách</b> (ODF – Optical Distribution Frame)</li>
-<li><b>SFP modul</b> (Small Form-factor Pluggable, dříve GBIC) = <b>optopřevodník</b> – převod metalika ↔ optika</li>
-</ul>
-
-<h3>Koaxiální kabel</h3>
-<ul>
-<li>vyšší kapacita, nižší ztráty na delší vzdálenosti, odolný plášť – TV, satelit, kabelový internet</li>
-<li>konektor <b>BNC</b></li>
-</ul>`,
-  qs: [
-    M("Kolik vodičů má TP kabel v počítačových sítích?", "8 (4 páry)", ["4 (2 páry)", "2", "16"], "4 páry = 8 vodičů."),
-    F("Kolik pinů má konektor RJ-45?", ["8"], "RJ-45 = 8pinový konektor.", { exact: 1 }),
-    M("Co znamená <b>UTP</b>?", "nestíněná kroucená dvojlinka", ["stíněný každý pár", "optický kabel", "koaxiální kabel"], "UTP = Unshielded Twisted Pair."),
-    M("U kterého kabelu je folií stíněn <b>každý pár</b>?", "STP", ["UTP", "FTP", "koax"], "STP – každý pár; FTP – celý kabel; UTP – nic."),
-    M("U kterého kabelu je folií stíněn jen <b>celý kabel</b>?", "FTP", ["STP", "UTP", "optický"], "FTP = Foiled Twisted Pair."),
-    M("Který TP kabel je nejodolnější proti rušení, ale nejdražší?", "STP", ["UTP", "FTP", "všechny stejně"], "STP – vysoká odolnost, nižší ohebnost, vyšší cena."),
-    M("Jaký vodič se používá pro <b>patch cord</b>?", "lanko (stranded) – ohebné", ["drát (solid) – pevný", "optické vlákno", "koaxiální vodič"], "Lanko na propojování, drát do zdi."),
-    M("Které standardy určují pořadí barev při zapojení RJ-45?", "T-568A a T-568B", ["IEEE 802.1Q", "RFC 6335", "PoE 802.3af"], "T-568A × T-568B, ANSI/TIA-568.2-D."),
-    M("Čím se RJ-45 konektor připojuje na kabel?", "krimpovacími kleštěmi (lisuje se)", ["páječkou", "šroubovákem", "lepidlem"], "Konektor se lisuje krimpovacími kleštěmi."),
-    M("Jaký dosah má typicky TP kabel?", "do několika set metrů", ["desítky kilometrů", "pár centimetrů", "neomezený"], "Omezený dosah – obvykle do několika set metrů."),
-    M("Velká výhoda optického kabelu:", "odolnost proti elektromagnetickému rušení a vysoká rychlost", ["nejnižší cena", "nepotřebuje konektory", "přenáší napájení"], "Optika – Gb/s, odolnost proti rušení, dlouhé vzdálenosti."),
-    M("Co je <b>SFP modul</b>?", "optopřevodník – převod signálu metalika ↔ optika", ["PoE injektor", "typ RJ-45", "patch panel"], "SFP = Small Form-factor Pluggable."),
-    F("Rozepiš SFP: Small Form-factor ___", ["Pluggable", "Plugable"], "SFP = Small Form-factor Pluggable."),
-    M("Kde se ukončují optické kabely v rozvaděči?", "v optické vaně (ODF)", ["v RJ-45 zásuvce", "v PoE injektoru", "v BNC konektoru"], "Optická vana = ODF (Optical Distribution Frame)."),
-    M("Jaký konektor má koaxiální kabel?", "BNC", ["RJ-45", "SFP", "USB-C"], "Koax s BNC konektorem."),
-    O("Porovnej UTP, FTP a STP.", "Všechno jsou kroucené dvojlinky (4 páry, RJ-45). <b>UTP</b> – nestíněná, levná, menší odolnost proti rušení. <b>FTP</b> – folií stíněný celý kabel. <b>STP</b> – stíněný každý pár (někdy i celý kabel), nejodolnější, ale dražší a méně ohebná.")
-  ],
-  cards: [
-    ["TP kabel", "kroucená dvojlinka, 4 páry = 8 vodičů"], ["UTP", "nestíněná"], ["FTP", "stíněný celý kabel"], ["STP", "stíněný každý pár"],
-    ["Drát × lanko", "drát (solid) do zdi · lanko (stranded) na patch cordy"],
-    ["RJ-45", "8pinový konektor, lisuje se krimpovacími kleštěmi"], ["T-568A / T-568B", "pořadí barev vodičů v RJ-45"],
-    ["Optika", "rychlá, odolná proti rušení, velké vzdálenosti"], ["SFP", "optopřevodník (Small Form-factor Pluggable)"],
-    ["ODF", "optická vana"], ["Koax", "konektor BNC, TV a satelit"]
-  ]
-},
-/* ───────────────────────── 5. OSI A TCP/IP ───────────────────────── */
-{
-  id: "osi", title: "ISO/OSI a TCP/IP model", sub: "7 vrstev, PDU, funkce vrstev, TCP/IP 4 vrstvy, enkapsulace",
-  sheet: `
-<h3>ISO/OSI model</h3>
-<ul>
-<li>referenční model od <b>ISO</b>, <b>OSI</b> = Open Systems Interconnection; standardizace síťové komunikace</li>
-<li><b>7 vrstev</b>, každá využívá služeb nižší a poskytuje služby vyšší</li>
-<li>mezi vrstvami jednoho zařízení = <b>interface</b> (vertikální) · mezi stejnými vrstvami různých zařízení = <b>protokol</b> (horizontální)</li>
-</ul>
-<div class="tablewrap"><table>
-<tr><th>#</th><th>Vrstva</th><th>PDU / co dělá</th></tr>
-<tr><td>7</td><td><b>aplikační</b> (application)</td><td>rozhraní pro uživatele a aplikace – HTTP, FTP, SMTP, DNS</td></tr>
-<tr><td>6</td><td><b>prezentační</b> (presentation)</td><td>převod formátu (ASCII→UTF-8), <b>komprese</b>, <b>šifrování</b> (SSL/TLS)</td></tr>
-<tr><td>5</td><td><b>relační</b> (session)</td><td>navázání, udržení a ukončení <b>relace</b>, synchronizační body (checkpoints), simplex/duplex</td></tr>
-<tr><td>4</td><td><b>transportní</b> (transport)</td><td><b>segmenty</b> (TCP) / datagramy (UDP); spolehlivost, řízení toku, <b>porty</b> (multiplexování)</td></tr>
-<tr><td>3</td><td><b>síťová</b> (network)</td><td><b>pakety</b>; <b>IP adresy</b>, směrování (routing), fragmentace (MTU)</td></tr>
-<tr><td>2</td><td><b>linková</b> (data link)</td><td><b>rámce</b> (frames); <b>MAC adresy</b>, detekce chyb (CRC), CSMA/CD; podvrstvy <b>MAC</b> a <b>LLC</b></td></tr>
-<tr><td>1</td><td><b>fyzická</b> (physical)</td><td><b>bity</b> (0 a 1) jako signály – elektrické, světelné, rádiové; konektory, kódování, modulace</td></tr>
-</table></div>
-
-<h3>TCP/IP model – 4 vrstvy</h3>
-<div class="tablewrap"><table>
-<tr><th>TCP/IP vrstva</th><th>Protokoly</th><th>OSI</th></tr>
-<tr><td><b>Aplikační</b></td><td>HTTP/HTTPS, FTP, SMTP, POP3, IMAP, DNS, DHCP</td><td>7, 6, 5</td></tr>
-<tr><td><b>Transportní</b></td><td>TCP, UDP</td><td>4</td></tr>
-<tr><td><b>Internetová</b></td><td>IP (IPv4 32 b, IPv6 128 b), ICMP (ping, traceroute), ARP</td><td>3</td></tr>
-<tr><td><b>Síťový přístup</b> (Network Access)</td><td>Ethernet (IEEE 802.3), Wi-Fi (IEEE 802.11)</td><td>2 + 1</td></tr>
-</table></div>
-<p>Historie: ARPANET 1969 · TCP/IP – Vint Cerf a Bob Kahn 1974 · <b>flag day 1. 1. 1983</b> přechod z NCP na TCP/IP · 1983 DNS.</p>
-
-<h3>Enkapsulace (zapouzdření)</h3>
-<ul>
-<li>každá vrstva při odesílání přidá svou <b>hlavičku (PDU)</b> a vloží data do jednotky nižší vrstvy; příjemce postupně „rozbaluje“</li>
-<li>jako dopis: list → obálka → známka a adresa</li>
-</ul>
-<div class="flow">data → <b>segment</b> (+ porty, TCP/UDP) → <b>paket</b> (+ IP adresy) → <b>rámec</b> (+ MAC, Ethernet) → <b>bity</b> na médiu</div>`,
-  qs: [
-    M("Kolik vrstev má ISO/OSI model?", "7", ["4", "5", "3"], "OSI = 7 vrstev; TCP/IP = 4."),
-    M("Kolik vrstev má TCP/IP model?", "4", ["7", "5", "2"], "Aplikační, transportní, internetová, síťový přístup."),
-    M("Co znamená OSI?", "Open Systems Interconnection", ["Open Source Internet", "Optical Signal Interface", "Operating System Interface"], "OSI = Open Systems Interconnection, model od ISO."),
-    M("Seřaď vrstvy OSI od 1. do 7.:", "fyzická, linková, síťová, transportní, relační, prezentační, aplikační", ["fyzická, síťová, linková, transportní, prezentační, relační, aplikační", "aplikační, prezentační, relační, transportní, síťová, linková, fyzická", "linková, fyzická, síťová, relační, transportní, aplikační, prezentační"], "1 fyzická, 2 linková, 3 síťová, 4 transportní, 5 relační, 6 prezentační, 7 aplikační."),
-    M("Na které vrstvě se data nazývají <b>rámce</b> a adresuje se MAC adresami?", "2. linková", ["3. síťová", "1. fyzická", "4. transportní"], "Linková – rámce (frames), MAC."),
-    M("Na které vrstvě se data nazývají <b>pakety</b> a používají se IP adresy?", "3. síťová", ["2. linková", "4. transportní", "7. aplikační"], "Síťová – pakety, IP, směrování."),
-    M("Na které vrstvě se používají <b>porty</b> a segmenty?", "4. transportní", ["3. síťová", "2. linková", "6. prezentační"], "Transportní – segmenty (TCP) / datagramy (UDP), porty."),
-    M("Která vrstva přenáší <b>bity</b> jako elektrické, světelné nebo rádiové signály?", "1. fyzická", ["2. linková", "3. síťová", "7. aplikační"], "Fyzická – binární datový tok."),
-    M("Která vrstva zajišťuje <b>šifrování, kompresi a převod formátu</b>?", "6. prezentační", ["5. relační", "7. aplikační", "4. transportní"], "Prezentační – ASCII→UTF-8, JPEG/MPEG/gzip, SSL/TLS."),
-    M("Která vrstva navazuje, udržuje a ukončuje <b>relaci</b> a přidává checkpointy?", "5. relační", ["6. prezentační", "4. transportní", "3. síťová"], "Relační (session) vrstva."),
-    M("Která vrstva je rozhraním mezi uživatelem/aplikací a sítí (HTTP, FTP, SMTP)?", "7. aplikační", ["6. prezentační", "5. relační", "4. transportní"], "Aplikační vrstva – nejblíž uživateli."),
-    M("Na které vrstvě OSI pracuje <b>router</b>?", "3. síťová", ["2. linková", "1. fyzická", "7. aplikační"], "Router směruje podle IP – síťová vrstva."),
-    M("Které podvrstvy má linková vrstva?", "MAC a LLC", ["TCP a UDP", "IP a ICMP", "PHY a TLS"], "MAC (Media Access Control) a LLC (Logical Link Control)."),
-    M("Jakou metodou předchází Ethernet kolizím (podle zápisu)?", "CSMA/CD", ["CRC", "DNS", "NAT"], "CSMA/CD – Carrier Sense Multiple Access with Collision Detection."),
-    M("Čím linková vrstva detekuje chyby?", "CRC (Cyclic Redundancy Check)", ["ARP", "DHCP", "TTL"], "CRC – kontrolní součet rámce (pole FCS)."),
-    M("Které vrstvy OSI pokrývá <b>aplikační vrstva TCP/IP</b>?", "7, 6 a 5", ["jen 7", "4 a 3", "2 a 1"], "Aplikační TCP/IP = aplikační + prezentační + relační OSI."),
-    M("Které vrstvy OSI pokrývá <b>síťový přístup</b> (Network Access) TCP/IP?", "2 a 1", ["3 a 2", "4", "7 a 6"], "Linková + fyzická."),
-    M("Do které vrstvy TCP/IP patří IP, ICMP a ARP?", "internetová", ["transportní", "aplikační", "síťový přístup"], "Internetová vrstva – IP, ICMP, ARP (≈ OSI 3)."),
-    M("Kdy proběhl „flag day“ – přechod ARPANETu z NCP na TCP/IP?", "1. 1. 1983", ["1969", "1974", "1991"], "Flag day = 1. ledna 1983."),
-    M("Co je <b>enkapsulace</b>?", "zapouzdření – každá vrstva přidá svou hlavičku (PDU) a vloží data do jednotky nižší vrstvy", ["šifrování hesla", "rozdělení sítě na VLAN", "překlad domény na IP"], "Data se obalují hlavičkami; příjemce je postupně rozbaluje."),
-    M("Správné pořadí zapouzdření při odesílání:", "data → segment → paket → rámec → bity", ["rámec → paket → segment → data", "paket → data → bity → rámec", "bity → rámec → segment → paket"], "Transport přidá porty, internet IP, síťový přístup MAC a vysílá bity."),
-    F("Jak se nazývá PDU na linkové vrstvě?", ["rámec", "ramec", "frame", "rámce"], "Linková vrstva – rámec (frame)."),
-    F("Jak se nazývá PDU na síťové vrstvě?", ["paket", "packet", "pakety"], "Síťová vrstva – paket."),
-    O("Popiš 7 vrstev OSI modelu a co která dělá.", "1 <b>fyzická</b> – bity jako signály. 2 <b>linková</b> – rámce, MAC adresy, detekce chyb (CRC). 3 <b>síťová</b> – pakety, IP adresy, směrování. 4 <b>transportní</b> – segmenty/datagramy, porty, spolehlivost (TCP/UDP). 5 <b>relační</b> – relace, checkpointy. 6 <b>prezentační</b> – formát, komprese, šifrování. 7 <b>aplikační</b> – služby pro aplikace (HTTP, FTP, SMTP, DNS)."),
-    O("Porovnej OSI a TCP/IP model.", "OSI má <b>7 vrstev</b> (referenční model ISO), TCP/IP <b>4 vrstvy</b> a popisuje reálně používané protokoly. Aplikační TCP/IP = OSI 7+6+5, transportní = 4 (TCP, UDP), internetová = 3 (IP, ICMP, ARP), síťový přístup = 2+1 (Ethernet, Wi-Fi).")
-  ],
-  cards: [
-    ["OSI", "Open Systems Interconnection, ISO, 7 vrstev"],
-    ["1. fyzická", "bity, signály, konektory"], ["2. linková", "rámce, MAC, CRC, podvrstvy MAC + LLC"], ["3. síťová", "pakety, IP, směrování"],
-    ["4. transportní", "segmenty/datagramy, porty, TCP/UDP"], ["5. relační", "relace, checkpointy"], ["6. prezentační", "formát, komprese, šifrování"], ["7. aplikační", "HTTP, FTP, SMTP, DNS"],
-    ["TCP/IP model", "aplikační · transportní · internetová · síťový přístup"],
-    ["Aplikační TCP/IP", "= OSI 7 + 6 + 5"], ["Síťový přístup", "= OSI 2 + 1 (Ethernet, Wi-Fi)"],
-    ["Enkapsulace", "data → segment → paket → rámec → bity"],
-    ["Flag day", "1. 1. 1983 – ARPANET přechází na TCP/IP"]
-  ]
-},
-/* ───────────────────────── 6. MAC A IP ADRESY ───────────────────────── */
-{
-  id: "adr", title: "MAC a IP adresy", sub: "MAC 48 b, broadcast FF:FF…, IPv4, maska, CIDR, privátní rozsahy, příkazy",
-  sheet: `
-<h3>MAC adresa</h3>
-<ul>
-<li><b>MAC</b> – Media Access Control; jedinečný identifikátor síťového rozhraní (<b>NIC</b>) v lokální síti</li>
-<li>délka <b>48 bitů = 6 bytů</b>, zápis hexadecimálně: <code>00:1A:2B:3C:4D:5E</code> nebo <code>00-1A-2B-3C-4D-5E</code></li>
-<li>má být unikátní na světě, ale jde softwarově změnit – <b>MAC spoofing</b></li>
-<li><b>broadcast</b> MAC: <b>FF:FF:FF:FF:FF:FF</b> – všechna zařízení (např. ARP dotaz)</li>
-<li>mobily umí <b>náhodné MAC</b> (soukromí); využití: MAC filtrování, statické přidělení IP v DHCP (binding)</li>
-</ul>
-<div class="tablewrap"><table>
-<tr><th>Kde zjistit MAC</th><th>Příkaz</th></tr>
-<tr><td>Windows CMD</td><td><code>ipconfig /all</code>, <code>getmac</code>, <code>arp -a</code> (ARP tabulka)</td></tr>
-<tr><td>PowerShell</td><td><code>Get-NetAdapter</code>, <code>Get-NetNeighbor</code></td></tr>
-<tr><td>Linux</td><td><code>ip link</code>, <code>ifconfig</code></td></tr>
-</table></div>
-
-<h3>IPv4 adresa</h3>
-<ul>
-<li>jednoznačně identifikuje rozhraní v IP síti; <b>32 bitů</b> (≈ 4 mld. adres), zápis <b>4 oktety</b> dekadicky: <code>192.168.25.67</code></li>
-<li>skládá se z <b>adresy sítě</b> a <b>adresy zařízení (host)</b>; síť určí <b>maska</b> (např. <code>255.255.255.0</code>)</li>
-<li><b>CIDR</b> (Classless Inter-Domain Routing, 1993): maska jako počet jedniček – <code>192.168.1.102/24</code></li>
-<li>staré třídy: A = 255.0.0.0, B = 255.255.0.0, C = 255.255.255.0</li>
-<li>IPv6 = <b>128 bitů</b></li>
-</ul>
-<div class="tablewrap"><table>
-<tr><th>Privátní rozsahy</th><th>CIDR</th></tr>
-<tr><td>10.0.0.0 – 10.255.255.255</td><td>10.0.0.0/8</td></tr>
-<tr><td>172.16.0.0 – 172.31.255.255</td><td>172.16.0.0/12</td></tr>
-<tr><td>192.168.0.0 – 192.168.255.255</td><td>192.168.0.0/16</td></tr>
-</table></div>
-<p>Speciální: <b>127.0.0.1</b> loopback (localhost, 127.0.0.0/8) · broadcast v síti /24 = <b>.255</b> · <b>0.0.0.0</b> = žádná adresa / výchozí cesta</p>
-
-<h3>Statická × dynamická IP</h3>
-<ul>
-<li><b>statická</b> – pevně přiřazená: servery, tiskárny, routery; snadná identifikace, ale omezený počet a snazší cíl útoku</li>
-<li><b>dynamická</b> – přiděluje <b>DHCP</b> automaticky; snadné a škálovatelné, ale horší identifikace a vzdálený přístup</li>
-</ul>
-
-<h3>Konfigurace koncového zařízení</h3>
-<p><b>IP adresa</b> · <b>maska</b> (nebo /CIDR) · <b>default gateway</b> · <b>DNS servery</b> (primární, alternativní)</p>`,
-  qs: [
-    M("Kolik bitů má MAC adresa?", "48", ["32", "128", "16"], "MAC = 48 bitů = 6 bytů."),
-    F("Kolik bytů má MAC adresa?", ["6"], "48 bitů = 6 bytů.", { exact: 1 }),
-    M("Jak vypadá zápis MAC adresy?", "00:1A:2B:3C:4D:5E", ["192.168.1.1", "2001:db8::1", "www.seznam.cz"], "6 hex. dvojic oddělených dvojtečkou nebo pomlčkou."),
-    M("Jaká je <b>broadcast</b> MAC adresa?", "FF:FF:FF:FF:FF:FF", ["00:00:00:00:00:00", "255.255.255.255", "127.0.0.1"], "FF:FF:FF:FF:FF:FF = všechna zařízení, např. ARP dotaz."),
-    M("Co je <b>MAC spoofing</b>?", "softwarová změna (podvržení) MAC adresy", ["přidělení IP přes DHCP", "šifrování MAC", "výměna síťové karty"], "MAC jde softwarově změnit – spoofing."),
-    F("Rozepiš MAC: Media ___ Control", ["Access"], "MAC = Media Access Control."),
-    M("Kterým příkazem ve Windows vypíšeš IP konfiguraci včetně MAC adres?", "ipconfig /all", ["ip link", "show mac address-table", "nslookup"], "ipconfig /all; také getmac."),
-    M("Kterým příkazem zobrazíš ARP tabulku (IP → MAC)?", "arp -a", ["getmac", "ping", "netstat -ano"], "arp -a; v PowerShellu Get-NetNeighbor."),
-    M("Kolik bitů má IPv4 adresa?", "32", ["48", "128", "64"], "IPv4 = 32 b, IPv6 = 128 b."),
-    M("Kolik bitů má IPv6 adresa?", "128", ["32", "48", "64"], "IPv6 = 128 bitů."),
-    M("Z čeho se skládá IPv4 adresa?", "z adresy sítě a adresy zařízení (host)", ["z MAC a portu", "z domény a TLD", "z VLAN ID a portu"], "Síťovou část určuje maska."),
-    M("Co znamená <code>/24</code> v zápisu 192.168.1.102/24?", "24 bitů je adresa sítě – maska 255.255.255.0", ["24 zařízení v síti", "port 24", "24. podsíť"], "CIDR – počet jedniček v masce."),
-    F("Napiš masku pro /24:", ["255.255.255.0"], "/24 = 255.255.255.0.", { exact: 1 }),
-    M("Která adresa je <b>privátní</b>?", "192.168.10.5", ["8.8.8.8", "93.184.216.34", "1.1.1.1"], "Privátní: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16."),
-    M("Která adresa je privátní?", "172.20.1.1", ["172.32.1.1", "11.0.0.1", "193.168.1.1"], "172.16.0.0 – 172.31.255.255 je privátní; 172.32.x.x už ne."),
-    M("Jaký je privátní rozsah s CIDR /8?", "10.0.0.0/8", ["192.168.0.0/8", "172.16.0.0/8", "127.0.0.0/16"], "10.0.0.0 – 10.255.255.255 = 10.0.0.0/8."),
-    F("Jaká IP adresa je loopback (localhost)?", ["127.0.0.1"], "127.0.0.1 – testování na lokálním počítači.", { exact: 1 }),
-    M("Jaká je typicky broadcast adresa v síti 192.168.10.0/24?", "192.168.10.255", ["192.168.10.0", "192.168.10.1", "255.255.255.0"], "V síti /24 bývá broadcast .255."),
-    M("Kdo přiděluje <b>dynamické</b> IP adresy?", "DHCP", ["DNS", "ARP", "switch podle MAC tabulky"], "Dynamická IP – automaticky přes DHCP."),
-    M("Kdy se používá <b>statická</b> IP adresa?", "u serverů, tiskáren, routerů", ["u hostů v kavárně", "u mobilů na Wi-Fi", "nikdy"], "Statické IP – zařízení, která se mají snadno najít."),
-    M("Co <b>nezadáváš</b> při ruční konfiguraci IP na PC?", "MAC adresu switche", ["IP adresu", "masku sítě", "default gateway a DNS"], "IP, maska, brána, DNS servery."),
-    O("Porovnej MAC a IP adresu.", "<b>MAC</b> – 48 b, hexadecimálně (00:1A:2B…), fyzická adresa síťové karty, používá se v <b>lokální síti na 2. vrstvě</b>; broadcast FF:FF:FF:FF:FF:FF. <b>IP (v4)</b> – 32 b, 4 oktety (192.168.1.10), logická adresa na <b>3. vrstvě</b>, skládá se z části sítě a hostu (určí maska/CIDR), umožňuje směrování mezi sítěmi. Mezi nimi překládá ARP.")
-  ],
-  cards: [
-    ["MAC adresa", "48 b = 6 B, hexadecimálně, identifikace NIC v LAN"],
-    ["Broadcast MAC", "FF:FF:FF:FF:FF:FF"],
-    ["MAC spoofing", "softwarová změna MAC"],
-    ["ipconfig /all · getmac · arp -a", "Windows: IP konfigurace a MAC · MAC · ARP tabulka"],
-    ["IPv4", "32 b, 4 oktety, síť + host"], ["IPv6", "128 b"],
-    ["CIDR /24", "maska 255.255.255.0"],
-    ["Privátní rozsahy", "10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16"],
-    ["127.0.0.1", "loopback / localhost"],
-    ["Statická × dynamická IP", "ručně (servery) × DHCP"],
-    ["Konfigurace PC", "IP, maska, brána, DNS"]
-  ]
-},
-/* ───────────────────────── 7. DNS ───────────────────────── */
-{
-  id: "dns", title: "DNS", sub: "doménová jména, TLD, záznamy A/AAAA, MX, CNAME, servery",
-  sheet: `
-<h3>DNS – Domain Name System</h3>
-<ul>
-<li>hierarchický, decentralizovaný systém – převádí <b>doménová jména na IP adresy</b></li>
-<li>jméno z částí oddělených tečkami; <b>vpravo obecnější</b>, vlevo konkrétnější; úplně vpravo <b>TLD</b> (Top Level Domain)</li>
-<li>část max. <b>63 znaků</b>, celé jméno max. <b>255 znaků</b>, až 127 úrovní</li>
-<li>TLD: generické (.com, .org), národní (.cz, .sk), infrastrukturní (.arpa), geografické (.london), sponzorované (.gov, .aero)</li>
-<li>DNS neříká nic o <b>zeměpisné poloze</b> a nesouvisí s IP směrováním</li>
-</ul>
-
-<h3>Záznamy (records)</h3>
-<div class="tablewrap"><table>
-<tr><th>Záznam</th><th>Význam</th></tr>
-<tr><td><b>A</b> / <b>AAAA</b></td><td>doménové jméno → IP adresa (A = IPv4, AAAA = IPv6); <b>TTL</b> = doba platnosti</td></tr>
-<tr><td><b>MX</b></td><td>Mail eXchanger – který server přijímá <b>e-maily</b> domény; nižší preference = vyšší priorita</td></tr>
-<tr><td><b>CNAME</b></td><td>Canonical name – <b>alias</b>, doména → jiná doména (www.seznam.cz → seznam.cz)</td></tr>
-</table></div>
-
-<h3>Servery</h3>
-<ul>
-<li><b>autoritativní</b> – trvale uložené záznamy zóny; min. dva (primární a sekundární)</li>
-<li><b>rekurzivní (caching, resolver)</b> – řeší dotazy klientů, výsledky drží v <b>cache</b> po dobu TTL; validace DNSSEC</li>
-<li><b>root servery</b> – <b>13</b> autoritativních serverů kořenové zóny po celém světě</li>
-</ul>`,
-  qs: [
-    M("K čemu slouží DNS?", "k převodu doménových jmen na IP adresy", ["k přidělování IP adres", "k převodu IP na MAC", "k šifrování webu"], "DNS = Domain Name System."),
-    M("Co je <b>TLD</b>?", "doména nejvyšší úrovně – úplně vpravo (např. .cz)", ["první část zleva (www)", "IP adresa serveru", "typ DNS záznamu"], "Top Level Domain, např. .cz, .com."),
-    M("Který záznam přiřazuje doméně <b>IPv4</b> adresu?", "A", ["AAAA", "MX", "CNAME"], "A = IPv4, AAAA = IPv6."),
-    M("Který záznam přiřazuje doméně <b>IPv6</b> adresu?", "AAAA", ["A", "MX", "CNAME"], "AAAA – pro IPv6."),
-    M("Který záznam určuje <b>poštovní server</b> domény?", "MX", ["A", "CNAME", "TTL"], "MX = Mail eXchanger."),
-    M("Který záznam vytváří <b>alias</b> (doména → jiná doména)?", "CNAME", ["MX", "A", "AAAA"], "CNAME – kanonické jméno, např. www.seznam.cz → seznam.cz."),
-    M("Co znamená <b>TTL</b> u DNS záznamu?", "dobu platnosti záznamu (jak dlouho se drží v cache)", ["počet routerů na cestě", "typ domény", "délku jména"], "TTL – Time To Live."),
-    M("U MX záznamů: který server má přednost?", "ten s nižším číslem preference", ["ten s vyšším číslem", "náhodný", "ten s delším jménem"], "Čím nižší číslo, tím vyšší priorita."),
-    M("Který DNS server má záznamy zóny <b>trvale uložené</b>?", "autoritativní", ["rekurzivní (caching)", "DHCP server", "proxy"], "Autoritativní – primární + sekundární."),
-    M("Kolik je <b>root</b> serverů DNS?", "13", ["1", "7", "256"], "13 autoritativních root serverů (nejsou to jednotlivé stroje)."),
-    F("Doplň: Celá doména může mít max. ___ znaků.", ["255"], "Část max. 63 znaků, celé jméno max. 255.", { exact: 1 }),
-    O("Vysvětli rozdíl mezi autoritativním a rekurzivním DNS serverem.", "<b>Autoritativní</b> server má záznamy zóny <b>trvale uložené</b> (min. primární + sekundární, provozuje registrátor/ISP). <b>Rekurzivní</b> (caching, resolver) řeší dotazy klientů – výsledek zjistí dotazy na autoritativní servery a uloží si ho do <b>cache</b> na dobu <b>TTL</b>; sám žádné zóny nemá.")
-  ],
-  cards: [
-    ["DNS", "doménové jméno → IP adresa"], ["TLD", "nejvyšší doména – .cz, .com"],
-    ["A / AAAA", "jméno → IPv4 / IPv6"], ["MX", "poštovní server domény"], ["CNAME", "alias jména"], ["TTL", "doba platnosti záznamu"],
-    ["Autoritativní server", "trvale uložené záznamy zóny"], ["Rekurzivní server", "řeší dotazy, cache po dobu TTL"], ["Root servery", "13, kořenová zóna"]
   ]
 }
   ]
@@ -1761,7 +1458,7 @@ DATA.r1 = {
   })();
 
   /* ---------- příprava dat ---------- */
-  var SUBJECTS = ["psi", "r1"];
+  var SUBJECTS = ["psi"];
   SUBJECTS.forEach(function (sk) {
     var S = DATA[sk]; S.key = sk;
     S.topics.forEach(function (t, ti) {
