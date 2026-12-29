@@ -196,13 +196,12 @@ test('aktuální čas je pražský v zimě i v létě', () => {
 const ask = (text, options) => send({ type: 2, data: { name: 'kdy', options: text ? [{ name: 'co', value: text }] : undefined } }, options);
 const planned = (id, name, start, tag = 'Test') => page(id, name, { Date: { type: 'date', date: { start } }, Tags: { type: 'multi_select', multi_select: [{ name: tag }] } });
 
-test('/kdy píšeme ze PSI odpoví, kdy a na co', async () => {
+test('/kdy píšeme ze PSI odpoví všem, kdy a na co', async () => {
   const { reply, edit, calls } = await ask('píšeme ze PSI', {
     existing: [planned('a', 'Písemka z PSI – VLANy', '2027-01-06T08:50:00.000+01:00'), planned('b', 'Test z PSI', '2027-01-13')],
     blocks: { a: ['Téma: VLANy'], b: ['', 'OSPF a statické směrování'] },
   });
-  assert.equal(reply.type, 5);
-  assert.equal(reply.data.flags, 64);
+  assert.deepEqual(reply, { type: 5 }); // bez příznaku „vidíš jen ty“
   assert.equal(edit.body.content, [
     '**st 6. 1. v 8:50** (za 2 dny) – [Písemka z PSI – VLANy](<https://notion.so/a>)',
     '**st 13. 1.** (za 9 dní) – [Test z PSI](<https://notion.so/b>)\n> OSPF a statické směrování',

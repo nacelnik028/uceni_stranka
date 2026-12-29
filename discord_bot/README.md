@@ -5,7 +5,7 @@
 | `/zapis další hodinu PSI píšu test z DHCP` | ukáže návrh „Test z PSI – DHCP, st 6. 1., 8:50“ a po kliknutí na **Uložit** ho zapíše do „Testy & úkoly“ v Notionu |
 | `/kdy píšeme ze PSI` | najde v Notionu nejbližší neodškrtnuté testy a napíše kdy a na co; „úkol z…“ hledá úkoly a projekty, prázdné `/kdy` ukáže všechno |
 
-Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V jedné větě může být i víc věcí. Když ten den už podobná položka v Notionu je, nejdřív se zeptá. Odpovědi vidíš jen ty a bot poslouchá jen majitele aplikace na Discordu.
+Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V jedné větě může být i víc věcí. Když ten den už podobná položka v Notionu je, nejdřív se zeptá. Odpověď na `/kdy` vidí všichni v kanálu, návrh u `/zapis` jen ty. Bot poslouchá jen majitele aplikace na Discordu.
 
 ## Zapnutí (jednou)
 

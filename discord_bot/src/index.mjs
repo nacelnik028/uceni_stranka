@@ -86,7 +86,7 @@ function command(interaction, env, ctx) {
   const now = pragueNow(Date.now());
   if (interaction.data.name === 'kdy' || /^kdy\b/i.test(text)) {
     ctx.waitUntil(answer(interaction, env, text, now));
-    return { type: 5, data: { flags: PRIVATE } };
+    return { type: 5 }; // odpověď vidí všichni v kanálu
   }
   return { type: 4, data: preview(text, { now, picks: [] }) };
 }
