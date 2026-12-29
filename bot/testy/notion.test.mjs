@@ -104,3 +104,9 @@ test('testy vrátí s datem v pražském čase, štítky a předmětem', async (
   }]);
   assert.equal(log[0].options.headers['Notion-Version'], '2025-09-03');
 });
+
+test('odliší vypnuté právo číst od databáze, ke které integrace nemá přístup', async () => {
+  const failing = status => new NotionClient({ token: 'x', fetch: async () => Response.json({}, { status }) }).query('ds');
+  await assert.rejects(failing(403), error => error instanceof SetupError && /Capabilities.*Read content/.test(error.message));
+  await assert.rejects(failing(404), error => error instanceof SetupError && /Content access.*Testy & úkoly/.test(error.message));
+});

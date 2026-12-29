@@ -69,9 +69,8 @@ export class NotionClient {
         continue;
       }
       if (response.status === 401) throw new SetupError('Notion odmítl token. Zkontroluj secret NOTION_TOKEN.');
-      if (response.status === 403 || response.status === 404) {
-        throw new SetupError('Notion integrace nemá přístup. U databází „Testy & úkoly“ a „Zápisy 2.D“ dej ••• → Connections → přidat integraci.');
-      }
+      if (response.status === 403) throw new SetupError('Notion integrace nesmí číst. V jejím nastavení (Configuration → Capabilities) zapni Read content.');
+      if (response.status === 404) throw new SetupError('Notion integrace nemá přístup. V jejím nastavení (Content access) přidej „Testy & úkoly“ a „Zápisy 2.D“.');
       throw new Error(`Chyba Notion API (${response.status}).`);
     }
   }
