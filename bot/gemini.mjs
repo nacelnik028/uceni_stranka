@@ -5,7 +5,7 @@ import { QuotaError, SetupError } from './chyby.mjs';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MAX_TRIES = 4; // na jeden model
-const TIMEOUT_MS = 180000; // déle na jednu odpověď nečekat
+const TIMEOUT_MS = 290000; // jedna odpověď trvá běžně 2 až 3 minuty
 
 export class GeminiClient {
   constructor({ key, models, minGapMs = 13000, fetch = globalThis.fetch, now = Date.now, log = () => {}, sleep = ms => new Promise(done => setTimeout(done, ms)) }) {
