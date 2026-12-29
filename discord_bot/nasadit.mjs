@@ -70,9 +70,13 @@ export async function enable({ env, url, fetch, sleep = wait }) {
   // Discord si při tom sám ověří, že bot odmítá zprávy bez platného podpisu
   await retry(() => discord(fetch, env, 'PATCH', '@me', {
     interactions_endpoint_url: url,
-    integration_types_config: { 1: { oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } } },
+    integration_types_config: {
+      0: { oauth2_install_params: { scopes: ['bot'], permissions: '0' } }, // server: jen aby byl vidět v seznamu členů
+      1: { oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } }, // účet: příkazy
+    },
   }));
-  return `https://discord.com/oauth2/authorize?client_id=${id}&integration_type=1&scope=applications.commands`;
+  const link = `https://discord.com/oauth2/authorize?client_id=${id}`;
+  return { ucet: `${link}&integration_type=1&scope=applications.commands`, server: `${link}&integration_type=0&scope=bot&permissions=0` };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -85,7 +89,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       writeFileSync(env.TAJNE, JSON.stringify(secrets), { mode: 0o600 });
       appendFileSync(env.GITHUB_ENV, `CLOUDFLARE_ACCOUNT_ID=${account}\nBOT_URL=${url}\n`);
     } else {
-      console.log(`Hotovo. Přidej si bota na Discord: ${await enable({ env, url: env.BOT_URL, fetch })}`);
+      const { ucet, server } = await enable({ env, url: env.BOT_URL, fetch });
+      console.log(`Hotovo. Přidej si bota na Discord: ${ucet}\nAby byl vidět i v seznamu členů serveru: ${server}`);
     }
   } catch (error) {
     console.error(`::error::${error.message}`);

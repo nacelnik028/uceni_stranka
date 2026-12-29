@@ -62,7 +62,7 @@ test('když token na Cloudflare nemá práva, adresu nezakládá a řekne to', a
   assert.equal(net.calls.length, 3);
 });
 
-test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odkaz na přidání', async () => {
+test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odkazy na přidání', async () => {
   const net = network({
     'GET discord.com/api/v10/applications/@me': app,
     'GET skolni-bot.vit.workers.dev': [new Response('ještě ne', { status: 404 }), new Response('Bot běží.')],
@@ -70,7 +70,10 @@ test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odk
     'PATCH discord.com/api/v10/applications/@me': [Response.json({ message: 'Invalid Form Body' }, { status: 400 }), Response.json({})],
   });
   net.fetch = (real => async (url, init) => (init?.method === 'PUT' ? (await real(url, init), Response.json([])) : real(url, init)))(net.fetch);
-  assert.equal(await enable({ env, url: 'https://skolni-bot.vit.workers.dev', ...net }), 'https://discord.com/oauth2/authorize?client_id=9&integration_type=1&scope=applications.commands');
+  assert.deepEqual(await enable({ env, url: 'https://skolni-bot.vit.workers.dev', ...net }), {
+    ucet: 'https://discord.com/oauth2/authorize?client_id=9&integration_type=1&scope=applications.commands',
+    server: 'https://discord.com/oauth2/authorize?client_id=9&integration_type=0&scope=bot&permissions=0',
+  });
   const commands = net.calls.find(c => c.key.startsWith('PUT')).body;
   assert.deepEqual(commands.map(c => [c.name, c.options[0].name, c.options[0].required]), [['zapis', 'co', true], ['kdy', 'co', false]]);
   for (const command of commands) {
@@ -80,5 +83,8 @@ test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odk
   const patches = net.calls.filter(c => c.key.startsWith('PATCH'));
   assert.equal(patches.length, 2); // první ověření nestihlo novou adresu
   assert.equal(patches[1].body.interactions_endpoint_url, 'https://skolni-bot.vit.workers.dev');
-  assert.ok(patches[1].body.integration_types_config[1]);
+  assert.deepEqual(patches[1].body.integration_types_config, {
+    0: { oauth2_install_params: { scopes: ['bot'], permissions: '0' } }, // na serveru je jen v seznamu členů
+    1: { oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } },
+  });
 });

@@ -13,7 +13,7 @@ Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V je
 2. **Cloudflare:** na <https://dash.cloudflare.com/profile/api-tokens> dej **Create Token** a u šablony **Edit Cloudflare Workers** klikni na **Use template**. Vyber svůj účet a **All zones**, vytvoř token a zkopíruj ho.
 3. **GitHub:** v **Settings → Secrets and variables → Actions** přidej `DISCORD_TOKEN` a `CLOUDFLARE_API_TOKEN`. `NOTION_TOKEN` už tam je z [bota na testy](../docs/BOT.md).
 4. **Notion:** na <https://www.notion.so/profile/integrations> otevři integraci a zapni jí **Insert content**.
-5. **GitHub:** spusť **Actions → Discord bot → Run workflow**. Na konci protokolu je odkaz, kterým si bota přidáš na Discord.
+5. **GitHub:** spusť **Actions → Discord bot → Run workflow**. Na konci protokolu je odkaz, kterým si bota přidáš ke svému účtu, a druhý, kterým ho přidáš na server. Na serveru je jen vidět v seznamu členů (vždy offline), příkazy tam ostatním nenabízí.
 
 Každá další změna ve složce `discord_bot/` se nasadí sama.
 
