@@ -49,9 +49,11 @@ export class GeminiClient {
         continue;
       }
       if (response.status >= 500) { await this.sleep(5000 * attempt); continue; }
-      const reason = String((await response.json().catch(() => ({}))).error?.message ?? '');
-      if ([401, 403].includes(response.status) || /api key/i.test(reason)) throw new SetupError('Gemini odmítl klíč. Zkontroluj secret GEMINI_API_KEY.');
-      throw new Error(`Chyba Gemini API (${response.status}): ${reason.replaceAll(this.key, '…').slice(0, 300)}`);
+      const error = (await response.json().catch(() => ({}))).error ?? {};
+      const code = (error.details || []).find(detail => detail.reason)?.reason ?? error.status ?? 'bez důvodu';
+      const reason = `${response.status} ${code}: ${error.message ?? ''}`.replaceAll(this.key, '…').slice(0, 300);
+      if ([401, 403].includes(response.status) || /api.?key/i.test(reason)) throw new SetupError(`Gemini odmítl klíč (secret GEMINI_API_KEY). Důvod: ${reason}`);
+      throw new Error(`Chyba Gemini API ${reason}`);
     }
     return { failure: limited ? 'limit' : 'porucha' };
   }

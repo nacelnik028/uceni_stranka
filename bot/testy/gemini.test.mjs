@@ -76,6 +76,12 @@ test('když model jen padá, není to ani limit, ani špatné nastavení', async
   await assert.rejects(client.json('x', {}), error => !(error instanceof QuotaError) && !(error instanceof SetupError));
 });
 
+test('odmítnutý klíč řekne i důvod od Googlu, ale klíč neprozradí', async () => {
+  const { client } = setup([() => new Response(JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'Project of tajny-klic was denied access.', details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'ACCESS_DENIED' }] } }), { status: 403 })]);
+  await assert.rejects(client.json('x', {}), error => error instanceof SetupError
+    && /403/.test(error.message) && /ACCESS_DENIED/.test(error.message) && /was denied access/.test(error.message) && !error.message.includes('tajny-klic'));
+});
+
 test('špatný požadavek nesvede na klíč a ukáže důvod', async () => {
   const { client } = setup([() => new Response('{"error":{"status":"INVALID_ARGUMENT","message":"Unknown name x (tajny-klic)"}}', { status: 400 })]);
   await assert.rejects(client.json('x', {}), error => /Unknown name x/.test(error.message) && !/GEMINI_API_KEY|tajny-klic/.test(error.message));
