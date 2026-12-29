@@ -1,0 +1,144 @@
+/* Denní běh bota.
+   node bot/index.mjs priprav  – přečte Notion, dodělá chybějící stránky, uloží zprávu do souboru ZPRAVA
+   node bot/index.mjs posli    – počká, až jsou nové stránky na webu, a pošle zprávu na Discord */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { NotionClient } from './notion.mjs';
+import { GeminiClient } from './gemini.mjs';
+import { prepareTopics, toPlain } from './otazky.mjs';
+import { buildPage, movePage, pageFileName, readPages, writeAutoPages } from './stranka.mjs';
+import { buildMessage, statusMessage, sendMessage } from './discord.mjs';
+import { addDays, daysBetween, findExistingPage, pragueDate, previousTestDate, resolveSubject, upcomingTests } from './vyber.mjs';
+import { NoNotesError, QuotaError, SetupError } from './chyby.mjs';
+
+const wait = ms => new Promise(done => setTimeout(done, ms));
+
+export async function prepare({ root, today, notion, ai, settings, manual = false, log = console.log }) {
+  const horizon = settings.dniPredem;
+  const tests = await notion.tests(settings.testy, addDays(today, -120), addDays(today, 120));
+  const subjectPages = await notion.subjects(settings.zapisy);
+  const { auto } = readPages(root);
+  moveChangedTests(root, auto, tests);
+
+  const items = [];
+  let quotaGone = false;
+  for (const test of upcomingTests(tests, today, horizon)) {
+    const subject = resolveSubject(test, subjectPages);
+    const base = { code: subject?.code ?? null, title: test.title, daysLeft: test.daysLeft };
+    // co chybí, to stačí připomenout na začátku, den předem a u čerstvě zapsaného testu
+    const remind = manual || test.daysLeft === 1 || test.daysLeft === horizon || daysBetween(test.created, today) <= 1;
+    if (!subject) {
+      if (remind) items.push({ kind: 'neznamy', ...base });
+      continue;
+    }
+    const existing = findExistingPage(readPages(root).all, test, subject);
+    if (existing) {
+      items.push({ kind: existing.notion ? 'davka' : 'rucni', ...base, file: existing.soubor, questions: existing.otazek });
+      continue;
+    }
+    if (quotaGone) {
+      items.push({ kind: 'limit', ...base });
+      continue;
+    }
+    try {
+      const entry = await createPage({ root, test, subject, notion, ai, auto, since: previousTestDate(tests, test, subject.code, subjectPages) });
+      items.push({ kind: 'nova', ...base, file: entry.soubor, questions: entry.otazek });
+    } catch (error) {
+      if (error instanceof SetupError) throw error;
+      if (error instanceof NoNotesError) {
+        if (remind) items.push({ kind: 'bezZapisu', ...base });
+        continue;
+      }
+      quotaGone = error instanceof QuotaError;
+      if (!quotaGone) log(`${subject.code} ${test.date}: ${error.message}`);
+      items.push({ kind: quotaGone ? 'limit' : 'chyba', ...base });
+    }
+  }
+  return items;
+}
+
+function moveChangedTests(root, auto, tests) {
+  let changed = false;
+  for (const page of auto) {
+    const test = tests.find(candidate => candidate.id === page.notion);
+    const file = path.join(root, page.soubor);
+    if (!test || test.date === page.datum || !existsSync(file)) continue;
+    writeFileSync(file, movePage(readFileSync(file, 'utf8'), test.date));
+    page.datum = test.date;
+    changed = true;
+  }
+  if (changed) writeAutoPages(root, auto);
+}
+
+async function createPage({ root, test, subject, notion, ai, auto, since }) {
+  const own = await notion.readTree(test.id, test.title);
+  const { notes } = subject.pageId ? await notion.readTree(subject.pageId, subject.code) : { notes: [] };
+  const topics = await prepareTopics(ai, {
+    test: { ...test, url: `https://app.notion.com/p/${test.id.replaceAll('-', '')}` },
+    assignment: own.text, notes: [...own.notes, ...notes], since,
+  });
+  const file = pageFileName(subject.code, test.date, name => existsSync(path.join(root, name)));
+  writeFileSync(path.join(root, file), buildPage({ test, subject, topics, file }));
+  const count = field => topics.reduce((sum, topic) => sum + topic[field].length, 0);
+  const plain = field => topics.map(topic => toPlain(topic[field])).filter(Boolean);
+  const entry = {
+    soubor: file,
+    nazev: `${subject.name[0].toUpperCase()}${subject.name.slice(1)} – ${plain('title').slice(0, 3).join(', ')}`,
+    datum: test.date, predmety: [subject.name],
+    popis: `${plain('sub').join('; ')}. Připravil bot ze zápisů v Notionu.`,
+    otazek: count('qs'), karticek: count('cards'), notion: test.id,
+  };
+  auto.push(entry);
+  writeAutoPages(root, auto); // hned, ať hotová stránka přežije i pád u dalšího testu
+  return entry;
+}
+
+export async function runPrepare({ root, env, settings, fetch = globalThis.fetch, today = pragueDate(new Date().toISOString()) }) {
+  try {
+    for (const name of ['DISCORD_WEBHOOK', 'NOTION_TOKEN', 'GEMINI_API_KEY']) {
+      if (!env[name]) throw new SetupError(`Chybí secret ${name}. Přidej ho na GitHubu: Settings → Secrets and variables → Actions.`);
+    }
+    const manual = env.RUCNE === 'true';
+    const dniPredem = Math.min(Math.max(Number.parseInt(env.DNI, 10) || settings.dniPredem, 1), 30);
+    const items = await prepare({
+      root, today, manual, settings: { ...settings, dniPredem },
+      notion: new NotionClient({ token: env.NOTION_TOKEN.trim(), fetch }),
+      ai: new GeminiClient({ key: env.GEMINI_API_KEY.trim(), models: settings.modely, fetch }),
+    });
+    const message = buildMessage(items, settings.web)
+      ?? (manual ? statusMessage(`Bot běží. Na dalších ${dniPredem} dní nemáš v Notionu žádný test.`) : null);
+    const waitFor = items.filter(item => item.kind === 'nova').map(item => `${settings.web}${item.file}`);
+    writeFileSync(env.ZPRAVA, JSON.stringify({ message, waitFor }));
+    console.log(items.map(item => `${item.code ?? '?'} za ${item.daysLeft} d: ${item.kind}`).join('\n') || 'Žádný test v dohledu.');
+  } catch (error) {
+    if (error instanceof SetupError && env.DISCORD_WEBHOOK) {
+      await sendMessage(env.DISCORD_WEBHOOK.trim(), statusMessage(`Bot na testy se zastavil: ${error.message}`), { fetch }).catch(() => {});
+    }
+    throw error;
+  }
+}
+
+export async function runSend({ env, fetch = globalThis.fetch, sleep = wait }) {
+  const { message, waitFor } = JSON.parse(readFileSync(env.ZPRAVA, 'utf8'));
+  if (!message) return;
+  for (const url of waitFor) {
+    // pokaždé jiná adresa, jinak by si server mohl pamatovat první „nenalezeno“
+    for (let attempt = 1; (await fetch(`${url}?pokus=${attempt}-${Date.now()}`)).status !== 200; attempt += 1) {
+      if (attempt === 40) throw new Error(`Stránka se do 10 minut neobjevila na webu: ${url}`);
+      await sleep(15000);
+    }
+  }
+  await sendMessage(env.DISCORD_WEBHOOK.trim(), message, { fetch, sleep });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const settings = JSON.parse(readFileSync(path.join(here, 'nastaveni.json'), 'utf8'));
+  const run = { priprav: runPrepare, posli: runSend }[process.argv[2]];
+  if (!run) throw new Error('Použití: node bot/index.mjs priprav | posli');
+  run({ root: path.dirname(here), env: process.env, settings }).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

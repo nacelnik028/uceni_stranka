@@ -71,6 +71,7 @@ Pro přípravu na konkrétní písemku vzniká samostatná stránka v kořeni (`
 **Pravidlo: každý test se přidá do sekce „Procvičování na testy“ na hlavní stránce.** Sekce je na úvodu hned pod úvodním panelem. Řadí nadcházející testy podle data, u nejbližších ukazuje „dnes“ / „zítra“. Proběhlý test zůstane mezi kartami (se štítkem „proběhl“) ještě **týden po termínu**, pak se schová pod rozbalovací „Starší testy“. Stránka testu zůstává na webu a ze „Starších testů“ se na ni dá pořád proklik. Když žádný test nečeká, sekce ukáže „Teď žádný test nečeká“. Délku týdne mění konstanta `HIDE_AFTER_DAYS` v `test-prep.js`.
 
 - Seznam testů: `data/test_prep.js` (pole `window.TEST_PREP`). Nový test = nový záznam s poli `soubor`, `nazev`, `datum` (`RRRR-MM-DD`), `predmety` (názvy přesně jako v Procvičovně, určují barvu), `popis`, `otazek`, `karticek`.
+- Stránky od bota: `data/test_prep_auto.js`. Soubor přepisuje bot, ručně se neupravuje (viz „Bot na testy“).
 - Vykreslení: `test-prep.js`, vzhled v `appearance.css` (sekce „Procvičování na testy“).
 - Po změně `data/test_prep.js` nebo `appearance.css` zvyš `?v=` u odkazu v `index.html`, jinak prohlížeč může držet starou verzi.
 
@@ -81,7 +82,7 @@ Pro přípravu na konkrétní písemku vzniká samostatná stránka v kořeni (`
 - barvy předmětů stejné jako na hlavní stránce (např. Literatura, Anglický jazyk);
 - v hlavičce logo „Procvičovna“ a drobečková navigace s odkazem zpět na `index.html`;
 - **favikona na každé stránce**: stejná ikona jako `favicon.svg`. Ve stránce testu je vložená přímo do `<head>` jako `data:` URI, aby fungovala i offline a bez dalších souborů;
-- CSS je kvůli offline použití zkopírované přímo do stránky. Když se změní tokeny v `appearance.css`, uprav je i ve stránkách testů.
+- CSS je kvůli offline použití zkopírované přímo do stránky. Když se změní tokeny v `appearance.css`, uprav je i ve stránkách testů a v šabloně bota `bot/sablona.html`.
 
 **Pravidlo: procvičování na test se počítá do denní série.** Každá odpověď v kvízu i každá kartička („Umím“ / „Ještě ne“) přičte 1 k dnešku v `procvicovna-activity:v1` v `localStorage`, stejně jako odpověď na hlavní stránce. Ta z toho počítá „dní v řadě“ i graf týdne. Klávesy `1`–`4` se berou podle fyzické klávesy (`e.code`), takže fungují i na české klávesnici (`+ ě š č`).
 
@@ -143,6 +144,12 @@ Modul **elektrotechnika** pokrývá elektrický proud, Ohmův zákon, rezistivit
 
 V elektrotechnice tlačítko **Generovat nové příklady** vytváří šest výpočtů s náhodnými hodnotami podle zvoleného tématu a obtížnosti. Je dostupné pro typ Všechny typy nebo Výpočet a podtéma Všechna podtémata nebo Výpočty. Nová sada obsahuje generované příklady; velikost omezuje aktuální volba velikosti sady. Zadání zahrnují všechny potřebné hodnoty a řešení s dosazením. Kontrola generátoru: `node scripts/test_elektrotechnika_generator.js`.
 
+## Bot na testy
+
+Bot každý den odpoledne přečte databázi „Testy & úkoly“ v Notionu. Pro test do 5 dnů vytvoří ze zápisů stejnou stránku, jako jsou ty ručně dělané, přidá ji do sekce „Procvičování na testy“ a pošle odkaz na Discord. Další dny posílá odkaz na **Dnešní dávku** (10 otázek, nejdřív ty zkažené), den před testem na Moje chyby a zkušební test. Ručně vytvořenou stránku nikdy nepřepíše, jen na ni pošle odkaz.
+
+Běží na GitHub Actions a otázky píše Gemini, obojí zdarma. Nastavení, limity a řešení potíží: [`docs/BOT.md`](docs/BOT.md). Kontrola: `node --test "bot/testy/*.test.mjs"`.
+
 ## Struktura projektu
 
 ```text
@@ -177,7 +184,11 @@ procvicovna-github/
 │   ├── obcanska_nauka_exercises.js      # OBN
 │   ├── godot_exercises.js               # Godot – samostudium GDScriptu
 │   ├── study_guides.js
-│   └── test_prep.js                     # seznam stránek na testy pro úvod
+│   ├── test_prep.js                     # seznam stránek na testy pro úvod
+│   └── test_prep_auto.js                # totéž pro stránky od bota (přepisuje bot)
+│
+├── bot/                               # bot, který z Notionu připraví stránku na test (docs/BOT.md)
+├── .github/workflows/bot-na-testy.yml # denní spouštění bota
 │
 ├── scripts/
 │   └── validate_questions.js          # validace všech aktivních dat

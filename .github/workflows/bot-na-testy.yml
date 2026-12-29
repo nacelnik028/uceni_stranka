@@ -1,0 +1,56 @@
+name: Bot na testy
+
+on:
+  schedule:
+    - cron: "37 15 * * *" # UTC: v zimě 16:37, v létě 17:37 českého času
+  workflow_dispatch:
+    inputs:
+      dni:
+        description: "Na kolik dní dopředu hledat testy"
+        default: "14"
+
+permissions:
+  contents: write # uložit novou stránku
+  pages: write # nechat ji zveřejnit
+
+concurrency:
+  group: bot-na-testy
+
+jobs:
+  testy:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ZPRAVA: ${{ github.workspace }}/../zprava.json
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Připravit stránky z Notionu
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          RUCNE: ${{ github.event_name == 'workflow_dispatch' }}
+          DNI: ${{ inputs.dni }}
+        run: node bot/index.mjs priprav
+
+      - name: Uložit a zveřejnit
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- 'test-*.html' data/test_prep_auto.js
+          if git diff --cached --quiet; then echo "Nic nového."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat(testy): stránka na test z Notionu"
+          git pull --rebase
+          git push
+          # commit z workflow sám web nepřestaví, musí se o to říct
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      - name: Poslat zprávu na Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: node bot/index.mjs posli

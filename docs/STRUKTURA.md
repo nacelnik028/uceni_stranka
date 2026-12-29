@@ -23,7 +23,10 @@ procvicovna-github/
 │   ├── osy_2_rocnik_exercises.js, zdb_sql_server_exercises.js, programovani_specifikace_exercises.js
 │   ├── nemcina_doplneni_exercises.js, anglictina_exercises.js
 │   ├── ekonomika_exercises.js, obcanska_nauka_exercises.js
-│   └── study_guides.js
+│   ├── study_guides.js
+│   └── test_prep.js, test_prep_auto.js
+├── bot/                      # bot na testy, viz docs/BOT.md
+├── .github/workflows/bot-na-testy.yml
 ├── scripts/
 │   ├── validate_questions.js
 │   ├── validate_study_guides.js
@@ -51,6 +54,7 @@ procvicovna-github/
 │   └── puvodni-koren/
 ├── docs/
 │   ├── STRUKTURA.md
+│   ├── BOT.md
 │   └── TYPY_OTAZEK.md
 ├── favicon.svg
 ├── .nojekyll

@@ -1,0 +1,7 @@
+{
+  "web": "https://nacelnik028.github.io/uceni_stranka/",
+  "testy": "27dbceb1-e413-8051-83ab-000bcbd409cc",
+  "zapisy": "692bceb1-e413-838f-9884-0786552534d0",
+  "dniPredem": 5,
+  "modely": ["gemini-flash-latest", "gemini-flash-lite-latest"]
+}
