@@ -7,7 +7,7 @@
 | `/smaz test z MAT` | najde nadcházející testy a úkoly, nechá vybrat a po potvrzení je přesune v Notionu do koše |
 | `/help` | vypíše příkazy |
 
-V kanálu **#kalendář** je jedna zpráva s měsícem a seznamem všeho, co čeká. Bot ji přepisuje po každém uložení a smazání a jinak každých 5 minut, takže se do ní dostanou i změny udělané přímo v Notionu.
+V kanálu **#kalendář** je jedna zpráva s týdny od dneška a seznamem všeho, co čeká. Test, ke kterému je na webu stránka (od bota i ruční), má tlačítko **Procvičit**. Bot ji přepisuje po každém uložení a smazání a jinak každých 5 minut, takže se do ní dostanou i změny udělané přímo v Notionu.
 
 Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V jedné větě může být i víc věcí. Když ten den už podobná položka v Notionu je, nejdřív se zeptá. Odpovědi vidí všichni v kanálu. Bot poslouchá jen majitele aplikace na Discordu, s jednou výjimkou: `/smaz`.
 
@@ -34,7 +34,7 @@ Každá další změna ve složce `discord_bot/` se nasadí sama.
 
 ## Soubory
 
-- `src/index.mjs`: příkazy a tlačítka. `nahled.mjs`: návrh. `kalendar.mjs`: kalendář. `prikazy.mjs`: seznam příkazů pro Discord i `/help`. `notion.mjs`: čtení, zápis a mazání. `cas.mjs`: pražský čas. `text.mjs`: úpravy textu.
+- `src/index.mjs`: příkazy a tlačítka. `nahled.mjs`: návrh. `kalendar.mjs`: kalendář. `procvicovna.mjs`: stránky k testům (pravidla bere z `bot/vyber.mjs`). `prikazy.mjs`: seznam příkazů pro Discord i `/help`. `notion.mjs`: čtení, zápis a mazání. `cas.mjs`: pražský čas. `text.mjs`: úpravy textu.
 - `src/rozbor.js`: rozbor vět přeložený z aplikace [skolni_pomocnik](https://github.com/nacelnik028/skolni_pomocnik). Ručně se neupravuje. Po změně pravidel, rozvrhu nebo předmětů v aplikaci: `rozbor/sestavit.sh CESTA_K_APLIKACI` (potřebuje `dart`, pustí i testy aplikace).
 - Nový školní rok: v `src/notion.mjs` změň `SUBJECTS` na novou databázi zápisů a přelož nový rozvrh.
 - `nasadit.mjs` + `.github/workflows/discord-bot.yml`: nasazení.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker, { pragueNow } from '../src/index.mjs';
 import { calendarMessage } from '../src/kalendar.mjs';
+import { parsePages } from '../src/procvicovna.mjs';
 
 const OWNER = '111', NOW = Date.UTC(2027, 0, 4, 15); // pondělí 4. 1. 2027, 16:00 v Praze
 const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
@@ -14,7 +15,7 @@ const page = (id, name, extra = {}) => ({ id, url: `https://notion.so/${id}`, pr
 const SUBJECTS = [page('psi-1', 'PSI'), page('cjl-1', 'ČJL'), page('nej-1', 'NEJ')];
 
 /* Pošle botovi podepsanou zprávu; síť je nahrazená: Notion a úprava zprávy na Discordu. */
-async function send(body, { existing = [], blocks = {}, queryFails, create, trash, parent = '27dbceb1-e413-8051-83ab-000bcbd409cc', now = NOW, with: setup = env, signWith = keys.privateKey } = {}) {
+async function send(body, { existing = [], blocks = {}, queryFails, create, trash, sitePages = '', parent = '27dbceb1-e413-8051-83ab-000bcbd409cc', now = NOW, with: setup = env, signWith = keys.privateKey } = {}) {
   const timestamp = '1', text = JSON.stringify({ application_id: '9', token: 'zeton', user: { id: OWNER }, ...body });
   const signature = hex(await crypto.subtle.sign('Ed25519', signWith, new TextEncoder().encode(timestamp + text)));
   const calls = [], jobs = [], realFetch = globalThis.fetch, realNow = Date.now;
@@ -23,6 +24,7 @@ async function send(body, { existing = [], blocks = {}, queryFails, create, tras
     const call = { url: String(url), method: init.method ?? 'GET', headers: init.headers, body: init.body && JSON.parse(init.body) };
     calls.push(call);
     if (call.url.includes('discord.com')) return Response.json({});
+    if (call.url.includes('github.io')) return new Response(call.url.endsWith('auto.js') ? sitePages : '');
     if (call.url.includes('692bceb1')) return Response.json({ results: SUBJECTS });
     if (call.url.endsWith('/query') && !queryFails) return Response.json({ results: existing });
     if (call.url.includes('/children')) return Response.json({ results: (blocks[call.url.split('/').at(-2)] ?? []).map(text => ({ type: 'paragraph', paragraph: { rich_text: [{ plain_text: text }] } })) });
@@ -38,7 +40,7 @@ async function send(body, { existing = [], blocks = {}, queryFails, create, tras
     const reply = response.headers.get('content-type')?.includes('json') ? await response.json() : null;
     await Promise.all(jobs);
     const edit = calls.find(call => call.url.endsWith('/@original'));
-    const calendar = calls.find(call => call.url === KALENDAR);
+    const calendar = calls.find(call => call.url.startsWith(KALENDAR));
     const trashed = calls.filter(call => call.url.includes('/v1/pages/') && call.method === 'PATCH');
     const created = calls.filter(call => call.url.endsWith('/v1/pages')).map(call => call.body);
     return { status: response.status, reply, data: reply?.data, calls, edit, calendar, trashed, created };
@@ -274,7 +276,7 @@ test('/smaz se nejdřív zeptá, pak přesune do koše a opraví kalendář', as
   assert.deepEqual([done.reply.type, done.data.components], [7, []]);
   assert.deepEqual(done.trashed.map(c => [c.url, c.body]), [['https://api.notion.com/v1/pages/m', { in_trash: true }]]);
   assert.match(done.edit.body.content, /^Smazáno: „Test z MAT – rovnice“\..*koš/);
-  assert.ok(!done.calendar.body.embeds[0].description.includes('rovnice')); // i když ho Notion ještě chvíli vrací
+  assert.ok(!JSON.stringify(done.calendar.body).includes('rovnice')); // i když ho Notion ještě chvíli vrací
 });
 
 test('/smaz dá při víc položkách vybrat', async () => {
@@ -323,48 +325,95 @@ test('/smaz nesmaže stránku mimo Testy a úkoly a chybějící právo pojmenuj
 
 /* ---------- kalendář ---------- */
 
-test('kalendář ukáže měsíc s vyznačenými dny a seznam po týdnech', () => {
-  const { embeds: [card] } = calendarMessage([
-    { title: 'Písemka z PSI', url: 'https://notion.so/a', start: '2027-01-06T08:50:00.000+01:00', test: true },
+/* rozložení zprávy na Discordu: 17 karta, 10 text, 14 čára, 9 řádek s tlačítkem */
+const text = (...lines) => ({ type: 10, content: lines.join('\n') });
+const practise = url => ({ type: 2, style: 5, label: 'Procvičit', emoji: { name: '🎯' }, url });
+
+test('kalendář ukáže týdny odteď, seznam a u testu tlačítko na procvičovnu', () => {
+  const message = calendarMessage([
+    { title: 'Písemka z PSI', url: 'https://notion.so/a', start: '2027-01-06T08:50:00.000+01:00', test: true, practice: 'https://web/test-psi.html' },
     { title: 'DÚ z NEJ', url: 'https://notion.so/b', start: '2027-01-08', test: false },
     { title: 'Test z VWA', url: 'https://notion.so/c', start: '2027-01-11', test: true },
     { title: 'Projekt', url: 'https://notion.so/d', start: '2027-02-03', test: false },
-  ], '2027-01-04T16:00');
-  assert.equal(card.description, [
-    '```', 'Leden 2027', ' po  út  st  čt  pá  so  ne',
-    '                  1   2   3', '  4   5 [ 6]  7 ( 8)  9  10', '[11] 12  13  14  15  16  17', ' 18  19  20  21  22  23  24', ' 25  26  27  28  29  30  31', '',
-    'Únor 2027', ' po  út  st  čt  pá  so  ne',
-    '  1   2 ( 3)  4   5   6   7', '  8   9  10  11  12  13  14', ' 15  16  17  18  19  20  21', ' 22  23  24  25  26  27  28',
-    '```', '[ ] test   ( ) úkol',
-    '### Tento týden', '📝 **st 6. 1. v 8:50** – [Písemka z PSI](https://notion.so/a)', '📌 **pá 8. 1.** – [DÚ z NEJ](https://notion.so/b)',
-    '### Příští týden', '📝 **po 11. 1.** – [Test z VWA](https://notion.so/c)',
-    '### Týden od 1. 2.', '📌 **st 3. 2.** – [Projekt](https://notion.so/d)',
-  ].join('\n'));
+  ], NOW);
+  assert.deepEqual(message, {
+    flags: 32768,
+    components: [{
+      type: 17,
+      accent_color: 0xf0a030, // nejbližší test je do tří dnů
+      components: [
+        text('## 📅 Co nás čeká', `-# Aktualizováno <t:${NOW / 1000}:R>`, '**Leden – únor 2027**',
+          '```', ' po  út  st  čt  pá  so  ne',
+          '‹ 4›  5 [ 6]  7 ( 8)  9  10', '[11] 12  13  14  15  16  17', ' 18  19  20  21  22  23  24', ' 25  26  27  28  29  30  31', '  1   2 ( 3)  4   5   6   7',
+          '```', '-# [ ] test   ( ) úkol   ‹ › dnes'),
+        { type: 14 },
+        text('### Tento týden'),
+        { type: 9, components: [text('📝 **[Písemka z PSI](https://notion.so/a)**', 'st 6. 1. v 8:50 · za 2 dny')], accessory: practise('https://web/test-psi.html') },
+        text('📌 **[DÚ z NEJ](https://notion.so/b)**', 'pá 8. 1. · za 4 dny'),
+        { type: 14 },
+        text('### Příští týden', '📝 **[Test z VWA](https://notion.so/c)**', 'po 11. 1. · za 7 dní'),
+        { type: 14 },
+        text('### Týden od 1. 2.', '📌 **[Projekt](https://notion.so/d)**', 'st 3. 2. · za 30 dní'),
+      ],
+    }],
+  });
 });
 
+const parts = component => 1 + [...(component.components ?? []), ...(component.accessory ? [component.accessory] : [])].reduce((sum, child) => sum + parts(child), 0);
+const texts = component => (component.content ?? '') + (component.components ?? []).map(texts).join('');
+
 test('kalendář je i prázdný a dlouhý se vejde do zprávy', () => {
-  const empty = calendarMessage([], '2026-12-29T21:00').embeds[0].description;
-  assert.ok(empty.includes('Prosinec 2026') && empty.endsWith('Nic tě nečeká.'));
-  const many = Array.from({ length: 50 }, (_, i) => ({ title: '*x*'.repeat(60), url: `https://notion.so/${'a'.repeat(40)}`, start: `2027-01-${String(5 + (i % 20)).padStart(2, '0')}`, test: true }));
-  const { description } = calendarMessage(many, '2027-01-04T16:00').embeds[0];
-  assert.ok(description.length <= 4096);
-  assert.match(description, /a další \d+$/);
+  const [empty] = calendarMessage([], Date.UTC(2026, 11, 29, 20)).components;
+  assert.match(texts(empty), /\*\*Prosinec 2026 – leden 2027\*\*/);
+  assert.match(texts(empty), / 28 ‹29› 30  31   1   2   3\n  4   5   6   7   8   9  10\n```/);
+  assert.match(texts(empty), /Nic nás nečeká\. 🎉$/);
+  const item = (i, days) => ({ title: '*x*'.repeat(60), url: `https://notion.so/${'a'.repeat(40)}`, start: new Date(NOW + i * days * 86400000).toISOString().slice(0, 10), test: true, practice: 'https://web/test.html' });
+  for (const [count, days] of [[50, 1], [50, 0], [60, 7], [9, 3]]) {
+    const [card] = calendarMessage(Array.from({ length: count }, (_, i) => item(i, days)), NOW).components;
+    // Discord dovolí 40 dílů a 4000 znaků
+    assert.ok(parts(card) <= 40 && texts(card).length <= 4000, `${count}/${days}: ${parts(card)} dílů, ${texts(card).length} znaků`);
+    if (count > 9) assert.match(texts(card), /a další \d+$/);
+    else assert.equal(JSON.stringify(card).match(/https:\/\/web\/test\.html/g).length, count); // odkaz má každý test, i když už se tlačítko nevejde
+  }
+});
+
+test('tlačítko dostane test, ke kterému je na webu stránka od bota i ruční', async () => {
+  const auto = `/* x */\nwindow.TEST_PREP = (window.TEST_PREP || []).concat(${JSON.stringify([{ soubor: 'test-psi.html', datum: '2027-01-06', predmety: ['Počítačové sítě'], notion: 'a-1' }], null, 2)});\n`;
+  const manual = 'window.TEST_PREP = [\n  {\n    soubor: "test-nej.html#/x",\n    nazev: "Němčina: slovíčka",\n    datum: "2027-01-08",\n    predmety: ["Němčina", "Hardware"],\n    otazek: 3\n  }\n];\n';
+  assert.deepEqual(parsePages(manual), [{ soubor: 'test-nej.html#/x', nazev: 'Němčina: slovíčka', datum: '2027-01-08', predmety: ['Němčina', 'Hardware'], otazek: 3 }]);
+  assert.deepEqual(parsePages('window.TEST_PREP = (window.TEST_PREP || []).concat([]);'), []);
+
+  const existing = [planned('a1', 'Písemka ze sítí', '2027-01-06'), planned('b1', 'Test z NEJ', '2027-01-08'), planned('c1', 'DÚ z HW', '2027-01-08', 'Úkol'), planned('d1', 'Test z VWA', '2027-01-11')];
+  const calls = [], jobs = [], realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    calls.push([String(url), init]);
+    if (String(url).endsWith('data/test_prep_auto.js')) return new Response(auto);
+    if (String(url).endsWith('data/test_prep.js')) return new Response(manual);
+    return String(url).includes('692bceb1') ? Response.json({ results: SUBJECTS }) : Response.json({ results: existing });
+  };
+  try { await worker.scheduled({}, env, { waitUntil: job => jobs.push(job) }); await Promise.all(jobs); } finally { globalThis.fetch = realFetch; }
+  const buttons = JSON.parse(calls.at(-1)[1].body).components[0].components.filter(part => part.type === 9).map(part => [part.components[0].content.split('](')[0], part.accessory.url]);
+  assert.deepEqual(buttons, [['📝 **[Písemka ze sítí', 'https://nacelnik028.github.io/uceni_stranka/test-psi.html'], ['📝 **[Test z NEJ', 'https://nacelnik028.github.io/uceni_stranka/test-nej.html#/x']]);
 });
 
 test('kalendář se přepíše po uložení i sám podle plánu, chyba Notionu ho nesmaže', async () => {
   const first = await write('další hodinu PSI píšu test z DHCP');
   const { calendar } = await click(first.data, 'Uložit', { existing: [mat], create: () => Response.json(planned('nova', 'Test z PSI – DHCP', '2027-01-06T08:50:00.000+01:00')) });
   assert.equal(calendar.method, 'PATCH');
-  const text = calendar.body.embeds[0].description;
-  assert.ok(text.indexOf('Test z PSI – DHCP') < text.indexOf('Test z MAT – rovnice') && text.includes('Test z PSI – DHCP')); // nový hned a na správném místě
+  assert.deepEqual([calendar.body.content, calendar.body.embeds, calendar.body.allowed_mentions], [null, null, { parse: [] }]); // staré karty musí pryč, jinak Discord nové rozložení odmítne
+  const shown = texts(calendar.body.components[0]);
+  assert.ok(shown.indexOf('Test z PSI – DHCP') < shown.indexOf('Test z MAT – rovnice') && shown.includes('Test z PSI – DHCP')); // nový hned a na správném místě
 
-  const plan = async (environment, answer) => {
+  const plan = async (environment, answer, site = () => new Response('')) => {
     const urls = [], jobs = [], realFetch = globalThis.fetch;
-    globalThis.fetch = async (url, init) => { urls.push([init?.method, String(url)]); return String(url).includes('notion') ? answer() : Response.json({}); };
+    globalThis.fetch = async (url, init) => { urls.push([init?.method, String(url)]); return String(url).includes('notion') ? answer() : String(url).includes('github.io') ? site() : Response.json({}); };
     try { await worker.scheduled({}, environment, { waitUntil: job => jobs.push(job) }); await Promise.all(jobs); } finally { globalThis.fetch = realFetch; }
     return urls;
   };
-  assert.deepEqual((await plan(env, () => Response.json({ results: [mat] }))).at(-1), ['PATCH', KALENDAR]);
-  assert.ok(!(await plan(env, () => new Response('', { status: 500 }))).some(([, url]) => url === KALENDAR));
+  assert.deepEqual((await plan(env, () => Response.json({ results: [mat] }))).at(-1), ['PATCH', `${KALENDAR}?with_components=true`]);
+  // bez webu s procvičováním se kalendář přepíše taky, jen bez tlačítek
+  const offline = await plan(env, () => Response.json({ results: [mat] }), () => { throw new Error('web nejde'); });
+  assert.equal(offline.at(-1)[0], 'PATCH');
+  assert.ok(!(await plan(env, () => new Response('', { status: 500 }))).some(([, url]) => url.startsWith(KALENDAR)));
   assert.deepEqual(await plan({ ...env, KALENDAR: undefined }, () => Response.json({ results: [] })), []);
 });

@@ -49,6 +49,7 @@ export function openNotion(token) {
     url: page.url,
     start: page.properties.Date.date.start,
     test: page.properties.Tags.multi_select.some(tag => tag.name === 'Test'),
+    subjectPageIds: (page.properties['Předmět']?.relation ?? []).map(relation => relation.id),
   });
 
   /* Nejbližší neodškrtnuté položky; subject = { predmet, strankaPredmetu }, nebo nic = všechny. */
@@ -89,6 +90,8 @@ export function openNotion(token) {
     },
 
     find,
+
+    subjects: async () => Array.from(await subjectPages(), ([name, id]) => ({ id, name })),
 
     /* Totéž i s textem stránky, kde bývá téma. */
     async upcoming(what) {

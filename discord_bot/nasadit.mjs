@@ -1,8 +1,9 @@
 /* Nasazení Discord bota z GitHub Actions: `priprav` před `wrangler deploy`, `zapni` po něm. */
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { refreshCalendar } from './src/kalendar.mjs';
 import { COMMANDS } from './src/prikazy.mjs';
 
 const NAME = 'skolni-bot'; // stejně jako ve wrangler.jsonc
@@ -121,6 +122,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       appendFileSync(env.GITHUB_ENV, `CLOUDFLARE_ACCOUNT_ID=${account}\nBOT_URL=${url}\n`);
     } else {
       const { ucet, server } = await enable({ env, url: env.BOT_URL, fetch });
+      const secrets = JSON.parse(readFileSync(env.TAJNE, 'utf8'));
+      if (secrets.KALENDAR) console.log(await refreshCalendar(secrets) ? 'Kalendář je přepsaný.' : '::warning::Kalendář se nepřepsal, důvod je výš.');
       console.log(`Hotovo. Přidej si bota na Discord: ${ucet}\nA na svůj server (mazání a kalendář): ${server}`);
     }
   } catch (error) {
