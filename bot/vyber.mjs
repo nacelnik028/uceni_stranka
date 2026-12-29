@@ -18,6 +18,12 @@ export function upcomingTests(tests, today, horizon) {
     .sort((a, b) => a.daysLeft - b.daysLeft);
 }
 
+/* Neodškrtnuté úkoly a projekty, které mají termín zítra. */
+export function dueTomorrow(items, today) {
+  return items.filter(item => !item.done && item.due === addDays(today, 1) && !item.tags.includes('Test')
+    && item.tags.some(tag => ['Úkol', 'Projekt'].includes(tag)));
+}
+
 /* Zkratka → název předmětu přesně jako v Procvičovně (určuje barvu karty).
    aliases = jak se předmět jmenuje v Notionu nebo v názvu testu. */
 const SUBJECTS = [

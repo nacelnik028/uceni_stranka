@@ -95,6 +95,7 @@ export class NotionClient {
       id: page.id,
       title: plain(page.properties.Name?.title),
       date: pragueDate(page.properties.Date.date.start),
+      due: pragueDate(page.properties.Date.date.end ?? page.properties.Date.date.start),
       created: pragueDate(page.created_time),
       tags: (page.properties.Tags?.multi_select || []).map(tag => tag.name),
       done: page.properties.Hotovo?.checkbox === true,

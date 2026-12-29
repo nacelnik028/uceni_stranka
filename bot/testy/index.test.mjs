@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { prepare, runPrepare, runSend } from '../index.mjs';
-import { readPages, writeAutoPages } from '../stranka.mjs';
+import { readPages, readTopics } from '../stranka.mjs';
 import { QuotaError, SetupError } from '../chyby.mjs';
 
 const settings = { testy: 'ds-testy', zapisy: 'ds-zapisy', dniPredem: 5, modely: ['a'] };
@@ -14,6 +15,7 @@ const psi = extra => ({ id: 'aaaa-1', title: 'Písemka z PSI – VLANy & spol.',
 function root(manual = '[]') {
   const dir = mkdtempSync(path.join(tmpdir(), 'bot-'));
   mkdirSync(path.join(dir, 'data'));
+  mkdirSync(path.join(dir, 'bot'));
   writeFileSync(path.join(dir, 'data/test_prep.js'), `window.TEST_PREP = ${manual};`);
   return dir;
 }
@@ -52,7 +54,7 @@ test('ručně dělanou stránku nechá být', async () => {
   const dir = root('[{ soubor: "moje.html", datum: "2027-01-06", predmety: ["Počítačové sítě"], otazek: 239 }]');
   const items = await prepare({ root: dir, today: '2027-01-03', notion: notion([psi()]), ai: noAi, settings });
   assert.deepEqual(items.map(i => [i.kind, i.file]), [['rucni', 'moje.html']]);
-  assert.deepEqual(readdirSync(dir), ['data']);
+  assert.deepEqual(readdirSync(dir), ['bot', 'data']);
 });
 
 test('přesunutý test dostane nové datum, i když už je mimo okno', async () => {
@@ -121,19 +123,141 @@ test('ruční spuštění bez testů potvrdí, že bot běží; plánované mlč
   assert.match((await run({ RUCNE: 'true', DNI: '14' })).message.content, /14 dní/);
 });
 
+const sha = text => createHash('sha256').update(text).digest('hex');
+
+test('když se web nestihne přestavět, pošle aspoň starší verzi, ale odkaz na nic nikdy', async () => {
+  const run = async status => {
+    const file = path.join(root(), 'zprava.json');
+    writeFileSync(file, JSON.stringify({ message: { content: 'ahoj' }, waitFor: [{ url: 'https://example.github.io/test.html', otisk: 'x' }] }));
+    let sent = 0;
+    await runSend({ env: env({ ZPRAVA: file }), sleep: async () => {}, fetch: async url => {
+      if (!String(url).startsWith(WEBHOOK)) return new Response('stará', { status });
+      sent += 1;
+      return new Response(null, { status: 204 });
+    } });
+    return sent;
+  };
+  assert.equal(await run(200), 1);
+  await assert.rejects(run(404), /neobjevila/);
+});
+
+test('počká na každou stránku, na kterou zpráva odkazuje', async () => {
+  const dir = await withPage();
+  const file = path.join(dir, 'zprava.json');
+  const page = { id: 'aaaa-1', created_time: '2026-12-16T08:00:00Z', properties: { Name: { title: [{ plain_text: 'Písemka z PSI – VLANy & spol.' }] }, Date: { date: { start: '2027-01-06' } }, Tags: { multi_select: [{ name: 'Test' }] }, Hotovo: { checkbox: false } } };
+  const fetch = async url => Response.json({ results: String(url).includes('ds-testy') ? [page] : [], has_more: false });
+  await runPrepare({ root: dir, env: env({ ZPRAVA: file }), settings: { ...settings, web: 'https://example.github.io/' }, today: '2027-01-02', fetch });
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).waitFor, [{ url: 'https://example.github.io/test-psi-2027-01-06.html', otisk: sha(pageOf(dir)) }]);
+});
+
 test('zprávu pošle, až když je nová stránka opravdu na webu', async () => {
   const file = path.join(root(), 'zprava.json');
-  writeFileSync(file, JSON.stringify({ message: { content: 'ahoj' }, waitFor: ['https://example.github.io/test.html'] }));
+  writeFileSync(file, JSON.stringify({ message: { content: 'ahoj' }, waitFor: [{ url: 'https://example.github.io/test.html', otisk: sha('nová') }] }));
   const steps = [];
   const asked = [];
-  const replies = [404, 200];
+  const replies = [[404, ''], [200, 'stará'], [200, 'nová']];
   await runSend({ env: env({ ZPRAVA: file }), sleep: async () => { steps.push('čeká'); }, fetch: async url => {
     if (String(url).startsWith(WEBHOOK)) { steps.push('discord'); return new Response(null, { status: 204 }); }
     asked.push(String(url));
-    const status = replies.shift();
-    steps.push(status);
-    return new Response('', { status });
+    const [status, body] = replies.shift();
+    steps.push(body || status);
+    return new Response(body, { status });
   } });
-  assert.deepEqual(steps, [404, 'čeká', 200, 'discord']);
+  assert.deepEqual(steps, [404, 'čeká', 'stará', 'čeká', 'nová', 'discord']);
   assert.notEqual(asked[0], asked[1], 'každý dotaz jinou adresou, ať si web nezapamatuje 404');
+});
+
+test('úkol na zítra dá do zprávy, ale jeho název nevypíše do veřejného výpisu', async t => {
+  const dir = root();
+  const file = path.join(dir, 'zprava.json');
+  const lines = [];
+  t.mock.method(console, 'log', line => lines.push(line));
+  const page = { id: 'u-1', created_time: '2027-01-01T08:00:00Z', properties: { Name: { title: [{ plain_text: 'Tajný úkol' }] }, Date: { date: { start: '2027-01-01', end: '2027-01-03' } }, Tags: { multi_select: [{ name: 'Projekt' }] }, Hotovo: { checkbox: false } } };
+  const fetch = async url => Response.json({ results: String(url).includes('ds-testy') ? [page] : [], has_more: false });
+  await runPrepare({ root: dir, env: env({ ZPRAVA: file }), settings: { ...settings, web: 'https://example.github.io/' }, today: '2027-01-02', fetch });
+  const { message } = JSON.parse(readFileSync(file, 'utf8'));
+  assert.match(message.content, /Tajný úkol · \[odškrtnout\]\(<https:\/\/app\.notion\.com\/p\/u1>\)/);
+  assert.ok(lines.length && !lines.join().includes('Tajný'));
+});
+
+/* ---------- doplnění nových zápisů ---------- */
+const arp = { id: 'arp', title: 'ARP', path: 'PSI / ARP', url: 'https://app.notion.com/p/arp', created: '2027-01-02', text: 'ARP hledá MAC podle IP. '.repeat(10) };
+const withNotes = (notes, { text = 'Téma: VLANy', tests = [psi()] } = {}) => ({ ...notion(tests), readTree: async id => (id === 'psi' ? { text: '', notes } : { text, notes: [] }) });
+// Gemini, které z nových zápisů udělá téma „ARP“ se třemi otázkami
+const updateAi = (prompts = []) => ({ json: async prompt => {
+  prompts.push(prompt);
+  if (prompt.includes('Vyber, které zápisy')) return { temata: [{ nazev: 'ARP', podtitul: 'IP na MAC', hlavni: false, zapisy: [0] }] };
+  if (prompt.includes('tahak:')) return { tahak: [], otazky: [10, 11, 12].map(question), karticky: [] };
+  return ai().json(prompt);
+} });
+const memory = dir => JSON.parse(readFileSync(path.join(dir, 'bot/videno.json'), 'utf8'));
+const pageOf = dir => readFileSync(path.join(dir, 'test-psi-2027-01-06.html'), 'utf8');
+async function withPage() {
+  const dir = root();
+  await prepare({ root: dir, today: '2027-01-01', notion: withNotes([note]), ai: ai(), settings });
+  return dir;
+}
+
+test('nový zápis přidá na stránku jako další téma a staré otázky nechá na místě', async () => {
+  const dir = await withPage();
+  const before = readTopics(pageOf(dir));
+  const items = await prepare({ root: dir, today: '2027-01-02', notion: withNotes([note, arp]), ai: updateAi(), settings });
+  assert.deepEqual(items, [{ kind: 'davka', code: 'PSI', title: 'Písemka z PSI – VLANy & spol.', daysLeft: 4, file: 'test-psi-2027-01-06.html', questions: 11, added: 3, topic: 't2' }]);
+  const after = readTopics(pageOf(dir));
+  assert.deepEqual(after.slice(0, 1), before);
+  assert.deepEqual([after[1].id, after[1].title, after[1].added, after[1].qs.length], ['t2', 'ARP', '2. 1.', 3]);
+  assert.equal(readPages(dir).auto[0].otazek, 11);
+  const next = await prepare({ root: dir, today: '2027-01-03', notion: withNotes([note, arp]), ai: noAi, settings });
+  assert.equal(next[0].added, undefined);
+});
+
+test('v upraveném zápisu pošle Gemini jako nové jen přidané řádky', async () => {
+  const dir = await withPage();
+  const prompts = [];
+  await prepare({ root: dir, today: '2027-01-02', notion: withNotes([{ ...note, text: `${note.text}\nUplink vede nahoru.` }]), ai: updateAi(prompts), settings });
+  assert.ok(prompts[1].includes('\n[NOVÉ] Uplink vede nahoru.') && !prompts[1].includes('[NOVÉ] Trunk'));
+});
+
+test('když v zadání testu přibude téma, projde i zápisy, které na stránce ještě nejsou', async () => {
+  const dir = root();
+  await prepare({ root: dir, today: '2027-01-01', notion: withNotes([note, arp]), ai: ai(), settings });
+  const prompts = [];
+  const items = await prepare({ root: dir, today: '2027-01-02', notion: withNotes([note, arp], { text: 'Téma: VLANy\nARP' }), ai: updateAi(prompts), settings });
+  assert.equal(items[0].added, 3);
+  assert.ok(prompts[0].includes('PSI / ARP') && !prompts[0].includes('PSI / VLAN'));
+});
+
+test('nepovedené doplnění stránku nezmění, řekne to a zkusí to další den', async () => {
+  const dir = await withPage();
+  const before = pageOf(dir);
+  for (const error of [new Error('Chyba Gemini API 500'), new QuotaError('limit'), new SetupError('klíč')]) {
+    const items = await prepare({ root: dir, today: '2027-01-02', notion: withNotes([note, arp]), ai: { json: async () => { throw error; } }, settings, log: () => {} });
+    assert.deepEqual(items.map(i => [i.kind, i.failed]), [['davka', true]]);
+    assert.equal(pageOf(dir), before);
+  }
+  assert.equal((await prepare({ root: dir, today: '2027-01-03', notion: withNotes([note, arp]), ai: updateAi(), settings }))[0].added, 3);
+});
+
+test('výpadek Notionu u hotové stránky nezastaví odkaz na dávku', async () => {
+  const dir = await withPage();
+  const broken = { ...notion([psi()]), readTree: async () => { throw new Error('Chyba Notion API (500).'); } };
+  assert.deepEqual((await prepare({ root: dir, today: '2027-01-02', notion: broken, ai: noAi, settings, log: () => {} })).map(i => [i.kind, i.failed]), [['davka', undefined]]);
+});
+
+test('stránku z doby před touhle funkcí jen převede na novou šablonu a zápisy si zapamatuje', async () => {
+  const dir = await withPage();
+  const fresh = pageOf(dir);
+  writeFileSync(path.join(dir, 'test-psi-2027-01-06.html'), fresh.replace('<body', '<!-- stará šablona --><body'));
+  writeFileSync(path.join(dir, 'bot/videno.json'), '{}');
+  const items = await prepare({ root: dir, today: '2027-01-02', notion: withNotes([note, arp]), ai: noAi, settings });
+  assert.deepEqual(items.map(i => [i.kind, i.added]), [['davka', undefined]]);
+  assert.equal(pageOf(dir), fresh);
+  assert.deepEqual(Object.keys(memory(dir)), ['aaaa-1']);
+});
+
+test('paměť proběhlých testů smaže', async () => {
+  const dir = await withPage();
+  assert.deepEqual(Object.keys(memory(dir)), ['aaaa-1']);
+  await prepare({ root: dir, today: '2027-01-07', notion: withNotes([note]), ai: noAi, settings });
+  assert.deepEqual(memory(dir), {});
 });

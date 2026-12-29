@@ -9,9 +9,12 @@ Každý den kolem 16:30 (v létě 17:30) projde v Notionu databázi „Testy & �
 | test je za 5 dní | nová stránka: tahák, otázky, kartičky, zkušební test |
 | další dny | odkaz na Dnešní dávku: 10 otázek, nejdřív ty zkažené |
 | den předem | odkaz na Moje chyby a zkušební test |
+| přibyly nové zápisy | kolik je z nich nových otázek a odkaz na ně |
+| do 5 dnů jsou dva a víc testů | místo samostatných dávek jedna společná: 15 otázek, nejvíc z nejbližšího testu |
+| zítra má termín úkol nebo projekt | seznam těch, které nejsou `Hotovo` |
 | k testu nejsou zápisy | upozornění, bot si nic nevymýšlí |
 
-Bere položky se štítkem `Test`, které nejsou `Hotovo`. Předmět pozná podle propojení `Předmět`, jinak podle zkratky v názvu („Test z HW“). Téma bere z názvu a z textu ve stránce testu. Když téma chybí, použije zápisy vytvořené od minulého testu z předmětu.
+Testy jsou položky se štítkem `Test`, úkoly se štítkem `Úkol` nebo `Projekt`, vždy jen ty, které nejsou `Hotovo`. Názvy úkolů uvidí každý, kdo vidí ten kanál na Discordu. Předmět pozná podle propojení `Předmět`, jinak podle zkratky v názvu („Test z HW“). Téma bere z názvu a z textu ve stránce testu. Když téma chybí, použije zápisy vytvořené od minulého testu z předmětu.
 
 Otázky píše Gemini jen ze zápisů a u každé je na zápis odkaz. Otázky s jasnou odpovědí pak Gemini znovu vyřeší bez klíče a ty, kde se odpovědi neshodnou, bot zahodí. Chyba se přesto může objevit, proto ty odkazy.
 
@@ -29,7 +32,9 @@ Vyzkoušení: **Actions → Bot na testy → Run workflow**. Ručně spuštěný
 
 - Stránka je veřejná jako celý web. Je na ní učivo a název testu. Výsledky zůstávají v prohlížeči, takže na mobilu a na počítači jsou zvlášť.
 - Google smí texty z bezplatné verze Gemini používat ke zlepšování svých produktů. Neposílej přes bota zápisy, u kterých by to vadilo.
-- Stránka se tvoří jen jednou, aby zůstal uložený postup. Nové vytvoření: smaž soubor `test-….html` i jeho záznam v `data/test_prep_auto.js`.
+- Hotovou stránku bot nepředělává, jen na konec přidá téma z nových nebo změněných řádků v zápisech. Uložené chyby proto zůstávají. Co už viděl, si pamatuje v `bot/videno.json` jako otisky řádků, ne jako text.
+- Doplňuje jednou denně. Když si zápis dopíšeš večer před testem, spusť bota ručně.
+- Stránky od bota ručně neupravuj, při dalším běhu je přepíše podle šablony. Úplně nové vytvoření: smaž soubor `test-….html` i jeho záznam v `data/test_prep_auto.js`.
 - Když se v Notionu změní datum testu, bot ho na stránce opraví.
 - Když dojde denní limit Gemini, bot to napíše a pokračuje další den.
 - GitHub plánované spouštění vypne, když se v repozitáři 60 dní nic nezmění (typicky po prázdninách). Zapneš ho v záložce **Actions → Bot na testy → Enable workflow**.
@@ -42,6 +47,6 @@ Bot napíše na Discord, co je špatně nastavené. Podrobnosti jsou v záložce
 ## Soubory
 
 - `bot/nastaveni.json`: adresa webu, ID databází, kolik dní dopředu a jaké modely.
-- `bot/index.mjs`: denní běh. `notion.mjs`, `gemini.mjs`, `discord.mjs`: služby. `vyber.mjs`: výběr testů a předmětů. `otazky.mjs`: tvorba a kontrola otázek. `stranka.mjs` + `sablona.html`: stránka testu.
+- `bot/index.mjs`: denní běh. `notion.mjs`, `gemini.mjs`, `discord.mjs`: služby. `vyber.mjs`: výběr testů a předmětů. `otazky.mjs`: tvorba a kontrola otázek. `zmeny.mjs`: co v zápisech přibylo. `stranka.mjs` + `sablona.html`: stránka testu.
 - Nový školní rok: v `nastaveni.json` změň `zapisy` na ID nové databáze zápisů.
 - Testy: `node --test "bot/testy/*.test.mjs"`.

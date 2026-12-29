@@ -543,15 +543,17 @@ var DATA = /*DATA*/null;
   function plural(n, one, few, many) { return n === 1 ? one : (n >= 2 && n <= 4 ? few : many); }
 
   /* ---------- úložiště (localStorage může selhat – soukromé okno apod.) ---------- */
-  var PREFIX = META.id + ":";
-  var mem = {};
-  var store = {
-    get: function (k, d) {
-      try { var v = localStorage.getItem(PREFIX + k); if (v != null) return JSON.parse(v); } catch (e) { if (k in mem) return mem[k]; }
-      return k in mem ? mem[k] : d;
-    },
-    set: function (k, v) { mem[k] = v; try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch (e) { /* ignorovat */ } }
-  };
+  function openStore(id) {
+    var prefix = id + ":", mem = {};
+    return {
+      get: function (k, d) {
+        try { var v = localStorage.getItem(prefix + k); if (v != null) return JSON.parse(v); } catch (e) { if (k in mem) return mem[k]; }
+        return k in mem ? mem[k] : d;
+      },
+      set: function (k, v) { mem[k] = v; try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { /* ignorovat */ } }
+    };
+  }
+  var store = openStore(META.id);
 
   /* ---------- denní série hlavní stránky ----------
      Každá odpověď v kvízu i kartička se připíše do stejného záznamu aktivity,
@@ -654,12 +656,12 @@ var DATA = /*DATA*/null;
   })();
 
   /* ---------- příprava dat ---------- */
-  var SUBJECTS = Object.keys(DATA);
-  SUBJECTS.forEach(function (sk) {
-    var S = DATA[sk]; S.key = sk;
+  // volá se i na stránky ostatních testů ve společné dávce, proto si každá otázka nese své úložiště
+  function setup(data, meta, st) { return Object.keys(data).map(function (sk) {
+    var S = data[sk]; S.key = sk; S.store = st; S.days = daysTo(meta.date);
     S.topics.forEach(function (t, ti) {
       t.n = ti + 1; t.subj = sk;
-      t.qs.forEach(function (q, i) { q.id = sk + "." + t.id + "." + i; q.subj = sk; q.topic = t; });
+      t.qs.forEach(function (q, i) { q.id = sk + "." + t.id + "." + i; q.subj = S; q.topic = t; });
       t.cardObjs = t.cards.map(function (c) { return { f: c[0], b: c[1], t: t.title }; });
     });
     S.allCards = [].concat.apply([], S.topics.map(function (t) { return t.cardObjs; }));
@@ -672,7 +674,15 @@ var DATA = /*DATA*/null;
         return '<section class="sheet-part"><h2 class="sheet-topic"><span class="card-icon">' + t.n + "</span>" + t.title + "</h2>" + t.sheet + "</section>";
       }).join("")
     };
-  });
+    return S;
+  }); }
+  // kolik dní zbývá do testu podle hodin v zařízení; po testu záporné
+  function daysTo(iso) {
+    var p = iso.split("-").map(Number), now = new Date();
+    return Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  }
+  var SUBJECTS = Object.keys(DATA);
+  setup(DATA, META, store);
 
   var view = null, Q = null, C = null, timerId = null;
 
@@ -726,6 +736,7 @@ var DATA = /*DATA*/null;
     }
     if (p[0] === "test") renderTestSetup(S);
     else if (p[0] === "dnes") renderDaily(S);
+    else if (p[0] === "spolecna") renderMix(S, (p[1] || "").split("+"));
     else if (p[0] === "chyby") renderMistakes(S);
     else if (p[0] === "karty") renderAllCards(S);
     else renderHome(S);
@@ -739,24 +750,66 @@ var DATA = /*DATA*/null;
   }
 
   /* ---------- domovská stránka předmětu ---------- */
-  function mistakesFor(sk) {
-    var m = store.get("mist", {});
-    return [].concat.apply([], DATA[sk].topics.map(function (t) { return t.qs; })).filter(function (q) { return m[q.id]; });
+  function questions(S) { return [].concat.apply([], S.topics.map(function (t) { return t.qs; })); }
+  function mistakesFor(S) {
+    var m = S.store.get("mist", {});
+    return questions(S).filter(function (q) { return m[q.id]; });
   }
   // témata, kde teď čeká nejvíc chyb (nejvýš tři)
   function weakTopics(S) {
-    var qs = mistakesFor(S.key);
+    var qs = mistakesFor(S);
     return S.topics.map(function (t) { return { t: t, n: qs.filter(function (q) { return q.topic === t; }).length }; })
       .filter(function (w) { return w.n; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
   }
 
   /* ---------- Dnešní dávka: nejdřív chyby, pak neviděné otázky, nakonec opakování ---------- */
-  var DAILY = 10, DAILY_MISTAKES = 6;
-  function pickDaily(S) {
-    var seen = store.get("seen", {}), all = [].concat.apply([], S.topics.map(function (t) { return t.qs; }));
-    var picked = shuffle(mistakesFor(S.key)).slice(0, DAILY_MISTAKES);
-    var rest = shuffle(all.filter(function (q) { return picked.indexOf(q) < 0; }));
-    return picked.concat(rest.filter(function (q) { return !seen[q.id]; }), rest.filter(function (q) { return seen[q.id]; })).slice(0, DAILY);
+  var DAILY = 10, MIX = 15; // MIX hlásí i zpráva na Discordu (bot/discord.mjs)
+  function pick(S, count) {
+    var seen = S.store.get("seen", {}), wrong = shuffle(mistakesFor(S)).slice(0, Math.ceil(count * 0.6));
+    var rest = shuffle(questions(S).filter(function (q) { return wrong.indexOf(q) < 0; }));
+    rest = rest.filter(function (q) { return !seen[q.id]; }).concat(rest.filter(function (q) { return seen[q.id]; }));
+    return { wrong: wrong, rest: rest.slice(0, count - wrong.length) };
+  }
+  function pickDaily(S) { var p = pick(S, DAILY); return p.wrong.concat(p.rest); }
+
+  /* ---------- Společná dávka: otázky ze všech nadcházejících testů, nejvíc z nejbližšího ----------
+     Ostatní stránky si načte z webu podle názvů v adrese; chyby se ukládají ke svému testu. */
+  function pickMix(list) {
+    var got = list.map(function () { return 0; });
+    for (var left = MIX; left > 0; left--) {
+      var best = -1;
+      list.forEach(function (S, i) {
+        // váha testu je 1 / (dní do testu + 1)
+        if (got[i] < questions(S).length && (best < 0 || got[i] * (S.days + 1) < got[best] * (list[best].days + 1))) best = i;
+      });
+      if (best < 0) break;
+      got[best]++;
+    }
+    var parts = list.map(function (S, i) { return pick(S, got[i]); });
+    function join(k) { return shuffle([].concat.apply([], parts.map(function (p) { return p[k]; }))); }
+    return join("wrong").concat(join("rest"));
+  }
+  function loadPage(name) {
+    return fetch(name + ".html").then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+      var part = function (v) { return JSON.parse(html.match(new RegExp("^var " + v + " = (\\{.*\\});$", "m"))[1]); };
+      return setup(part("DATA"), part("META"), openStore(name));
+    }).catch(function () { return null; });
+  }
+  function renderMix(S, names) {
+    var here = location.hash;
+    view = "loading";
+    app.innerHTML = crumbs(S, "Společná dávka") + '<h1>Společná dávka</h1><p class="muted" id="mix">Načítám otázky…</p><div id="pane"></div>';
+    names = names.filter(function (n) { return /^test-[a-z0-9-]+$/.test(n); });
+    Promise.all(names.map(loadPage)).then(function (pages) {
+      if (location.hash !== here) return; // mezitím se přešlo jinam
+      var failed = pages.filter(function (p) { return !p; }).length;
+      var list = [].concat.apply([S], pages.filter(Boolean)).filter(function (x) { return x.days >= 0; });
+      var qs = pickMix(list);
+      $("#mix").innerHTML = (qs.length
+        ? qs.length + " " + plural(qs.length, "otázka", "otázky", "otázek") + " na testy: " + list.map(function (x) { return x.short; }).filter(function (x, i, all) { return all.indexOf(x) === i; }).join(", ") + ". Nejvíc z toho, co píšeš nejdřív."
+        : "Tyhle testy už máš za sebou.") + (failed ? " Některé testy se nepodařilo načíst." : "");
+      if (qs.length) startQuiz({ mount: $("#pane"), qs: qs, mode: "daily", mixed: true, ordered: true, subj: S.key, key: null, rebuild: function () { return pickMix(list); } });
+    });
   }
   function renderDaily(S) {
     app.innerHTML = crumbs(S, "Dnešní dávka") + "<h1>Dnešní dávka – " + S.name + '</h1><p class="muted">Nejdřív to, co ti minule nešlo, potom nové otázky.</p><div id="pane"></div>';
@@ -765,7 +818,7 @@ var DATA = /*DATA*/null;
 
   function renderHome(S) {
     view = "home";
-    var best = store.get("best", {}), mist = mistakesFor(S.key).length, tb = best[S.key + ":test"];
+    var best = store.get("best", {}), mist = mistakesFor(S).length, tb = best[S.key + ":test"];
     var total = S.topics.reduce(function (n, t) { return n + t.qs.length; }, 0);
     var daily = Math.min(DAILY, total), exam = S.topics.reduce(function (n, t) { return n + (S.quotas[t.id] || 0); }, 0), weak = weakTopics(S);
     app.innerHTML = crumbs(S) +
@@ -798,7 +851,7 @@ var DATA = /*DATA*/null;
   function topicCard(S, t, best, i) {
     var b = best[S.key + ":" + t.id], base = "#/" + S.key + "/t/" + t.id + "/";
     return '<article class="card topic' + (t.main ? " main" : "") + '" style="--i:' + i + '">' +
-      '<div class="card-top"><span class="card-icon">' + t.n + "</span>" + (t.main ? '<span class="main-pill">hlavní téma testu</span>' : "") + "</div>" +
+      '<div class="card-top"><span class="card-icon">' + t.n + "</span>" + (t.main ? '<span class="main-pill">hlavní téma testu</span>' : t.added ? '<span class="main-pill">přidáno ' + t.added + "</span>" : "") + "</div>" +
       "<h3>" + t.title + "</h3><p>" + t.sub + "</p>" +
       '<div class="card-meta">' + t.qs.length + " " + plural(t.qs.length, "otázka", "otázky", "otázek") + " · " + t.cards.length + " " + plural(t.cards.length, "kartička", "kartičky", "kartiček") + "</div>" +
       '<div class="card-mastery" title="Nejlepší skóre v kvízu"><span class="mastery-track"><span class="mastery-fill" style="width:' + (b || 0) + '%"></span></span><span class="mastery-label">' + (b != null ? "nejlepší " + b + " %" : "zatím bez kvízu") + "</span></div>" +
@@ -849,12 +902,13 @@ var DATA = /*DATA*/null;
     if (o.mode === "test") startTimer();
     renderQ(true);
   }
+  function topicOf(q) { return (Q.mixed ? q.subj.short + " · " : "") + q.topic.title; }
   function typeLabel(q) { return q.t === "mc" ? "výběr" : q.t === "fill" ? "doplň" : "otevřená – ohodnoť se sám"; }
   function renderQ(first) {
     var it = cur(), q = it.q, n = Q.list.length;
     var ok = Q.res.filter(function (r) { return r.ok; }).length, bad = Q.res.length - ok;
     var badges = [];
-    if (Q.mode !== "topic") badges.push('<span class="badge">' + q.topic.title + "</span>");
+    if (Q.mode !== "topic") badges.push('<span class="badge">' + topicOf(q) + "</span>");
     if (q.ctx) badges.push('<span class="badge ctx">Souvislost – mimo hlavní téma testu</span>');
     badges.push('<span class="badge type">' + typeLabel(q) + "</span>");
     var body = "";
@@ -910,10 +964,10 @@ var DATA = /*DATA*/null;
     it.done = true; it.ok = ok;
     Q.res.push({ q: it.q, ok: ok, given: given });
     recordActivity();
-    var m = store.get("mist", {});
+    var st = it.q.subj.store, m = st.get("mist", {});
     if (ok) delete m[it.q.id]; else m[it.q.id] = (m[it.q.id] || 0) + 1;
-    store.set("mist", m);
-    var seen = store.get("seen", {}); seen[it.q.id] = 1; store.set("seen", seen);
+    st.set("mist", m);
+    var seen = st.get("seen", {}); seen[it.q.id] = 1; st.set("seen", seen);
     var sc = $(".qscore", Q.mount);
     if (sc && !Q.strict) {
       var k = Q.res.filter(function (r) { return r.ok; }).length;
@@ -1017,7 +1071,7 @@ var DATA = /*DATA*/null;
     var secs = Math.round((Date.now() - Q.t0) / 1000);
     if (n) Sound.play(pct >= 90 ? "done" : pct >= 50 ? "nice" : "");
     var grade = pct >= 90 ? "Výborně!" : pct >= 75 ? "Dobře, ještě kousek." : pct >= 50 ? "Půl napůl – zopakuj chyby." : "Projdi tahák a zkus to znovu.";
-    var label = Q.mode === "retry" ? "Opakování chyb" : Q.mode === "mistakes" ? "Moje chyby" : Q.mode === "daily" ? "Dnešní dávka" : Q.mode === "test" ? "Zkušební test" + (Q.strict ? " (ostrý režim)" : "") : "Kvíz";
+    var label = Q.mode === "retry" ? "Opakování chyb" : Q.mode === "mistakes" ? "Moje chyby" : Q.mode === "daily" ? (Q.mixed ? "Společná dávka" : "Dnešní dávka") : Q.mode === "test" ? "Zkušební test" + (Q.strict ? " (ostrý režim)" : "") : "Kvíz";
     Q.mount.innerHTML =
       '<section class="result"><div class="ring" style="--p:' + pct + '"><span>' + pct + " %</span></div><div><p class=\"muted small\">" + label + "</p><h2>" + grade + "</h2><p>" + ok + " z " + n + " správně · čas " + fmt(secs) +
       (newBest ? ' · <b class="nb">nové nejlepší skóre</b>' : "") + "</p></div></section>" +
@@ -1026,7 +1080,7 @@ var DATA = /*DATA*/null;
       '<button type="button" class="btn' + (wrong.length ? "" : " primary") + '" id="again">Znovu</button>' +
       '<a class="btn ghost" href="#/' + Q.subj + '">Zpět na témata</a></div>' +
       (wrong.length ? '<h3 class="sec">Chyby (' + wrong.length + ')</h3><ol class="mistakes">' + wrong.map(function (r) {
-        return "<li>" + (Q.mode !== "topic" ? '<span class="badge">' + r.q.topic.title + "</span> " : "") +
+        return "<li>" + (Q.mode !== "topic" ? '<span class="badge">' + topicOf(r.q) + "</span> " : "") +
           '<div class="m-q">' + r.q.q + "</div>" +
           '<div class="m-row"><span class="lbl">Tvoje odpověď</span><span class="bad">' + esc(r.given) + "</span></div>" +
           '<div class="m-row"><span class="lbl">Správně</span><span class="ok">' + correctOf(r.q) + "</span></div>" +
@@ -1081,12 +1135,12 @@ var DATA = /*DATA*/null;
   /* ---------- moje chyby ---------- */
   function renderMistakes(S) {
     view = "mistakes";
-    var qs = mistakesFor(S.key);
+    var qs = mistakesFor(S);
     app.innerHTML = crumbs(S, "Moje chyby") + "<h1>Moje chyby – " + S.name + "</h1>" + (qs.length
       ? '<p class="muted">Otázky, ve kterých byla naposledy chyba (' + qs.length + '). Po správné odpovědi ze seznamu zmizí. <button type="button" class="linkbtn" id="clr">Vymazat seznam</button></p><div id="pane"></div>'
       : '<div class="card"><p>Zatím tu nic není. Chyby z kvízů a testů se sem ukládají automaticky.</p><a class="btn primary" href="#/' + S.key + '">Na témata</a></div>');
     if (qs.length) {
-      startQuiz({ mount: $("#pane"), qs: qs, mode: "mistakes", subj: S.key, key: null, rebuild: function () { var x = mistakesFor(S.key); return x.length ? x : qs; } });
+      startQuiz({ mount: $("#pane"), qs: qs, mode: "mistakes", subj: S.key, key: null, rebuild: function () { var x = mistakesFor(S); return x.length ? x : qs; } });
       $("#clr").onclick = function () {
         if (!confirm("Opravdu vymazat seznam chyb pro " + S.name + "?")) return;
         var m = store.get("mist", {});

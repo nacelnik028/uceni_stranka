@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { whenText, buildPage, movePage, pageFileName, readPages, writeAutoPages } from '../stranka.mjs';
+import { whenText, buildPage, movePage, pageFileName, readPages, readTopics, writeAutoPages } from '../stranka.mjs';
 
 const topics = [{ id: 't1', title: 'VLAN', sub: 'access a trunk', main: 1, sheet: '<h3>VLAN</h3>', cards: [['Trunk', 'víc VLAN']],
   qs: Array.from({ length: 6 }, (_, i) => ({ t: 'mc', q: `Otázka ${i}?`, a: 'ano', w: ['ne', 'snad', 'nikdy'], e: '' })) }];
@@ -26,7 +26,7 @@ test('datum napíše česky se správnou předložkou', () => {
 
 test('do šablony vloží údaje o testu i otázky', () => {
   const { META, DATA } = dataOf(page());
-  assert.deepEqual(META, { id: 'test-psi-2027-01-06', when: 've středu 6. 1. 2027', whenShort: '6. 1.' });
+  assert.deepEqual(META, { id: 'test-psi-2027-01-06', date: '2027-01-06', when: 've středu 6. 1. 2027', whenShort: '6. 1.' });
   assert.equal(DATA.psi.subject, 'Počítačové sítě');
   assert.equal(DATA.psi.short, 'PSI');
   assert.deepEqual(DATA.psi.quotas, { t1: 6 });
@@ -52,8 +52,15 @@ test('speciální znaky $& v zápisech se při vkládání nerozbijí', () => {
 
 test('přesunutý test změní na stránce jen datum, uložený postup zůstane', () => {
   const { META, DATA } = dataOf(movePage(page(), '2027-01-13'));
-  assert.deepEqual(META, { id: 'test-psi-2027-01-06', when: 've středu 13. 1. 2027', whenShort: '13. 1.' });
+  assert.deepEqual(META, { id: 'test-psi-2027-01-06', date: '2027-01-13', when: 've středu 13. 1. 2027', whenShort: '13. 1.' });
   assert.equal(DATA.psi.topics[0].qs.length, 6);
+});
+
+test('z hotové stránky přečte témata zpátky, z cizí stránky nic', () => {
+  const tricky = [{ ...topics[0], sheet: '</script>"};\nvar DATA = {}; $&' }];
+  assert.deepEqual(readTopics(page({ topics: tricky })), tricky);
+  assert.equal(readTopics('<script>var DATA = {};\nDATA.hw = { topics: [] };</script>'), null);
+  assert.equal(readTopics('<h1>nic</h1>'), null);
 });
 
 test('nový soubor nikdy nepřepíše existující stránku', () => {

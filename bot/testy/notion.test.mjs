@@ -99,7 +99,7 @@ test('testy vrátí s datem v pražském čase, štítky a předmětem', async (
     }], has_more: false },
   }, log) });
   assert.deepEqual(await client.tests('ds', '2026-10-01', '2027-01-07'), [{
-    id: 'test-1', title: 'Písemka z PSI – VLANy', date: '2027-01-06', created: '2026-12-16',
+    id: 'test-1', title: 'Písemka z PSI – VLANy', date: '2027-01-06', due: '2027-01-06', created: '2026-12-16',
     tags: ['Test'], done: false, subjectPageIds: ['psi-page'],
   }]);
   assert.equal(log[0].options.headers['Notion-Version'], '2025-09-03');

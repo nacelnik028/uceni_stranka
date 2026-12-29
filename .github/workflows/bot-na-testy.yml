@@ -40,7 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -- 'test-*.html' data/test_prep_auto.js
+          git add -- 'test-*.html' data/test_prep_auto.js bot/videno.json
           if git diff --cached --quiet; then echo "Nic nového."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -17,7 +17,7 @@ export function whenText(iso) {
 }
 function meta(id, iso) {
   const [, month, day] = parts(iso);
-  return { id, when: whenText(iso), whenShort: `${day}. ${month}.` };
+  return { id, date: iso, when: whenText(iso), whenShort: `${day}. ${month}.` };
 }
 
 const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -43,6 +43,16 @@ export function buildPage({ test, subject, topics, file }) {
   return template
     .replace('/*META*/null', () => embed(meta(file.replace(/\.html$/, ''), test.date)))
     .replace('/*DATA*/null', () => embed(data));
+}
+
+/* Témata z hotové stránky. null = stránku nedělal bot nebo ji někdo přepsal ručně. */
+export function readTopics(html) {
+  try {
+    const [subject, ...others] = Object.values(JSON.parse(html.match(/^var DATA = (\{.*\});$/m)[1]));
+    return subject?.topics?.length && !others.length ? subject.topics : null;
+  } catch {
+    return null;
+  }
 }
 
 export function movePage(html, date) {

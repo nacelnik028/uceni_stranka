@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { format, sheetHtml, cleanQuestions, crossCheck, examQuotas, prepareTopics } from '../otazky.mjs';
+import { format, sheetHtml, cleanQuestions, crossCheck, examQuotas, prepareTopics, usableNotes } from '../otazky.mjs';
 import { NoNotesError } from '../chyby.mjs';
 
 const sources = [{ title: 'MAC tabulka', url: 'https://app.notion.com/p/mac' }];
@@ -122,7 +122,7 @@ test('z plánu a zápisů sestaví témata; do generování jdou jen vybrané z�
 
 test('bez použitelných zápisů skončí NoNotesError a model se nevolá', async () => {
   const ai = { json: async () => assert.fail('nemá se volat') };
-  await assert.rejects(prepareTopics(ai, { test: { title: 'Test z ELE', date: '2027-01-06' }, assignment: '', notes: [{ ...notes[0], text: 'krátké' }], since: null }), NoNotesError);
+  await assert.rejects(prepareTopics(ai, { test: { title: 'Test z ELE', date: '2027-01-06' }, assignment: '', notes: usableNotes({ test: {}, assignment: '', notes: [{ ...notes[0], text: 'krátké' }] }), since: null }), NoNotesError);
 });
 
 test('když k tématu žádný zápis nesedí, skončí NoNotesError místo vymýšlení', async () => {
@@ -132,8 +132,10 @@ test('když k tématu žádný zápis nesedí, skončí NoNotesError místo vym�
 test('podrobné zadání přímo ve stránce testu se použije jako zápis', async () => {
   const prompts = [];
   const answers = [() => ({ temata: [{ nazev: 'Flask', podtitul: '', hlavni: true, zapisy: [0] }] }), () => lesson(10), answerAll];
+  const vwa = { title: 'Test z VWA', date: '2027-01-11', url: 'https://app.notion.com/p/vwa' };
+  const assignment = 'Login v testu nebude. '.repeat(30);
   await prepareTopics({ json: async p => { prompts.push(p); return answers.shift()(p); } },
-    { test: { title: 'Test z VWA', date: '2027-01-11', url: 'https://app.notion.com/p/vwa' }, assignment: 'Login v testu nebude. '.repeat(30), notes, since: null });
+    { test: vwa, assignment, notes: usableNotes({ test: vwa, assignment, notes }), since: null });
   assert.ok(prompts[1].includes('Login v testu nebude.'));
 });
 
@@ -141,4 +143,34 @@ test('téma s málo ověřenými otázkami vypadne', async () => {
   const answers = [() => ({ temata: [{ nazev: 'A', podtitul: '', hlavni: true, zapisy: [0] }, { nazev: 'B', podtitul: '', hlavni: false, zapisy: [1] }] }), () => lesson(10), () => lesson(2), answerAll];
   const topics = await prepareTopics({ json: async p => answers.shift()(p) }, { test: { title: 'Test', date: '2027-01-06' }, assignment: '', notes, since: null });
   assert.deepEqual(topics.map(t => t.title), ['A']);
+});
+
+const have = [{ id: 't1', title: 'VLAN', qs: [{ t: 'mc', q: 'Kolik VLAN nese <b>access</b> port?' }] }, { id: 't3', title: 'MAC', qs: [] }];
+const added = { ...notes[0], marked: 'Trunk nese víc VLAN.\n[NOVÉ] - Uplink vede k dalšímu switchi.', fresh: '- Uplink vede k dalšímu switchi.' };
+const update = async lesson => {
+  const prompts = [];
+  const answers = [
+    () => ({ temata: [{ nazev: 'Uplink', podtitul: 'kam vede', hlavni: false, zapisy: [0] }] }),
+    () => ({ tahak: [], karticky: [], ...lesson }),
+    p => ({ odpovedi: [...p.matchAll(/\[(\d+)\][^\n]*\n(?:[A-D]\)[^\n]*\n)*?([A-D])\) nahoru/g)].map(m => ({ id: Number(m[1]), odpoved: m[2] })) }),
+  ];
+  const topics = await prepareTopics({ json: async p => { prompts.push(p); return answers.shift()(p); } }, { test: { title: 'Test', date: '2027-01-06' }, assignment: '', notes: [added], since: null, have });
+  return { topics, prompts };
+};
+
+test('z nových řádků přidá téma s dalším číslem a neopakuje otázky, které už na stránce jsou', async () => {
+  const { topics, prompts } = await update({ otazky: [
+    mc({ otazka: 'Kam vede uplink?', spravne: 'nahoru', spatne: ['a', 'b', 'c'] }),
+    mc({ otazka: 'Kolik VLAN nese **access** port?', spravne: 'nahoru', spatne: ['a', 'b', 'c'] }),
+  ] });
+  assert.deepEqual(topics.map(topic => [topic.id, topic.title, topic.qs.map(q => q.q)]), [['t4', 'Uplink', ['Kam vede uplink?']]]);
+  assert.ok(prompts[0].includes('VLAN; MAC') && prompts[0].includes('– - Uplink vede'));
+  assert.ok(prompts[1].includes('[NOVÉ] - Uplink') && prompts[1].includes('- Kolik VLAN nese access port?'));
+  assert.ok(!prompts[2].includes('[NOVÉ]'));
+});
+
+test('když nové řádky nic nepřinesou, nepřidá nic a neskončí chybou', async () => {
+  assert.deepEqual((await update({ otazky: [] })).topics, []);
+  const nothing = { json: async () => ({ temata: [] }) };
+  assert.deepEqual(await prepareTopics(nothing, { test: { title: 'Test', date: '2027-01-06' }, assignment: '', notes: [added], since: null, have }), []);
 });

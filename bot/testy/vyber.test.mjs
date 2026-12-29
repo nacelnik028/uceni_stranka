@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { dueTomorrow } from '../vyber.mjs';
 import { pragueDate, daysBetween, addDays, upcomingTests, resolveSubject, findExistingPage, previousTestDate } from '../vyber.mjs';
 
 const make = extra => ({ id: 'a', title: 'Test z PSI', date: '2027-01-06', created: '2026-12-16', tags: ['Test'], done: false, subjectPageIds: [], ...extra });
@@ -64,4 +65,14 @@ test('předchozí test stejného předmětu slouží jako hranice nové látky',
 test('neznámý propojený předmět dostane zkratku použitelnou v adrese', () => {
   const pages = [{ id: 'x', name: 'Práce (dílny)' }];
   assert.deepEqual(resolveSubject(make({ subjectPageIds: ['x'] }), pages), { code: 'PRACEDILNY', name: 'Práce (dílny)', pageId: 'x' });
+});
+
+test('na zítra připomene jen neodškrtnuté úkoly a projekty', () => {
+  const item = extra => ({ title: 'x', tags: ['Úkol'], done: false, due: '2027-01-06', ...extra });
+  const tasks = dueTomorrow([
+    item({ title: 'úkol' }), item({ title: 'projekt', tags: ['Projekt'] }),
+    item({ title: 'hotový', done: true }), item({ title: 'pozdější', due: '2027-01-07' }), item({ title: 'dnešní', due: '2027-01-05' }),
+    item({ title: 'test', tags: ['Test', 'Úkol'] }), item({ title: 'změna rozvrhu', tags: ['Změna rozvrhu'] }), item({ title: 'bez štítku', tags: [] }),
+  ], '2027-01-05');
+  assert.deepEqual(tasks.map(task => task.title), ['úkol', 'projekt']);
 });
