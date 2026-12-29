@@ -26,6 +26,7 @@ procvicovna-github/
 │   ├── study_guides.js
 │   └── test_prep.js, test_prep_auto.js
 ├── bot/                      # bot na testy, viz docs/BOT.md
+├── discord_bot/              # zapisování do Notionu z Discordu
 ├── .github/workflows/bot-na-testy.yml
 ├── scripts/
 │   ├── validate_questions.js

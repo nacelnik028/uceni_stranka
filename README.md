@@ -150,6 +150,8 @@ Bot každý den odpoledne přečte databázi „Testy & úkoly“ v Notionu. Pro
 
 Běží na GitHub Actions a otázky píše Gemini, obojí zdarma. Nastavení, limity a řešení potíží: [`docs/BOT.md`](docs/BOT.md). Kontrola: `node --test "bot/testy/*.test.mjs"`.
 
+Testy a úkoly jde do Notionu zapisovat i z Discordu (`/zapis zítra test z matiky`) a zeptat se, kdy se píše (`/kdy píšeme ze PSI`). Zapnutí a popis: [`discord_bot/README.md`](discord_bot/README.md).
+
 ## Struktura projektu
 
 ```text
@@ -189,6 +191,8 @@ procvicovna-github/
 │
 ├── bot/                               # bot, který z Notionu připraví stránku na test (docs/BOT.md)
 ├── .github/workflows/bot-na-testy.yml # denní spouštění bota
+├── discord_bot/                       # zapisování do Notionu z Discordu (discord_bot/README.md)
+├── .github/workflows/discord-bot.yml  # jeho nasazení na Cloudflare
 │
 ├── scripts/
 │   └── validate_questions.js          # validace všech aktivních dat

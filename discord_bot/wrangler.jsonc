@@ -1,0 +1,9 @@
+{
+  // Discord bot na zapisování testů a úkolů, viz README.md. Nasazuje ho .github/workflows/discord-bot.yml.
+  "name": "skolni-bot",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}
