@@ -76,6 +76,23 @@ test('když model jen padá, není to ani limit, ani špatné nastavení', async
   await assert.rejects(client.json('x', {}), error => !(error instanceof QuotaError) && !(error instanceof SetupError));
 });
 
+test('každý dotaz i čekání zapíše do výpisu, bez klíče a bez textu zadání', async () => {
+  const lines = [];
+  const { client } = setup([() => limit('17s'), () => ok({})], { log: line => lines.push(line) });
+  await client.json('tajne zadani', {});
+  assert.match(lines[0], /a: 429 .*PerMinute.*čekám 18 s/);
+  assert.match(lines[1], /a: 200/);
+  assert.ok(!lines.join().includes('tajny-klic') && !lines.join().includes('tajne zadani'));
+});
+
+test('když se spojení zasekne nebo spadne, zkusí to znovu', async () => {
+  const lines = [];
+  const { client, calls } = setup([() => { throw new DOMException('vypršel čas', 'TimeoutError'); }, () => ok({ x: 3 })], { log: line => lines.push(line) });
+  assert.deepEqual(await client.json('x', {}), { x: 3 });
+  assert.ok(calls[0].request.signal instanceof AbortSignal);
+  assert.match(lines[0], /TimeoutError/);
+});
+
 test('odmítnutý klíč řekne i důvod od Googlu, ale klíč neprozradí', async () => {
   const { client } = setup([() => new Response(JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'Project of tajny-klic was denied access.', details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'ACCESS_DENIED' }] } }), { status: 403 })]);
   await assert.rejects(client.json('x', {}), error => error instanceof SetupError

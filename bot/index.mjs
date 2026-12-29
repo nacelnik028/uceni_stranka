@@ -42,7 +42,7 @@ export async function prepare({ root, today, notion, ai, settings, manual = fals
       continue;
     }
     try {
-      const entry = await createPage({ root, test, subject, notion, ai, auto, since: previousTestDate(tests, test, subject.code, subjectPages) });
+      const entry = await createPage({ root, test, subject, notion, ai, auto, log, since: previousTestDate(tests, test, subject.code, subjectPages) });
       items.push({ kind: 'nova', ...base, file: entry.soubor, questions: entry.otazek });
     } catch (error) {
       if (error instanceof SetupError) throw error;
@@ -71,9 +71,10 @@ function moveChangedTests(root, auto, tests) {
   if (changed) writeAutoPages(root, auto);
 }
 
-async function createPage({ root, test, subject, notion, ai, auto, since }) {
+async function createPage({ root, test, subject, notion, ai, auto, since, log }) {
   const own = await notion.readTree(test.id, test.title);
   const { notes } = subject.pageId ? await notion.readTree(subject.pageId, subject.code) : { notes: [] };
+  log(`${subject.code} ${test.date}: ${notes.length + own.notes.length} zápisů, zadání ${own.text.length} znaků`);
   const topics = await prepareTopics(ai, {
     test: { ...test, url: `https://app.notion.com/p/${test.id.replaceAll('-', '')}` },
     assignment: own.text, notes: [...own.notes, ...notes], since,
@@ -104,7 +105,7 @@ export async function runPrepare({ root, env, settings, fetch = globalThis.fetch
     const items = await prepare({
       root, today, manual, settings: { ...settings, dniPredem },
       notion: new NotionClient({ token: env.NOTION_TOKEN.trim(), fetch }),
-      ai: new GeminiClient({ key: env.GEMINI_API_KEY.trim(), models: settings.modely, fetch }),
+      ai: new GeminiClient({ key: env.GEMINI_API_KEY.trim(), models: settings.modely, fetch, log: console.log }),
     });
     const message = buildMessage(items, settings.web)
       ?? (manual ? statusMessage(`Bot běží. Na dalších ${dniPredem} dní nemáš v Notionu žádný test.`) : null);
