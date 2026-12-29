@@ -31,7 +31,7 @@ export async function prepare({ root, today, notion, ai, settings, manual = fals
   let quotaGone = false;
   for (const test of upcomingTests(tests, today, horizon)) {
     const subject = resolveSubject(test, subjectPages);
-    const base = { code: subject?.code ?? null, title: test.title, daysLeft: test.daysLeft };
+    const base = { code: subject?.code ?? null, title: test.title, date: test.date, daysLeft: test.daysLeft };
     // co chybí, to stačí připomenout na začátku, den předem a u čerstvě zapsaného testu
     const remind = manual || test.daysLeft === 1 || test.daysLeft === horizon || daysBetween(test.created, today) <= 1;
     if (!subject) {

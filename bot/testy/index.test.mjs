@@ -35,7 +35,7 @@ const noAi = { json: async () => assert.fail('Gemini se nemá volat') };
 test('na nový test vytvoří stránku a zapíše ji do seznamu', async () => {
   const dir = root();
   const items = await prepare({ root: dir, today: '2027-01-01', notion: notion([psi()]), ai: ai(), settings });
-  assert.deepEqual(items, [{ kind: 'nova', code: 'PSI', title: 'Písemka z PSI – VLANy & spol.', daysLeft: 5, file: 'test-psi-2027-01-06.html', questions: 8 }]);
+  assert.deepEqual(items, [{ kind: 'nova', code: 'PSI', title: 'Písemka z PSI – VLANy & spol.', date: '2027-01-06', daysLeft: 5, file: 'test-psi-2027-01-06.html', questions: 8 }]);
   assert.ok(readFileSync(path.join(dir, 'test-psi-2027-01-06.html'), 'utf8').includes('ve středu 6. 1. 2027'));
   assert.deepEqual(readPages(dir).auto, [{
     soubor: 'test-psi-2027-01-06.html', nazev: 'Počítačové sítě – VLAN & trunk', datum: '2027-01-06', predmety: ['Počítačové sítě'],
@@ -176,7 +176,7 @@ test('úkol na zítra dá do zprávy, ale jeho název nevypíše do veřejného 
   const fetch = async url => Response.json({ results: String(url).includes('ds-testy') ? [page] : [], has_more: false });
   await runPrepare({ root: dir, env: env({ ZPRAVA: file }), settings: { ...settings, web: 'https://example.github.io/' }, today: '2027-01-02', fetch });
   const { message } = JSON.parse(readFileSync(file, 'utf8'));
-  assert.match(message.content, /Tajný úkol · \[odškrtnout\]\(<https:\/\/app\.notion\.com\/p\/u1>\)/);
+  assert.match(message.embeds[0].description, /Tajný úkol · \[odškrtnout\]\(https:\/\/app\.notion\.com\/p\/u1\)/);
   assert.ok(lines.length && !lines.join().includes('Tajný'));
 });
 
@@ -202,7 +202,7 @@ test('nový zápis přidá na stránku jako další téma a staré otázky nech�
   const dir = await withPage();
   const before = readTopics(pageOf(dir));
   const items = await prepare({ root: dir, today: '2027-01-02', notion: withNotes([note, arp]), ai: updateAi(), settings });
-  assert.deepEqual(items, [{ kind: 'davka', code: 'PSI', title: 'Písemka z PSI – VLANy & spol.', daysLeft: 4, file: 'test-psi-2027-01-06.html', questions: 11, added: 3, topic: 't2' }]);
+  assert.deepEqual(items, [{ kind: 'davka', code: 'PSI', title: 'Písemka z PSI – VLANy & spol.', date: '2027-01-06', daysLeft: 4, file: 'test-psi-2027-01-06.html', questions: 11, added: 3, topic: 't2' }]);
   const after = readTopics(pageOf(dir));
   assert.deepEqual(after.slice(0, 1), before);
   assert.deepEqual([after[1].id, after[1].title, after[1].added, after[1].qs.length], ['t2', 'ARP', '2. 1.', 3]);
