@@ -61,7 +61,8 @@ export function cleanQuestions(raw, sources, seen = new Set()) {
       }
     } else if (item.typ === 'doplneni') {
       // odpověď ve tvaru značky (<h1>) by kontrola na stránce neuměla porovnat
-      const answers = (item.odpovedi || []).map(answer => String(answer).trim()).filter(answer => answer && !/[<>]/.test(answer) && Norm.base(answer));
+      const answers = [...new Set((item.odpovedi || []).map(answer => String(answer).replace(/`|\*\*/g, '').trim()))]
+        .filter(answer => answer && !/[<>]/.test(answer) && Norm.base(answer));
       if (answers.length && question.includes('___')) {
         made = { t: 'fill', q: format(question), a: answers, e: why };
         if (answers.some(answer => /\d/.test(answer) || answer.length < 6 || answer === answer.toUpperCase())) made.exact = 1;

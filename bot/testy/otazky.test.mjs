@@ -50,6 +50,11 @@ test('zahodí vadné otázky: málo možností, shodné možnosti, prázdná odp
   assert.deepEqual(kept.map(q => q.q), ['Podle čeho se switch učí?']);
 });
 
+test('uznávané odpovědi zbaví značek formátování a opakování', () => {
+  const [question] = cleanQuestions([fill({ otazka: 'Port zapne ___.', odpovedi: ['no shutdown', '`no shutdown`', '**no shut**'] })], sources);
+  assert.deepEqual(question.a, ['no shutdown', 'no shut']);
+});
+
 test('slovní doplňovačka má toleranci překlepu, zkratka a číslo ne', () => {
   const [word, code] = cleanQuestions([fill({ otazka: 'Rozeslání všem je ___.', odpovedi: ['flooding'] }), fill({ otazka: 'Tag je ___.', odpovedi: ['802.1Q'] })], sources);
   assert.equal(word.exact, undefined);
