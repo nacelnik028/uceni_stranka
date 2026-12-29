@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker, { pragueNow } from '../src/index.mjs';
+import { calendarMessage } from '../src/kalendar.mjs';
 
 const OWNER = '111', NOW = Date.UTC(2027, 0, 4, 15); // pondělí 4. 1. 2027, 16:00 v Praze
 const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
 const hex = bytes => Buffer.from(bytes).toString('hex');
 const PUBLIC_KEY = hex(await crypto.subtle.exportKey('raw', keys.publicKey));
-const env = { PUBLIC_KEY, OWNER_ID: OWNER, NOTION_TOKEN: 'tajne' };
+const KALENDAR = 'https://discord.com/api/v10/webhooks/5/klic/messages/7';
+const env = { PUBLIC_KEY, OWNER_ID: OWNER, NOTION_TOKEN: 'tajne', GUILD_ID: '500', KALENDAR };
 
 const page = (id, name, extra = {}) => ({ id, url: `https://notion.so/${id}`, properties: { Name: { type: 'title', title: [{ plain_text: name }] }, ...extra } });
 const SUBJECTS = [page('psi-1', 'PSI'), page('cjl-1', 'ČJL'), page('nej-1', 'NEJ')];
 
 /* Pošle botovi podepsanou zprávu; síť je nahrazená: Notion a úprava zprávy na Discordu. */
-async function send(body, { existing = [], blocks = {}, queryFails, create, now = NOW, signWith = keys.privateKey } = {}) {
+async function send(body, { existing = [], blocks = {}, queryFails, create, trash, parent = '27dbceb1-e413-8051-83ab-000bcbd409cc', now = NOW, with: setup = env, signWith = keys.privateKey } = {}) {
   const timestamp = '1', text = JSON.stringify({ application_id: '9', token: 'zeton', user: { id: OWNER }, ...body });
   const signature = hex(await crypto.subtle.sign('Ed25519', signWith, new TextEncoder().encode(timestamp + text)));
   const calls = [], jobs = [], realFetch = globalThis.fetch, realNow = Date.now;
@@ -25,23 +27,29 @@ async function send(body, { existing = [], blocks = {}, queryFails, create, now 
     if (call.url.endsWith('/query') && !queryFails) return Response.json({ results: existing });
     if (call.url.includes('/children')) return Response.json({ results: (blocks[call.url.split('/').at(-2)] ?? []).map(text => ({ type: 'paragraph', paragraph: { rich_text: [{ plain_text: text }] } })) });
     if (queryFails) return new Response('ne', { status: 500 });
+    if (call.url.includes('/v1/pages/')) {
+      if (trash && call.method === 'PATCH') return trash();
+      return Response.json({ ...existing.find(p => call.url.endsWith(p.id)), parent: { type: 'data_source_id', data_source_id: parent } });
+    }
     return create ? create(call) : Response.json(page('nova', call.body.properties.Name.title[0].text.content));
   };
   try {
-    const response = await worker.fetch(new Request('https://bot.example/', { method: 'POST', body: text, headers: { 'X-Signature-Ed25519': signature, 'X-Signature-Timestamp': timestamp } }), env, { waitUntil: job => jobs.push(job) });
+    const response = await worker.fetch(new Request('https://bot.example/', { method: 'POST', body: text, headers: { 'X-Signature-Ed25519': signature, 'X-Signature-Timestamp': timestamp } }), setup, { waitUntil: job => jobs.push(job) });
     const reply = response.headers.get('content-type')?.includes('json') ? await response.json() : null;
     await Promise.all(jobs);
-    const edit = calls.find(call => call.url.includes('discord.com'));
+    const edit = calls.find(call => call.url.endsWith('/@original'));
+    const calendar = calls.find(call => call.url === KALENDAR);
+    const trashed = calls.filter(call => call.url.includes('/v1/pages/') && call.method === 'PATCH');
     const created = calls.filter(call => call.url.endsWith('/v1/pages')).map(call => call.body);
-    return { status: response.status, reply, data: reply?.data, calls, edit, created };
+    return { status: response.status, reply, data: reply?.data, calls, edit, calendar, trashed, created };
   } finally { globalThis.fetch = realFetch; Date.now = realNow; }
 }
 const write = (text, options) => send({ type: 2, data: { name: 'zapis', options: [{ name: 'co', value: text }] } }, options);
-const click = (data, label, { values, ...options } = {}) => {
+const click = (data, label, { values, by, ...options } = {}) => {
   const parts = data.components.flatMap(row => row.components);
   const part = values ? parts.find(p => p.type === 3) : parts.find(p => p.label === label);
   assert.ok(part, `chybí ${label ?? 'nabídka'}: ${JSON.stringify(parts)}`);
-  return send({ type: 3, message: { content: data.content }, data: { custom_id: part.custom_id, values } }, options);
+  return send({ type: 3, ...by, message: { content: data.content, components: data.components, interaction_metadata: { user: { id: by?.invoker ?? OWNER } } }, data: { custom_id: part.custom_id, values } }, options);
 };
 const labels = data => data.components.flatMap(row => row.components).filter(p => p.type === 2).map(p => p.label);
 const select = data => data.components.flatMap(row => row.components).find(p => p.type === 3);
@@ -62,17 +70,17 @@ test('otevření adresy v prohlížeči nic neprozradí', async () => {
 
 test('cizí člověk zapisovat nemůže', async () => {
   const foreign = await send({ type: 2, user: undefined, member: { user: { id: '222' } }, data: { name: 'zapis', options: [{ name: 'co', value: 'zítra test z PSI' }] } });
-  assert.match(foreign.data.content, /jen do Notionu svého majitele/);
+  assert.match(foreign.data.content, /majitel/);
   assert.equal(foreign.data.flags, 64);
   const button = await send({ type: 3, user: { id: '222' }, message: { content: '> zítra test z PSI' }, data: { custom_id: 'u|abc|' } });
-  assert.match(button.data.content, /majitele/);
+  assert.match(button.data.content, /majitel/);
   assert.equal(button.calls.length, 0);
 });
 
-test('věta se ukáže jako návrh jen pro mě a nic se zatím neuloží', async () => {
+test('věta se ukáže jako veřejný návrh a nic se zatím neuloží', async () => {
   const { reply, data, calls } = await write('další hodinu PSI píšu test z DHCP');
   assert.equal(reply.type, 4);
-  assert.equal(data.flags, 64);
+  assert.equal(data.flags, undefined); // vidí všichni
   assert.equal(data.content, '> další hodinu PSI píšu test z DHCP');
   assert.deepEqual(data.embeds.map(e => [e.title, e.description]), [['Test z PSI – DHCP', 'Test · st 6. 1. 2027 · 8:50–9:35']]);
   assert.deepEqual(labels(data), ['Uložit', 'Zrušit']);
@@ -178,7 +186,7 @@ test('Zrušit nic neuloží', async () => {
   const first = await write('další hodinu PSI píšu test z DHCP');
   const { reply, calls } = await click(first.data, 'Zrušit');
   assert.equal(reply.type, 7);
-  assert.deepEqual([reply.data.content, reply.data.embeds, reply.data.components], ['Zrušeno, nic se neuložilo.', [], []]);
+  assert.deepEqual([reply.data.content, reply.data.embeds, reply.data.components], ['Zrušeno, nic se nezměnilo.', [], []]);
   assert.equal(calls.length, 0);
 });
 
@@ -237,4 +245,126 @@ test('otázka napsaná omylem do /zapis se nezapisuje, ale zodpoví', async () =
   const { reply, edit } = await write('kdy píšeme ze PSI', { existing: [planned('b', 'Test z PSI – DHCP', '2027-01-06')] });
   assert.equal(reply.type, 5);
   assert.match(edit.body.content, /^\*\*st 6\. 1\.\*\* \(za 2 dny\)/);
+});
+
+/* ---------- /help ---------- */
+
+test('/help vypíše všechny příkazy', async () => {
+  const { reply, data, calls } = await send({ type: 2, data: { name: 'help' } });
+  assert.equal(reply.type, 4);
+  assert.equal(data.flags, undefined);
+  for (const name of ['zapis', 'kdy', 'smaz', 'help']) assert.ok(data.embeds[0].description.includes(`**/${name}**`), name);
+  assert.equal(calls.length, 0);
+});
+
+/* ---------- /smaz ---------- */
+
+const remove = (text, options, who = {}) => send({ type: 2, ...who, data: { name: 'smaz', options: text ? [{ name: 'co', value: text }] : undefined } }, options);
+const mat = planned('m', 'Test z MAT – rovnice', '2027-01-08');
+/* člen serveru, kterému Discord příkaz povolil podle role */
+const member = (id = '222', guild = '500') => ({ user: undefined, member: { user: { id } }, guild_id: guild, authorizing_integration_owners: { 0: guild } });
+
+test('/smaz se nejdřív zeptá, pak přesune do koše a opraví kalendář', async () => {
+  const asked = await remove('test z MAT', { existing: [mat] });
+  assert.deepEqual(asked.reply, { type: 5 });
+  assert.equal(asked.edit.body.content, 'Smazat „Test z MAT – rovnice“ (pá 8. 1.)?');
+  assert.deepEqual(labels(asked.edit.body), ['Smazat', 'Zrušit']);
+  assert.equal(asked.trashed.length, 0);
+  const done = await click(asked.edit.body, 'Smazat', { existing: [mat] });
+  assert.deepEqual([done.reply.type, done.data.components], [7, []]);
+  assert.deepEqual(done.trashed.map(c => [c.url, c.body]), [['https://api.notion.com/v1/pages/m', { in_trash: true }]]);
+  assert.match(done.edit.body.content, /^Smazáno: „Test z MAT – rovnice“\..*koš/);
+  assert.ok(!done.calendar.body.embeds[0].description.includes('rovnice')); // i když ho Notion ještě chvíli vrací
+});
+
+test('/smaz dá při víc položkách vybrat', async () => {
+  const existing = [mat, planned('n', 'Test z MAT – funkce', '2027-01-15')];
+  const asked = await remove('test z MAT', { existing });
+  assert.deepEqual(select(asked.edit.body).options, [
+    { value: 'm', label: 'Test z MAT – rovnice', description: 'pá 8. 1.' }, { value: 'n', label: 'Test z MAT – funkce', description: 'pá 15. 1.' }]);
+  const picked = await click(asked.edit.body, null, { values: ['n'], existing });
+  assert.equal(picked.data.content, 'Smazat „Test z MAT – funkce“ (pá 15. 1.)?');
+  const done = await click(picked.data, 'Smazat', { existing });
+  assert.equal(done.trashed[0].url, 'https://api.notion.com/v1/pages/n');
+  assert.equal((await remove('test z MAT')).edit.body.content, 'MAT: v Notionu nemáš žádný nadcházející test.');
+});
+
+test('mazat smí majitel a ten, komu to na serveru dovolila role', async () => {
+  const existing = [mat];
+  const asked = await remove('test z MAT', { existing }, member());
+  assert.deepEqual(labels(asked.edit.body), ['Smazat', 'Zrušit']);
+  const own = await click(asked.edit.body, 'Smazat', { existing, by: { ...member(), invoker: '222' } });
+  assert.equal(own.trashed.length, 1);
+  const other = await click(asked.edit.body, 'Smazat', { existing, by: { ...member('333'), invoker: '222' } });
+  assert.deepEqual([other.trashed.length, other.data.flags], [0, 64]);
+  // na cizím serveru si může správce příkaz povolit sám, tam ale neplatí
+  for (const who of [member('222', '999'), { ...member(), authorizing_integration_owners: { 1: '222' } }, { user: { id: '222' } }]) {
+    const refused = await remove('test z MAT', { existing }, who);
+    assert.match(refused.data.content, /majitel/);
+    assert.equal(refused.calls.length, 0);
+  }
+  // dokud bot nezná server majitele, nepustí nikoho cizího
+  const { GUILD_ID, ...noServer } = env;
+  const early = await remove('test z MAT', { existing, with: noServer }, { user: { id: '222' }, authorizing_integration_owners: {} });
+  assert.match(early.data.content, /majitel/);
+  // role na mazání nedovoluje zapisovat
+  assert.match((await send({ type: 2, ...member(), data: { name: 'zapis', options: [{ name: 'co', value: 'zítra test z PSI' }] } })).data.content, /majitel/);
+});
+
+test('/smaz nesmaže stránku mimo Testy a úkoly a chybějící právo pojmenuje', async () => {
+  const asked = await remove('test z MAT', { existing: [mat] });
+  const notes = await click(asked.edit.body, 'Smazat', { existing: [mat], parent: '692bceb1-e413-838f-9884-0786552534d0' });
+  assert.equal(notes.trashed.length, 0);
+  assert.match(notes.edit.body.content, /Nesmazalo se/);
+  const denied = await click(asked.edit.body, 'Smazat', { existing: [mat], trash: () => Response.json({}, { status: 403 }) });
+  assert.match(denied.edit.body.content, /Update content/);
+  assert.deepEqual(labels(denied.edit.body), ['Zkusit znovu', 'Zrušit']);
+});
+
+/* ---------- kalendář ---------- */
+
+test('kalendář ukáže měsíc s vyznačenými dny a seznam po týdnech', () => {
+  const { embeds: [card] } = calendarMessage([
+    { title: 'Písemka z PSI', url: 'https://notion.so/a', start: '2027-01-06T08:50:00.000+01:00', test: true },
+    { title: 'DÚ z NEJ', url: 'https://notion.so/b', start: '2027-01-08', test: false },
+    { title: 'Test z VWA', url: 'https://notion.so/c', start: '2027-01-11', test: true },
+    { title: 'Projekt', url: 'https://notion.so/d', start: '2027-02-03', test: false },
+  ], '2027-01-04T16:00');
+  assert.equal(card.description, [
+    '```', 'Leden 2027', ' po  út  st  čt  pá  so  ne',
+    '                  1   2   3', '  4   5 [ 6]  7 ( 8)  9  10', '[11] 12  13  14  15  16  17', ' 18  19  20  21  22  23  24', ' 25  26  27  28  29  30  31', '',
+    'Únor 2027', ' po  út  st  čt  pá  so  ne',
+    '  1   2 ( 3)  4   5   6   7', '  8   9  10  11  12  13  14', ' 15  16  17  18  19  20  21', ' 22  23  24  25  26  27  28',
+    '```', '[ ] test   ( ) úkol',
+    '### Tento týden', '📝 **st 6. 1. v 8:50** – [Písemka z PSI](https://notion.so/a)', '📌 **pá 8. 1.** – [DÚ z NEJ](https://notion.so/b)',
+    '### Příští týden', '📝 **po 11. 1.** – [Test z VWA](https://notion.so/c)',
+    '### Týden od 1. 2.', '📌 **st 3. 2.** – [Projekt](https://notion.so/d)',
+  ].join('\n'));
+});
+
+test('kalendář je i prázdný a dlouhý se vejde do zprávy', () => {
+  const empty = calendarMessage([], '2026-12-29T21:00').embeds[0].description;
+  assert.ok(empty.includes('Prosinec 2026') && empty.endsWith('Nic tě nečeká.'));
+  const many = Array.from({ length: 50 }, (_, i) => ({ title: '*x*'.repeat(60), url: `https://notion.so/${'a'.repeat(40)}`, start: `2027-01-${String(5 + (i % 20)).padStart(2, '0')}`, test: true }));
+  const { description } = calendarMessage(many, '2027-01-04T16:00').embeds[0];
+  assert.ok(description.length <= 4096);
+  assert.match(description, /a další \d+$/);
+});
+
+test('kalendář se přepíše po uložení i sám podle plánu, chyba Notionu ho nesmaže', async () => {
+  const first = await write('další hodinu PSI píšu test z DHCP');
+  const { calendar } = await click(first.data, 'Uložit', { existing: [mat], create: () => Response.json(planned('nova', 'Test z PSI – DHCP', '2027-01-06T08:50:00.000+01:00')) });
+  assert.equal(calendar.method, 'PATCH');
+  const text = calendar.body.embeds[0].description;
+  assert.ok(text.indexOf('Test z PSI – DHCP') < text.indexOf('Test z MAT – rovnice') && text.includes('Test z PSI – DHCP')); // nový hned a na správném místě
+
+  const plan = async (environment, answer) => {
+    const urls = [], jobs = [], realFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => { urls.push([init?.method, String(url)]); return String(url).includes('notion') ? answer() : Response.json({}); };
+    try { await worker.scheduled({}, environment, { waitUntil: job => jobs.push(job) }); await Promise.all(jobs); } finally { globalThis.fetch = realFetch; }
+    return urls;
+  };
+  assert.deepEqual((await plan(env, () => Response.json({ results: [mat] }))).at(-1), ['PATCH', KALENDAR]);
+  assert.ok(!(await plan(env, () => new Response('', { status: 500 }))).some(([, url]) => url === KALENDAR));
+  assert.deepEqual(await plan({ ...env, KALENDAR: undefined }, () => Response.json({ results: [] })), []);
 });

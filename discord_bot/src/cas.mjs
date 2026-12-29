@@ -13,9 +13,12 @@ export function pragueNow(ms) {
   return new Date(ms + (summer ? 2 : 1) * 3600000).toISOString().slice(0, 16);
 }
 
+/* Date z Notionu (den, nebo čas s posunem) → pražský „2027-01-06“ nebo „2027-01-06T08:50“ */
+export const wallTime = start => (start.length > 10 ? pragueNow(Date.parse(start)) : start);
+
 /* Date z Notionu → „st 6. 1. v 8:50“ a „za 2 dny“ */
 export function describeDate(start, today) {
-  const wall = start.length > 10 ? pragueNow(Date.parse(start)) : start;
+  const wall = wallTime(start);
   const date = new Date(`${wall.slice(0, 10)}T00:00:00Z`);
   const days = Math.round((date - new Date(`${today}T00:00:00Z`)) / 86400000);
   const time = wall.length > 10 ? ` v ${wall.slice(11).replace(/^0/, '')}` : '';

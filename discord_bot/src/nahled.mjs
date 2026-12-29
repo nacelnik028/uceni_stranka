@@ -4,7 +4,6 @@ import './rozbor.js';
 const { rozborVety, predmetyVety } = globalThis;
 const SUBJECT_OPTIONS = [...JSON.parse(predmetyVety).map(({ kod, nazev }) => ({ value: kod, label: `${kod} – ${nazev}` })), { value: '-', label: 'bez předmětu' }];
 
-export const PRIVATE = 64;
 export const button = (label, custom_id, style) => ({ type: 2, style, label, custom_id });
 export const row = (...components) => ({ type: 1, components });
 export const cancel = button('Zrušit', 'z', 2);
@@ -23,7 +22,7 @@ export function unpack(time, picks) {
 
 export const parse = (text, { now, picks }) => JSON.parse(rozborVety(text, now, JSON.stringify(picks)));
 
-const menu = (custom_id, placeholder, options) => row({ type: 3, custom_id, placeholder, options: options.slice(0, 25) });
+export const menu = (custom_id, placeholder, options) => row({ type: 3, custom_id, placeholder, options: options.slice(0, 25) });
 const termMenu = (state, i, item, placeholder) => menu(`t|${state}|${i}`, placeholder, item.moznosti.map((label, value) => ({ value: String(value), label: label.slice(0, 100) })));
 
 export function preview(text, stateObject) {
@@ -50,5 +49,5 @@ export function preview(text, stateObject) {
     components = [row(button('Uložit', `u|${state}`, 3), cancel)];
     if (items.length === 1 && items[0].moznosti.length > 1) components.push(termMenu(state, 0, items[0], 'Jiný termín'));
   }
-  return { content: `> ${text}`, embeds, components, flags: PRIVATE, allowed_mentions: { parse: [] } };
+  return { content: `> ${text}`, embeds, components };
 }

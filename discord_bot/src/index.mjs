@@ -1,13 +1,14 @@
-/* Discord bot na Cloudflare Workers: /zapis uloží test nebo úkol do Notionu, /kdy řekne, kdy a na co se píše. */
+/* Discord bot na Cloudflare Workers: zapisuje testy a úkoly do Notionu, hledá v nich, maže je a drží kalendář. */
 import { describeDate, pragueNow } from './cas.mjs';
-import { button, cancel, pack, parse, preview, PRIVATE, row, unpack } from './nahled.mjs';
+import { refreshCalendar } from './kalendar.mjs';
+import { button, cancel, menu, pack, parse, preview, row, unpack } from './nahled.mjs';
 import { openNotion, titleOf } from './notion.mjs';
+import { help } from './prikazy.mjs';
+import { clip, escape, plain } from './text.mjs';
 
 export { pragueNow };
 
-const plain = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
-const escape = text => text.replace(/[\\[\]*_~`|<>]/g, '\\$&');
-const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+const PRIVATE = 64;
 
 async function signed(request, body, publicKey) {
   const signature = request.headers.get('X-Signature-Ed25519'), timestamp = request.headers.get('X-Signature-Timestamp');
@@ -38,11 +39,12 @@ async function save(interaction, env, text, state, force) {
     if (similar !== undefined) {
       return await edit(interaction, { content: `${content}Na ten den už máš „${escape(similar)}“. Uložit i tak?`, components: [row(button('Uložit i tak', `i|${pack(state)}`, 3), cancel)] });
     }
-    return await edit(interaction, {
+    await edit(interaction, {
       content: content + (saved.length ? 'Uloženo do Notionu.' : 'Tohle už v Notionu je, podruhé to neukládám.'),
       embeds: [...saved, ...existing].map(page => ({ title: clip(titleOf(page), 200), url: page.url })),
       components: [],
     });
+    return await refreshCalendar(env, { added: saved });
   } catch (error) {
     const reason = error.status === 403 ? 'Bot nemá v Notionu právo zapisovat. U integrace „Bot na uceni“ zapni Insert content.' : error.message;
     return edit(interaction, { content: `${content}Neuložilo se to. ${reason}`, components: [row(button('Zkusit znovu', `${force ? 'i' : 'u'}|${pack(state)}`, 1), cancel)] });
@@ -58,35 +60,83 @@ function questionFor(text, now) {
   return { tags, subject, today: now.slice(0, 10) };
 }
 
+function nothing({ tags, subject }) {
+  const what = tags.length === 1 ? 'žádný nadcházející test' : tags.length === 2 ? 'žádný nadcházející úkol' : 'nic nadcházejícího';
+  return subject ? `${subject.predmet}: v Notionu nemáš ${what}.` : `V Notionu nemáš ${what}.`;
+}
+
 async function answer(interaction, env, text, now) {
-  const { tags, subject, today } = questionFor(text, now);
+  const question = questionFor(text, now);
   let content;
   try {
-    const items = await openNotion(env.NOTION_TOKEN).upcoming({ tags, subject, today });
+    const items = await openNotion(env.NOTION_TOKEN).upcoming(question);
     content = items.map(({ title, url, start, test, text: body }) => {
-      const { when, left } = describeDate(start, today);
+      const { when, left } = describeDate(start, question.today);
       const topic = body.replace(/^Téma:\s*/, '');
       const note = topic ? (plain(title).includes(plain(topic)) ? '' : clip(topic, 150)) : test && !/ [–-] /.test(title) ? 'Téma v Notionu napsané není.' : '';
       return `**${when}** (${left}) – [${escape(title)}](<${url}>)${note && `\n> ${escape(note)}`}`;
-    }).join('\n');
-    if (!content) {
-      const what = tags.length === 1 ? 'žádný nadcházející test' : tags.length === 2 ? 'žádný nadcházející úkol' : 'nic nadcházejícího';
-      content = subject ? `${subject.predmet}: v Notionu nemáš ${what}.` : `V Notionu nemáš ${what}.`;
-    }
+    }).join('\n') || nothing(question);
   } catch (error) {
     content = `Notion teď neodpovídá, zkus to za chvíli. (${error.message})`;
   }
   return edit(interaction, { content: clip(content, 2000) });
 }
 
+/* ---------- /smaz ---------- */
+
+const confirm = (id, title, when) => ({
+  content: `Smazat „${escape(title)}“ (${when})?`, components: [row(button('Smazat', `s|${id}`, 4), cancel)],
+});
+
+async function offerRemoval(interaction, env, text, now) {
+  const question = questionFor(text, now);
+  let message;
+  try {
+    const items = (await openNotion(env.NOTION_TOKEN).find({ ...question, limit: 25 }))
+      .map(({ id, title, start }) => ({ value: id, label: clip(title, 100) || 'bez názvu', description: describeDate(start, question.today).when }));
+    message = !items.length ? { content: nothing(question) }
+      : items.length === 1 ? confirm(items[0].value, items[0].label, items[0].description)
+        : { content: 'Co chceš smazat?', components: [menu('v', 'Vyber test nebo úkol', items), row(cancel)] };
+  } catch (error) {
+    message = { content: `Notion teď neodpovídá, zkus to za chvíli. (${error.message})` };
+  }
+  return edit(interaction, message);
+}
+
+async function remove(interaction, env, id) {
+  let title;
+  try {
+    title = await openNotion(env.NOTION_TOKEN).trash(id);
+  } catch (error) {
+    const reason = error.status === 403 ? 'Bot nemá v Notionu právo mazat. U integrace „Bot na uceni“ zapni Update content.' : error.message;
+    return edit(interaction, { content: `Nesmazalo se to. ${reason}`, components: [row(button('Zkusit znovu', `s|${id}`, 4), cancel)] });
+  }
+  await edit(interaction, { content: `Smazáno: „${escape(title)}“. Kdyby to byl omyl, v Notionu je to v koši.`, components: [] });
+  return refreshCalendar(env, { removed: id });
+}
+
 /* ---------- příjem zpráv z Discordu ---------- */
 
+/* Majitel smí všechno. Ostatní jen mazat na jeho serveru, kde jim /smaz povolila role (to hlídá Discord),
+   a klikat jen pod svým vlastním /smaz: tlačítka v kanálu vidí každý. */
+function allowed({ type, member, user, guild_id: guild, authorizing_integration_owners: owners, data, message }, env) {
+  const id = (member?.user ?? user)?.id;
+  if (id === env.OWNER_ID) return true;
+  if (!env.GUILD_ID || guild !== env.GUILD_ID || owners?.[0] !== env.GUILD_ID) return false;
+  return type === 2 ? data.name === 'smaz' : /^[vsz](\||$)/.test(data.custom_id) && message.interaction_metadata?.user?.id === id;
+}
+
 function command(interaction, env, ctx) {
+  if (interaction.data.name === 'help') return { type: 4, data: help() };
   const text = (interaction.data.options?.[0]?.value ?? '').replace(/\s+/g, ' ').trim();
   const now = pragueNow(Date.now());
+  if (interaction.data.name === 'smaz') {
+    ctx.waitUntil(offerRemoval(interaction, env, text, now));
+    return { type: 5 };
+  }
   if (interaction.data.name === 'kdy' || /^kdy\b/i.test(text)) {
     ctx.waitUntil(answer(interaction, env, text, now));
-    return { type: 5 }; // odpověď vidí všichni v kanálu
+    return { type: 5 };
   }
   return { type: 4, data: preview(text, { now, picks: [] }) };
 }
@@ -94,7 +144,15 @@ function command(interaction, env, ctx) {
 function component(interaction, env, ctx) {
   const { data, message } = interaction;
   const [action, time, picks = '', index] = data.custom_id.split('|');
-  if (action === 'z') return { type: 7, data: { content: 'Zrušeno, nic se neuložilo.', embeds: [], components: [] } };
+  if (action === 'z') return { type: 7, data: { content: 'Zrušeno, nic se nezměnilo.', embeds: [], components: [] } };
+  if (action === 'v') {
+    const { value, label, description } = message.components.flatMap(line => line.components).find(part => part.type === 3).options.find(option => option.value === data.values[0]);
+    return { type: 7, data: confirm(value, label, description) };
+  }
+  if (action === 's') {
+    ctx.waitUntil(remove(interaction, env, time));
+    return { type: 7, data: { content: 'Mažu…', components: [] } };
+  }
   const text = message.content.split('\n')[0].slice(2);
   const state = unpack(time, picks);
   if (action === 'u' || action === 'i') {
@@ -113,9 +171,14 @@ export default {
     if (!await signed(request, body, env.PUBLIC_KEY)) return new Response('Neplatný podpis.', { status: 401 });
     const interaction = JSON.parse(body);
     if (interaction.type === 1) return Response.json({ type: 1 });
-    if ((interaction.member?.user ?? interaction.user)?.id !== env.OWNER_ID) {
-      return Response.json({ type: 4, data: { content: 'Tenhle bot zapisuje jen do Notionu svého majitele.', flags: PRIVATE } });
-    }
-    return Response.json(interaction.type === 3 ? component(interaction, env, ctx) : command(interaction, env, ctx));
+    if (!allowed(interaction, env)) return Response.json({ type: 4, data: { content: 'Tohle smí jen majitel bota.', flags: PRIVATE } });
+    const reply = interaction.type === 3 ? component(interaction, env, ctx) : command(interaction, env, ctx);
+    if (reply.data) reply.data.allowed_mentions = { parse: [] }; // zprávy vidí všichni, nikoho neoznačovat
+    return Response.json(reply);
+  },
+
+  /* Pravidelně podle wrangler.jsonc: do kalendáře se dostane i to, co se změní přímo v Notionu. */
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(refreshCalendar(env));
   },
 };

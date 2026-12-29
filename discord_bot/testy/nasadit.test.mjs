@@ -17,6 +17,7 @@ function network(answers) {
   };
   return { calls, fetch, sleep: async () => {} };
 }
+const PERMISSIONS = '536939536'; // vidět, psát a zakládat kanály, číst historii, spravovat webhooky
 const cf = result => ({ success: true, result });
 
 test('příprava zjistí klíč a majitele z Discordu a najde účet i adresu na Cloudflare', async () => {
@@ -24,10 +25,13 @@ test('příprava zjistí klíč a majitele z Discordu a najde účet i adresu na
     'GET discord.com/api/v10/applications/@me': app,
     'GET api.cloudflare.com/client/v4/accounts': cf([{ id: 'ucet' }]),
     'GET api.cloudflare.com/client/v4/accounts/ucet/workers/subdomain': cf({ subdomain: 'vit' }),
+    'GET discord.com/api/v10/users/@me/guilds': Response.json([]),
   });
-  assert.deepEqual(await prepare({ env, ...net }), {
+  const { note, ...result } = await prepare({ env, ...net });
+  assert.deepEqual(result, {
     account: 'ucet', url: 'https://skolni-bot.vit.workers.dev', secrets: { PUBLIC_KEY: 'ab12', OWNER_ID: '111', NOTION_TOKEN: 'n' },
   });
+  assert.match(note, /není na tvém serveru/);
   assert.equal(net.calls[0].headers.Authorization, 'Bot d');
   assert.equal(net.calls[1].headers.Authorization, 'Bearer c');
 });
@@ -38,10 +42,11 @@ test('nový účet bez adresy ji dostane a u týmové aplikace platí majitel t�
     'GET api.cloudflare.com/client/v4/accounts': cf([{ id: 'ucet' }]),
     'GET api.cloudflare.com/client/v4/accounts/ucet/workers/subdomain': Response.json({ success: false, errors: [{ code: 10007, message: 'no subdomain' }] }, { status: 404 }),
     'PUT api.cloudflare.com/client/v4/accounts/ucet/workers/subdomain': cf({}),
+    'GET discord.com/api/v10/users/@me/guilds': Response.json([]),
   });
   const { url, secrets } = await prepare({ env, ...net });
   assert.match(url, /^https:\/\/skolni-bot\.uceni-[0-9a-f]{8}\.workers\.dev$/);
-  assert.equal(`https://skolni-bot.${net.calls.at(-1).body.subdomain}.workers.dev`, url);
+  assert.equal(`https://skolni-bot.${net.calls.find(c => c.key.startsWith('PUT')).body.subdomain}.workers.dev`, url);
   assert.equal(secrets.OWNER_ID, '777');
 });
 
@@ -72,19 +77,69 @@ test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odk
   net.fetch = (real => async (url, init) => (init?.method === 'PUT' ? (await real(url, init), Response.json([])) : real(url, init)))(net.fetch);
   assert.deepEqual(await enable({ env, url: 'https://skolni-bot.vit.workers.dev', ...net }), {
     ucet: 'https://discord.com/oauth2/authorize?client_id=9&integration_type=1&scope=applications.commands',
-    server: 'https://discord.com/oauth2/authorize?client_id=9&integration_type=0&scope=bot&permissions=0',
+    server: `https://discord.com/oauth2/authorize?client_id=9&integration_type=0&scope=bot+applications.commands&permissions=${PERMISSIONS}`,
   });
   const commands = net.calls.find(c => c.key.startsWith('PUT')).body;
-  assert.deepEqual(commands.map(c => [c.name, c.options[0].name, c.options[0].required]), [['zapis', 'co', true], ['kdy', 'co', false]]);
+  assert.deepEqual(commands.map(c => [c.name, c.options[0]?.name, c.options[0]?.required]), [['zapis', 'co', true], ['kdy', 'co', false], ['smaz', 'co', false], ['help', undefined, undefined]]);
   for (const command of commands) {
-    assert.deepEqual([command.integration_types, command.contexts], [[1], [0, 1, 2]]);
+    // mazání jen na serveru a dokud majitel neurčí roli, tak jen pro správce
+    assert.deepEqual([command.integration_types, command.contexts, command.default_member_permissions], command.name === 'smaz' ? [[0], [0], '0'] : [[1], [0, 1, 2], undefined]);
     for (const { description } of [command, ...command.options]) assert.ok(description.length <= 100);
   }
   const patches = net.calls.filter(c => c.key.startsWith('PATCH'));
   assert.equal(patches.length, 2); // první ověření nestihlo novou adresu
   assert.equal(patches[1].body.interactions_endpoint_url, 'https://skolni-bot.vit.workers.dev');
   assert.deepEqual(patches[1].body.integration_types_config, {
-    0: { oauth2_install_params: { scopes: ['bot'], permissions: '0' } }, // na serveru je jen v seznamu členů
+    0: { oauth2_install_params: { scopes: ['bot', 'applications.commands'], permissions: PERMISSIONS } },
     1: { oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } },
   });
+});
+
+const base = {
+  'GET discord.com/api/v10/applications/@me': { ...app, name: 'Pán', icon: 'i1' },
+  'GET api.cloudflare.com/client/v4/accounts': cf([{ id: 'ucet' }]),
+  'GET api.cloudflare.com/client/v4/accounts/ucet/workers/subdomain': cf({ subdomain: 'vit' }),
+  'GET discord.com/api/v10/users/@me/guilds': [Response.json([{ id: '400' }, { id: '500' }])],
+  'GET discord.com/api/v10/guilds/400': { id: '400', owner_id: '666' }, // cizí server, kam si bota někdo přidal
+  'GET discord.com/api/v10/guilds/500': { id: '500', owner_id: '111' },
+};
+const again = answers => Object.fromEntries(Object.entries({ ...base, 'GET discord.com/api/v10/users/@me/guilds': [Response.json([{ id: '400' }, { id: '500' }])], ...answers }));
+
+test('na serveru majitele založí kanál s kalendářem, kam píše jen bot', async () => {
+  const net = network(again({
+    'GET discord.com/api/v10/guilds/500/channels': [Response.json([{ id: '1', type: 0, name: 'obecné' }])],
+    'POST discord.com/api/v10/guilds/500/channels': { id: '6' },
+    'GET discord.com/api/v10/channels/6/webhooks': [Response.json([])],
+    'POST discord.com/api/v10/channels/6/webhooks': { id: '5', token: 'klic' },
+    'GET discord.com/api/v10/channels/6/messages?limit=100': [Response.json([])],
+    'POST discord.com/api/v10/webhooks/5/klic?wait=true': { id: '7' },
+  }));
+  const { secrets, note } = await prepare({ env, ...net });
+  assert.deepEqual([secrets.GUILD_ID, secrets.KALENDAR], ['500', 'https://discord.com/api/v10/webhooks/5/klic/messages/7']);
+  assert.ok(!note.includes('klic'));
+  const channel = net.calls.find(c => c.key === 'POST discord.com/api/v10/guilds/500/channels').body;
+  assert.equal(channel.name, 'kalendář');
+  assert.deepEqual(channel.permission_overwrites, [{ id: '500', type: 0, deny: '2048' }]); // ostatní jen čtou
+  const message = net.calls.at(-1).body;
+  assert.deepEqual([message.username, message.avatar_url], ['Pán', 'https://cdn.discordapp.com/app-icons/9/i1.png']);
+});
+
+test('při dalším nasazení použije stejný kanál i zprávu', async () => {
+  const net = network(again({
+    'GET discord.com/api/v10/guilds/500/channels': [Response.json([{ id: '6', type: 0, name: 'kalendář' }])],
+    'GET discord.com/api/v10/channels/6/webhooks': [Response.json([{ id: '4', application_id: '8' }, { id: '5', token: 'klic', application_id: '9' }])],
+    'GET discord.com/api/v10/channels/6/messages?limit=100': [Response.json([{ id: '3' }, { id: '7', webhook_id: '5' }])],
+  }));
+  assert.equal((await prepare({ env, ...net })).secrets.KALENDAR, 'https://discord.com/api/v10/webhooks/5/klic/messages/7');
+  assert.ok(net.calls.every(c => c.key.startsWith('GET')));
+});
+
+test('bez práv na serveru se bot nasadí i tak, jen bez kalendáře', async () => {
+  const net = network(again({
+    'GET discord.com/api/v10/guilds/500/channels': [Response.json([])],
+    'POST discord.com/api/v10/guilds/500/channels': Response.json({ message: 'Missing Permissions' }, { status: 403 }),
+  }));
+  const { secrets, note } = await prepare({ env, ...net });
+  assert.deepEqual([secrets.GUILD_ID, 'KALENDAR' in secrets], ['500', false]);
+  assert.match(note, /Kalendář.*Missing Permissions/);
 });

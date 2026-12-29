@@ -1,4 +1,6 @@
 /* Databáze „Testy & úkoly“ a „Zápisy 2.D“, stejný zápis jako v aplikaci skolni_pomocnik. */
+import { wallTime } from './cas.mjs';
+
 const TESTS = '27dbceb1-e413-8051-83ab-000bcbd409cc';
 const SUBJECTS = '692bceb1-e413-838f-9884-0786552534d0';
 
@@ -41,6 +43,34 @@ export function openNotion(token) {
     ...(item.tema && { children: [{ object: 'block', type: 'paragraph', paragraph: { rich_text: [{ text: { content: `Téma: ${item.tema}` } }] } }] }),
   });
 
+  const toItem = page => ({
+    id: page.id,
+    title: titleOf(page),
+    url: page.url,
+    start: page.properties.Date.date.start,
+    test: page.properties.Tags.multi_select.some(tag => tag.name === 'Test'),
+  });
+
+  /* Nejbližší neodškrtnuté položky; subject = { predmet, strankaPredmetu }, nebo nic = všechny. */
+  async function find({ today, tags, subject, limit }) {
+    const names = subject && [...new Set([subject.predmet, subject.strankaPredmetu])].filter(Boolean);
+    const subjectPage = subject && pageOf(await subjectPages(), subject);
+    const found = await query(TESTS, {
+      page_size: limit,
+      sorts: [{ property: 'Date', direction: 'ascending' }],
+      filter: { and: [
+        { property: 'Hotovo', checkbox: { equals: false } },
+        { property: 'Date', date: { on_or_after: today } },
+        { or: tags.map(tag => ({ property: 'Tags', multi_select: { contains: tag } })) },
+        ...(subject ? [{ or: [
+          ...names.map(name => ({ property: 'Name', title: { contains: name } })),
+          ...(subjectPage ? [{ property: 'Předmět', relation: { contains: subjectPage } }] : []),
+        ] }] : []),
+      ] },
+    });
+    return found.map(toItem);
+  }
+
   return {
     /* Vrátí { saved, existing } (stránky z Notionu), nebo { similar } a neuloží nic. */
     async save(items, force) {
@@ -58,31 +88,32 @@ export function openNotion(token) {
       return { saved, existing };
     },
 
-    /* Nejbližší neodškrtnuté položky; subject = { predmet, strankaPredmetu }, nebo null = všechny. */
-    async upcoming({ today, tags, subject }) {
-      const names = subject && [...new Set([subject.predmet, subject.strankaPredmetu])].filter(Boolean);
-      const subjectPage = subject && pageOf(await subjectPages(), subject);
-      const found = await query(TESTS, {
-        page_size: 8,
-        sorts: [{ property: 'Date', direction: 'ascending' }],
-        filter: { and: [
-          { property: 'Hotovo', checkbox: { equals: false } },
-          { property: 'Date', date: { on_or_after: today } },
-          { or: tags.map(tag => ({ property: 'Tags', multi_select: { contains: tag } })) },
-          ...(subject ? [{ or: [
-            ...names.map(name => ({ property: 'Name', title: { contains: name } })),
-            ...(subjectPage ? [{ property: 'Předmět', relation: { contains: subjectPage } }] : []),
-          ] }] : []),
-        ] },
-      });
-      return Promise.all(found.map(async page => ({
-        title: titleOf(page),
-        url: page.url,
-        start: page.properties.Date.date.start,
-        test: page.properties.Tags.multi_select.some(tag => tag.name === 'Test'),
-        text: (await call('GET', `blocks/${page.id}/children?page_size=20`)).results
+    find,
+
+    /* Totéž i s textem stránky, kde bývá téma. */
+    async upcoming(what) {
+      return Promise.all((await find({ ...what, limit: 8 })).map(async item => ({
+        ...item,
+        text: (await call('GET', `blocks/${item.id}/children?page_size=20`)).results
           .map(block => block[block.type]?.rich_text?.map(t => t.plain_text).join('').trim()).filter(Boolean).join(' '),
       })));
+    },
+
+    /* Všechno, co čeká; added = právě uložené stránky, removed = id právě smazané. */
+    async calendar({ today, added = [], removed }) {
+      const items = new Map((await find({ today, tags: ['Test', 'Úkol', 'Projekt'], limit: 100 })).map(item => [item.id, item]));
+      for (const page of added) if (page.properties.Date?.date && wallTime(page.properties.Date.date.start) >= today) items.set(page.id, toItem(page));
+      items.delete(removed);
+      const key = item => wallTime(item.start);
+      return [...items.values()].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+    },
+
+    /* Přesune test nebo úkol do koše a vrátí jeho název. Jinou stránku nechá být. */
+    async trash(id) {
+      const page = await call('GET', `pages/${id}`);
+      if (page.parent?.data_source_id !== TESTS) throw new Error('Tohle není test ani úkol.');
+      await call('PATCH', `pages/${id}`, { in_trash: true });
+      return titleOf(page);
     },
   };
 }
