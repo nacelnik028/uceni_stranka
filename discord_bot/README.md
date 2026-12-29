@@ -7,7 +7,7 @@
 | `/smaz test z MAT` | najde nadcházející testy a úkoly, nechá vybrat a po potvrzení je přesune v Notionu do koše |
 | `/help` | vypíše příkazy |
 
-V kanálu **#kalendář** je jedna zpráva s týdny od dneška a seznamem všeho, co čeká. Test, ke kterému je na webu stránka (od bota i ruční), má tlačítko **Procvičit**. Bot ji přepisuje po každém uložení a smazání a jinak každých 5 minut, takže se do ní dostanou i změny udělané přímo v Notionu.
+V kanálu **#kalendář** je jedna zpráva s tímhle a příštím měsícem a seznamem všeho, co čeká. Test, ke kterému je na webu stránka (od bota i ruční), má tlačítko **Procvičit**. Bot ji přepisuje po každém uložení a smazání a jinak každých 5 minut, takže se do ní dostanou i změny udělané přímo v Notionu.
 
 Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V jedné větě může být i víc věcí. Když ten den už podobná položka v Notionu je, nejdřív se zeptá. Odpovědi vidí všichni v kanálu. Bot poslouchá jen majitele aplikace na Discordu, s jednou výjimkou: `/smaz`.
 

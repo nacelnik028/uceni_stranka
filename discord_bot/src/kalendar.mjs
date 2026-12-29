@@ -4,9 +4,9 @@ import { openNotion } from './notion.mjs';
 import { practiceFor, practicePages } from './procvicovna.mjs';
 import { clip, escape } from './text.mjs';
 
-const MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
+const MONTHS = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
 const COLORS = { tomorrow: 0xed4245, soon: 0xf0a030, later: 0x5865f2 }; // jako ranní zpráva
-const MAX_WEEKS = 6, MAX_PARTS = 40, MAX_LENGTH = 3900; // Discord dovolí ve zprávě 40 dílů a 4000 znaků
+const MAX_PARTS = 40, MAX_LENGTH = 3900; // Discord dovolí ve zprávě 40 dílů a 4000 znaků
 const DAY = 86400000;
 const dateOf = start => wallTime(start).slice(0, 10);
 const time = date => Date.parse(`${date}T00:00:00Z`);
@@ -14,24 +14,25 @@ const monday = date => time(date) - ((new Date(time(date)).getUTCDay() + 6) % 7)
 const line = () => ({ type: 14 });
 const text = content => ({ type: 10, content });
 
-/* Mřížka od tohoto týdne po poslední položku: [ 6] = test, ( 8) = úkol, ‹ 4› = dnes */
+/* [ 6] = test, ( 8) = úkol, ‹ 4› = dnes */
+function monthGrid(year, month, marks) {
+  const first = new Date(Date.UTC(year, month, 1));
+  const cells = Array((first.getUTCDay() + 6) % 7).fill('    ');
+  for (const date = new Date(first); date.getUTCMonth() === first.getUTCMonth(); date.setUTCDate(date.getUTCDate() + 1)) {
+    const [left, right] = marks.get(date.toISOString().slice(0, 10)) ?? '  ';
+    cells.push(left + String(date.getUTCDate()).padStart(2) + right);
+  }
+  const rows = [' po  út  st  čt  pá  so  ne'];
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7).join('').trimEnd());
+  return `**${MONTHS[first.getUTCMonth()]} ${first.getUTCFullYear()}**\n\`\`\`\n${rows.join('\n')}\n\`\`\``;
+}
+
+/* Tenhle a příští měsíc */
 function grid(items, today) {
   const marks = new Map([[today, '‹›']]);
   for (const { start, test } of items) if (test || marks.get(dateOf(start)) !== '[]') marks.set(dateOf(start), test ? '[]' : '()');
-  const first = monday(today);
-  const last = items.length ? monday(dateOf(items.at(-1).start)) : first;
-  const weeks = Math.min(Math.max(Math.round((last - first) / (7 * DAY)) + 1, 2), MAX_WEEKS);
-  const rows = Array.from({ length: weeks }, (_, week) => Array.from({ length: 7 }, (__, i) => {
-    const date = new Date(first + (week * 7 + i) * DAY);
-    const [left, right] = marks.get(date.toISOString().slice(0, 10)) ?? '  ';
-    return left + String(date.getUTCDate()).padStart(2) + right;
-  }).join('').trimEnd());
-
-  const from = new Date(time(today)), to = new Date(first + (weeks * 7 - 1) * DAY);
-  const name = date => MONTHS[date.getUTCMonth()];
-  const sameYear = from.getUTCFullYear() === to.getUTCFullYear();
-  const title = `${name(from)}${sameYear ? '' : ` ${from.getUTCFullYear()}`}${sameYear && name(from) === name(to) ? '' : ` – ${name(to)}`} ${to.getUTCFullYear()}`;
-  return `**${title[0].toUpperCase()}${title.slice(1)}**\n\`\`\`\n po  út  st  čt  pá  so  ne\n${rows.join('\n')}\n\`\`\`\n-# [ ] test   ( ) úkol   ‹ › dnes`;
+  const [year, month] = today.split('-').map(Number);
+  return `${monthGrid(year, month - 1, marks)}\n${monthGrid(year, month, marks)}\n-# [ ] test   ( ) úkol   ‹ › dnes`;
 }
 
 function weekTitle(start, today) {
@@ -43,7 +44,7 @@ function weekTitle(start, today) {
 /* items = [{ title, url, start, test, practice }] seřazené podle data */
 export function calendarMessage(items, ms) {
   const today = pragueNow(ms).slice(0, 10);
-  const box = [text(`## 📅 Co nás čeká\n-# Aktualizováno <t:${Math.floor(ms / 1000)}:R>\n${grid(items, today)}`)];
+  const box = [text(`## 📅 Co nás čeká\n-# Aktualizováno ${describeDate(new Date(ms).toISOString(), today).when}\n${grid(items, today)}`)];
   let parts = 2, length = box[0].content.length; // karta a nadpis
   const add = (part, count) => { box.push(part); parts += count; };
   /* text se přilepí k předchozímu textu, ať neubírá díly */

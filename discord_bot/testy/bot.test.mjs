@@ -329,7 +329,7 @@ test('/smaz nesmaže stránku mimo Testy a úkoly a chybějící právo pojmenuj
 const text = (...lines) => ({ type: 10, content: lines.join('\n') });
 const practise = url => ({ type: 2, style: 5, label: 'Procvičit', emoji: { name: '🎯' }, url });
 
-test('kalendář ukáže týdny odteď, seznam a u testu tlačítko na procvičovnu', () => {
+test('kalendář ukáže tenhle a příští měsíc, seznam a u testu tlačítko na procvičovnu', () => {
   const message = calendarMessage([
     { title: 'Písemka z PSI', url: 'https://notion.so/a', start: '2027-01-06T08:50:00.000+01:00', test: true, practice: 'https://web/test-psi.html' },
     { title: 'DÚ z NEJ', url: 'https://notion.so/b', start: '2027-01-08', test: false },
@@ -342,10 +342,12 @@ test('kalendář ukáže týdny odteď, seznam a u testu tlačítko na procvičo
       type: 17,
       accent_color: 0xf0a030, // nejbližší test je do tří dnů
       components: [
-        text('## 📅 Co nás čeká', `-# Aktualizováno <t:${NOW / 1000}:R>`, '**Leden – únor 2027**',
-          '```', ' po  út  st  čt  pá  so  ne',
-          '‹ 4›  5 [ 6]  7 ( 8)  9  10', '[11] 12  13  14  15  16  17', ' 18  19  20  21  22  23  24', ' 25  26  27  28  29  30  31', '  1   2 ( 3)  4   5   6   7',
-          '```', '-# [ ] test   ( ) úkol   ‹ › dnes'),
+        text('## 📅 Co nás čeká', '-# Aktualizováno po 4. 1. v 16:00',
+          '**Leden 2027**', '```', ' po  út  st  čt  pá  so  ne',
+          '                  1   2   3', '‹ 4›  5 [ 6]  7 ( 8)  9  10', '[11] 12  13  14  15  16  17', ' 18  19  20  21  22  23  24', ' 25  26  27  28  29  30  31', '```',
+          '**Únor 2027**', '```', ' po  út  st  čt  pá  so  ne',
+          '  1   2 ( 3)  4   5   6   7', '  8   9  10  11  12  13  14', ' 15  16  17  18  19  20  21', ' 22  23  24  25  26  27  28', '```',
+          '-# [ ] test   ( ) úkol   ‹ › dnes'),
         { type: 14 },
         text('### Tento týden'),
         { type: 9, components: [text('📝 **[Písemka z PSI](https://notion.so/a)**', 'st 6. 1. v 8:50 · za 2 dny')], accessory: practise('https://web/test-psi.html') },
@@ -364,8 +366,7 @@ const texts = component => (component.content ?? '') + (component.components ?? 
 
 test('kalendář je i prázdný a dlouhý se vejde do zprávy', () => {
   const [empty] = calendarMessage([], Date.UTC(2026, 11, 29, 20)).components;
-  assert.match(texts(empty), /\*\*Prosinec 2026 – leden 2027\*\*/);
-  assert.match(texts(empty), / 28 ‹29› 30  31   1   2   3\n  4   5   6   7   8   9  10\n```/);
+  assert.match(texts(empty), /\*\*Prosinec 2026\*\*[\s\S]* 28 ‹29› 30  31\n```\n\*\*Leden 2027\*\*/);
   assert.match(texts(empty), /Nic nás nečeká\. 🎉$/);
   const item = (i, days) => ({ title: '*x*'.repeat(60), url: `https://notion.so/${'a'.repeat(40)}`, start: new Date(NOW + i * days * 86400000).toISOString().slice(0, 10), test: true, practice: 'https://web/test.html' });
   for (const [count, days] of [[50, 1], [50, 0], [60, 7], [9, 3]]) {
