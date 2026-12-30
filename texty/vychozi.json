@@ -92,6 +92,16 @@
   "novacek.nastaveno": { "popis": "Role po připojení je nastavená", "text": "Kdo se odteď připojí, dostane do minuty roli {role}.", "hodnoty": { "role": "vybraná role" } },
   "novacek.vypnuto": { "popis": "Role po připojení je vypnutá", "text": "Kdo se připojí, žádnou roli od bota nedostane." },
 
+  "prichod.zprava": { "popis": "Někdo se připojil na server", "text": "{ping} Na server přišel někdo nový: {clovek}", "hodnoty": { "ping": "role, kterou má označit", "clovek": "kdo se připojil" } },
+  "prichod.zkouska": { "popis": "První zpráva v kanálu po nastavení", "text": "Sem napíšu, když se někdo připojí na server." },
+  "prichod.nastaveno": { "popis": "Nastavený kanál bez označení role", "text": "Když se někdo připojí, do minuty to napíšu do {kanal}.", "hodnoty": { "kanal": "vybraný kanál" } },
+  "prichod.nastaveno_ping": { "popis": "Nastavený kanál i role k označení", "text": "Když se někdo připojí, do minuty to napíšu do {kanal} a označím {role}.", "hodnoty": { "kanal": "vybraný kanál", "role": "role, kterou označí" } },
+  "prichod.bez_pingu": { "popis": "Nastaveno, ale roli bot označit nesmí", "text": "Když se někdo připojí, do minuty to napíšu do {kanal}. Roli {role} ale označit nesmím, nikomu by to necinklo. V Nastavení serveru → Role zapni mojí roli právo zmiňovat @everyone, @here a všechny role.", "hodnoty": { "kanal": "vybraný kanál", "role": "role, kterou označit nesmí" } },
+  "prichod.vypnuto": { "popis": "Zprávy o příchodu jsou vypnuté", "text": "Když se někdo připojí, nikam to psát nebudu." },
+  "prichod.bez_kanalu": { "popis": "Vybraná role, ale chybí kanál", "text": "Vyber i kanál, kam to mám psát." },
+  "prichod.selhalo": { "popis": "Zprávy o příchodu nešlo nastavit", "text": "Nenastavilo se to." },
+  "prichod.bez_prava": { "popis": "Důvod: bot nesmí psát do kanálu", "text": "Bot do toho kanálu nesmí. V Upravit kanál → Oprávnění ho přidej a povol mu Zobrazit kanál a Posílat zprávy." },
+
   "spolecne.zrusit": { "popis": "Tlačítko na zrušení", "text": "Zrušit", "max": 80 },
   "spolecne.zruseno": { "popis": "Po kliknutí na Zrušit", "text": "Zrušeno, nic se nezměnilo." },
   "spolecne.znovu": { "popis": "Tlačítko po chybě", "text": "Zkusit znovu", "max": 80 },
@@ -115,5 +125,8 @@
   "help.role_stara": { "popis": "Stará role u /role", "text": "jen když má odebrat i roli, kterou nedal bot", "max": 100 },
   "help.novacek": { "popis": "Popis /novacek", "text": "Nastaví roli, kterou dostane každý, kdo se připojí", "max": 100 },
   "help.novacek_role": { "popis": "Role u /novacek", "text": "jakou roli dostane (prázdné = vypnout)", "max": 100 },
+  "help.prichod": { "popis": "Popis /prichod", "text": "Napíše do kanálu, když se někdo připojí na server", "max": 100 },
+  "help.prichod_kanal": { "popis": "Kanál u /prichod", "text": "kam to má psát (prázdné = vypnout)", "max": 100 },
+  "help.prichod_ping": { "popis": "Role u /prichod", "text": "kterou roli má označit", "max": 100 },
   "help.help": { "popis": "Popis /help", "text": "Vypíše, co bot umí", "max": 100 }
 }

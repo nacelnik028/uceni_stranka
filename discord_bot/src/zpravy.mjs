@@ -91,6 +91,7 @@ export const removeFailed = id => ({ content: t('smaz.selhalo'), components: [re
 
 const person = id => `<@${id}>`;
 const names = roles => roles.map(id => `<@&${id}>`).join(', ');
+const place = id => `<#${id}>`;
 
 /* { removed, kept } ze swapRole */
 export const roleChanged = (id, role, { removed, kept }) => ({
@@ -104,3 +105,19 @@ export const roleFailed = () => ({ content: t('role.selhalo') });
 export const notHere = id => ({ content: t('role.neni_tu', { clovek: person(id) }) });
 export const roleRefused = key => ({ content: t(key) });
 export const newcomerSet = role => ({ content: role ? t('novacek.nastaveno', { role: names([role]) }) : t('novacek.vypnuto') });
+
+/* ---------- /prichod ---------- */
+
+/* Označí jen roli ping, nováčkovi samotnému to necinkne. */
+export const arrived = (id, ping) => ({
+  content: clip(t('prichod.zprava', { ping: ping ? names([ping]) : '', clovek: person(id) }).trim(), 2000),
+  allowed_mentions: { parse: [], roles: ping ? [ping] : [] },
+});
+export const channelTest = () => ({ content: t('prichod.zkouska'), allowed_mentions: { parse: [] } });
+/* loud = jestli bot roli ping smí označit */
+export const arrivalsSet = (channel, ping, loud) => ({
+  content: clip(!channel ? t('prichod.vypnuto') : !ping ? t('prichod.nastaveno', { kanal: place(channel) })
+    : t(loud ? 'prichod.nastaveno_ping' : 'prichod.bez_pingu', { kanal: place(channel), role: names([ping]) }), 2000),
+});
+export const arrivalsFailed = () => ({ content: t('prichod.selhalo') });
+export const arrivalsNeedChannel = () => ({ content: t('prichod.bez_kanalu') });

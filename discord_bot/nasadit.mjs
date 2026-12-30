@@ -8,7 +8,7 @@ import { commands } from './src/prikazy.mjs';
 
 const NAME = 'skolni-bot'; // stejně jako ve wrangler.jsonc
 const CHANNEL = 'kalendář';
-const PERMISSIONS = '805374992'; // vidět, psát a zakládat kanály, číst historii, spravovat webhooky a role
+const PERMISSIONS = '805506064'; // vidět, psát a zakládat kanály, číst historii, označit kteroukoliv roli, spravovat webhooky a role
 /* K čemu má aplikace na Discordu přístup. Přes API jdou měnit jen tyhle tři: stav lidí, seznam členů a obsah zpráv. */
 const MEMBERS = 1 << 15, INTENTS = 1 << 13 | MEMBERS | 1 << 19;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -91,7 +91,7 @@ async function openMembers(discordCall, flags = 0) {
     await discordCall('PATCH', 'applications/@me', { flags: flags & INTENTS | MEMBERS });
     return '';
   } catch (error) {
-    return `Role po připojení nepůjde: na discord.com/developers zapni aplikaci v části Bot Server Members Intent. ${error.message}`;
+    return `Role a zpráva po připojení nepůjdou: na discord.com/developers zapni aplikaci v části Bot Server Members Intent. ${error.message}`;
   }
 }
 

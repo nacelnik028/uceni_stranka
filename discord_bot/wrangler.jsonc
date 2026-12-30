@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "triggers": { "crons": ["*/5 * * * *", "* * * * *"] }, // přepsání kalendáře a role pro nováčky (src/index.mjs)
-  "kv_namespaces": [{ "binding": "ROLE" }], // nastavení rolí; úložiště založí první nasazení, další ho poznají podle jména
+  "triggers": { "crons": ["*/5 * * * *", "* * * * *"] }, // přepsání kalendáře a nováčci (src/index.mjs)
+  "kv_namespaces": [{ "binding": "ROLE" }], // nastavení rolí a zprávy o příchodu; úložiště založí první nasazení, další ho poznají podle jména
   "observability": { "enabled": true }
 }

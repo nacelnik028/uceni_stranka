@@ -7,10 +7,11 @@ import { refreshCalendar } from './kalendar.mjs';
 import { pack, parse, preview, unpack } from './nahled.mjs';
 import { openNotion, titleOf } from './notion.mjs';
 import { help } from './prikazy.mjs';
-import { assignable, checkNewcomer, greetNewcomers, powerful, setNewcomer, swapRole } from './role.mjs';
+import { canPing, greetNewcomers, setArrivals } from './prichod.mjs';
+import { assignable, checkNewcomer, powerful, setNewcomer, swapRole } from './role.mjs';
 import { clip, plain } from './text.mjs';
 import {
-  askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
+  arrivalsFailed, arrivalsNeedChannel, arrivalsSet, askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
   removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, upcomingMessage,
 } from './zpravy.mjs';
 
@@ -127,7 +128,7 @@ async function remove(interaction, env, id) {
   return refreshCalendar(env, { removed: id });
 }
 
-/* ---------- /role a /novacek ---------- */
+/* ---------- /role, /novacek a /prichod ---------- */
 
 const optionsOf = ({ data }) => Object.fromEntries((data.options ?? []).map(({ name, value }) => [name, value]));
 
@@ -161,6 +162,20 @@ async function changeNewcomer(interaction, env) {
   return edit(interaction, newcomerSet(id));
 }
 
+async function changeArrivals(interaction, env) {
+  const { kanal, ping } = optionsOf(interaction);
+  if (ping && !kanal) return edit(interaction, arrivalsNeedChannel());
+  let loud;
+  try {
+    loud = ping && await canPing(env, interaction.data.resolved.roles[ping], interaction.application_id);
+    await setArrivals(env, kanal, ping);
+  } catch (error) {
+    await edit(interaction, arrivalsFailed());
+    return report(env, 'prichod', error, 'prichod.bez_prava');
+  }
+  return edit(interaction, arrivalsSet(kanal, ping, loud));
+}
+
 /* ---------- příjem zpráv z Discordu ---------- */
 
 const isOwner = ({ member, user }, env) => (member?.user ?? user)?.id === env.OWNER_ID;
@@ -168,14 +183,14 @@ const isOwner = ({ member, user }, env) => (member?.user ?? user)?.id === env.OW
 /* Co smí i ostatní: příkazy a tlačítka od /pridej (nahled.mjs, zpravy.mjs). Nový příkaz je jen majitele, dokud sem nepřibude. */
 const OPEN_COMMANDS = ['zapis', 'pridej', 'kdy', 'help'];
 const OPEN_BUTTONS = ['p', 't', 'u', 'i', 'z'];
-const ROLE_COMMANDS = { role: changeRole, novacek: changeNewcomer }; // i majitel jen na svém serveru
+const SERVER_COMMANDS = { role: changeRole, novacek: changeNewcomer, prichod: changeArrivals }; // i majitel jen na svém serveru
 
 /* Majitel smí všechno. Ostatní jen na jeho serveru, bez mazání, a klikat jen pod svým vlastním příkazem:
    tlačítka v kanálu vidí každý. Vrátí odmítnutí, nebo nic, když je to v pořádku. */
 function refusal(interaction, env) {
   const { type, member, guild_id: guild, data, message } = interaction;
   const home = env.GUILD_ID && guild === env.GUILD_ID;
-  if (isOwner(interaction, env)) return home || !Object.hasOwn(ROLE_COMMANDS, data.name ?? '') ? undefined : serverOnly();
+  if (isOwner(interaction, env)) return home || !Object.hasOwn(SERVER_COMMANDS, data.name ?? '') ? undefined : serverOnly();
   if (!home) return serverOnly();
   if (!(type === 2 ? OPEN_COMMANDS.includes(data.name) : OPEN_BUTTONS.includes(data.custom_id.split('|')[0]))) return ownerOnly();
   return type === 2 || message.interaction_metadata?.user?.id === member?.user?.id ? undefined : notYours();
@@ -183,8 +198,8 @@ function refusal(interaction, env) {
 
 function command(interaction, env, ctx) {
   if (interaction.data.name === 'help') return { type: 4, data: help(isOwner(interaction, env) ? undefined : OPEN_COMMANDS) };
-  if (Object.hasOwn(ROLE_COMMANDS, interaction.data.name)) {
-    ctx.waitUntil(ROLE_COMMANDS[interaction.data.name](interaction, env));
+  if (Object.hasOwn(SERVER_COMMANDS, interaction.data.name)) {
+    ctx.waitUntil(SERVER_COMMANDS[interaction.data.name](interaction, env));
     return { type: 5 };
   }
   const text = (interaction.data.options?.[0]?.value ?? '').replace(/\s+/g, ' ').trim();
@@ -241,9 +256,9 @@ export default {
     return Response.json(reply);
   },
 
-  /* Pravidelně podle wrangler.jsonc: každou minutu role pro nováčky, jednou za pět minut kalendář,
+  /* Pravidelně podle wrangler.jsonc: každou minutu nováčci (role a zpráva), jednou za pět minut kalendář,
      ať se do něj dostane i to, co se změní přímo v Notionu. */
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(event.cron === '* * * * *' ? greetNewcomers(env) : refreshCalendar(env));
+    ctx.waitUntil(event.cron === '* * * * *' ? greetNewcomers(env, report) : refreshCalendar(env));
   },
 };

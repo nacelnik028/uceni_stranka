@@ -8,6 +8,7 @@
 | `/smaz test z MAT` | najde nadcházející testy a úkoly, nechá vybrat a po potvrzení je přesune v Notionu do koše |
 | `/role @Petr @Žák` | dá Petrovi roli Žák a odebere mu tu, kterou dostal od bota předtím; do pole `stara` jde napsat i roli, kterou nedal bot |
 | `/novacek @Nováček` | kdo se odteď připojí, dostane do minuty tuhle roli; prázdné `/novacek` to vypne |
+| `/prichod #oznameni @Role` | když se někdo připojí, do minuty to napíše do kanálu a označí tu roli; bez role jen napíše, prázdné `/prichod` to vypne |
 | `/help` | vypíše příkazy |
 
 V kanálu **#kalendář** je jedna zpráva s tímhle a příštím měsícem a seznamem všeho, co čeká. Test, ke kterému je na webu stránka (od bota i ruční), má tlačítko **Procvičit**. Bot ji přepisuje po každém uložení a smazání a jinak každých 5 minut, takže se do ní dostanou i změny udělané přímo v Notionu.
@@ -19,9 +20,9 @@ Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V je
 | | Majitel bota | Ostatní na jeho serveru | Kdokoliv jinde |
 |---|---|---|---|
 | `/zapis`, `/kdy`, `/pridej`, `/help` | všude | ano | ne |
-| `/smaz`, `/role`, `/novacek` | na svém serveru | ne | ne |
+| `/smaz`, `/role`, `/novacek`, `/prichod` | na svém serveru | ne | ne |
 
-Majitel je majitel aplikace na Discordu, server je ten, který vlastní a kam bota přidal. `/smaz`, `/role` a `/novacek` v nabídce vidí i správci serveru, bot je ale nikomu jinému neprovede. Tlačítka fungují jen tomu, kdo příkaz napsal, a majiteli.
+Majitel je majitel aplikace na Discordu, server je ten, který vlastní a kam bota přidal. `/smaz`, `/role`, `/novacek` a `/prichod` v nabídce vidí i správci serveru, bot je ale nikomu jinému neprovede. Tlačítka fungují jen tomu, kdo příkaz napsal, a majiteli.
 
 Kdo má příkazy používat, omezíš v **Nastavení serveru → Integrace → bot** (třeba `/pridej` jen pro jednu roli).
 
@@ -41,6 +42,7 @@ Kdo má příkazy používat, omezíš v **Nastavení serveru → Integrace → 
 5. **GitHub:** spusť **Actions → Discord bot → Run workflow**. Na konci protokolu je odkaz, kterým si bota přidáš ke svému účtu, a druhý, kterým ho přidáš na svůj server. Tam si s právy z odkazu založí kanál #kalendář.
 6. **GitHub:** po přidání na server pusť **Run workflow** ještě jednou, teprve teď může kanál vzniknout. Totéž pomůže, když kanál nebo zprávu s kalendářem smažeš.
 7. **Role na Discordu:** v **Nastavení serveru → Role** přetáhni roli bota nad všechny role, které má rozdávat. Když jsi bota přidal, než uměl role, zapni mu tam i **Spravovat role**. Pak nastav `/novacek`.
+8. **Zpráva o příchodu:** do zamčeného kanálu bota nejdřív přidej (**Upravit kanál → Oprávnění**, Zobrazit kanál a Posílat zprávy). Aby role opravdu cinkla, zapni roli bota právo zmiňovat @everyone, @here a všechny role (anglicky **Mention @everyone, @here, and All Roles**). Pak nastav `/prichod`, bot do kanálu hned napíše zkušební zprávu.
 
 Každá další změna ve složkách `discord_bot/` a `texty/` se nasadí sama.
 
@@ -50,9 +52,9 @@ Znění odpovědí, kalendáře i nápovědy změníš v editoru: dvojklik na `u
 
 ## Dobré vědět
 
-- Když se příkaz nepovede, odpověď řekne jen to, že to nejde. Důvod jde do kanálu pro chyby (#errors). Když se nepovede přepsat kalendář, je to jen v protokolu na Cloudflare, zkouší se to každých 5 minut znovu. Stejně tak role po připojení, tam každou minutu.
+- Když se příkaz nepovede, odpověď řekne jen to, že to nejde. Důvod jde do kanálu pro chyby (#errors). Když se nepovede přepsat kalendář, je to jen v protokolu na Cloudflare, zkouší se to každých 5 minut znovu. Stejně tak role a zpráva po připojení, tam každou minutu. Když bot nesmí do kanálu psát, ohlásí to u každého nováčka jednou v #errors.
 - U `/zapis` vybírá Gemini podle názvů zápisů v „Zápisy 2.D“, text zápisů nedostane. Jedno hledání je jeden dotaz na lehčí model, který má vlastní denní limit. Když limit dojde nebo Gemini neodpoví, bot porovná hledaná slova s názvy sám (háčky, velikost písmen a koncovky nevadí). Úplně nový zápis se může objevit až za chvíli, než si ho Notion zařadí do vyhledávání.
-- Běží na Cloudflare Workers zdarma (100 000 zpráv denně, 10 ms výpočtu na zprávu). Kontrola, jestli se někdo připojil, z toho bere 1 440 spuštění a asi 2 900 ze 100 000 čtení úložiště denně. Větu u `/pridej`, `/kdy` a `/smaz` rozebírá za pár milisekund podle pravidel, bez Gemini.
+- Běží na Cloudflare Workers zdarma (100 000 zpráv denně, 10 ms výpočtu na zprávu). Kontrola, jestli se někdo připojil, z toho bere 1 440 spuštění a asi 5 800 ze 100 000 čtení úložiště denně. Větu u `/pridej`, `/kdy` a `/smaz` rozebírá za pár milisekund podle pravidel, bez Gemini.
 - Téma u `/kdy` je řádek „Téma: …“ ve stránce testu, a když tam není, uvidí majitel první řádek stránky. Odkaz nebo barevný rámeček nahoře se jako téma nebere.
 - Počítá se stálým rozvrhem a prázdninami, suplování nezná. Proto se před uložením vždycky ukáže termín.
 - Cloudflare dostane jen klíč k Notionu a ke Gemini, veřejný klíč aplikace, tvoje ID na Discordu, ID serveru, adresu zprávy s kalendářem, adresu kanálu pro chyby a token Discord bota. Bez tokenu by nemohl měnit role; kdyby unikl, vyměň ho na Discordu (**Bot → Reset Token**) a v GitHub secrets.
@@ -60,7 +62,7 @@ Znění odpovědí, kalendáře i nápovědy změníš v editoru: dvojklik na `u
 
 ## Soubory
 
-- `src/index.mjs`: příkazy a tlačítka. `zpravy.mjs`: podoba odpovědí. `nahled.mjs`: návrh. `kalendar.mjs`: kalendář. `procvicovna.mjs`: stránky k testům (pravidla bere z `bot/vyber.mjs`). `prikazy.mjs`: seznam příkazů pro Discord i `/help`. `notion.mjs`: čtení, zápis a mazání. `gemini.mjs` a `hledani.mjs`: výběr zápisů pro `/zapis` (přes AI a podle názvů). `role.mjs`: role po připojení a jejich výměna. `cas.mjs`: pražský čas. `text.mjs`: úpravy textu.
+- `src/index.mjs`: příkazy a tlačítka. `zpravy.mjs`: podoba odpovědí. `nahled.mjs`: návrh. `kalendar.mjs`: kalendář. `procvicovna.mjs`: stránky k testům (pravidla bere z `bot/vyber.mjs`). `prikazy.mjs`: seznam příkazů pro Discord i `/help`. `notion.mjs`: čtení, zápis a mazání. `gemini.mjs` a `hledani.mjs`: výběr zápisů pro `/zapis` (přes AI a podle názvů). `role.mjs`: nastavení a výměna rolí. `prichod.mjs`: role a zpráva, když se někdo připojí. `cas.mjs`: pražský čas. `text.mjs`: úpravy textu.
 - `src/rozbor.js`: rozbor vět přeložený z aplikace [skolni_pomocnik](https://github.com/nacelnik028/skolni_pomocnik). Ručně se neupravuje. Po změně pravidel, rozvrhu nebo předmětů v aplikaci: `rozbor/sestavit.sh CESTA_K_APLIKACI` (potřebuje `dart`, pustí i testy aplikace).
 - Nový školní rok: v `src/notion.mjs` změň `SUBJECTS` na novou databázi zápisů a přelož nový rozvrh.
 - `nasadit.mjs` + `.github/workflows/discord-bot.yml`: nasazení.

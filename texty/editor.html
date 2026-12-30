@@ -156,7 +156,7 @@ function vradku(s) {
     }).join('')
     .replace(/\*\*(.+?)\*\*/gu, '<b>$1</b>').replace(/\*([^*\n]+)\*/gu, '<i>$1</i>')
     .replace(/~~(.+?)~~/gu, '<s>$1</s>').replace(/`([^`]+)`/gu, '<code>$1</code>')
-    .replace(/&lt;@(&amp;)?\d+&gt;/g, (_, role) => `<b>@${role ? 'role' : 'člověk'}</b>`)
+    .replace(/&lt;#\d+&gt;/g, '<b>#kanál</b>').replace(/&lt;@(&amp;)?\d+&gt;/g, (_, role) => `<b>@${role ? 'role' : 'člověk'}</b>`)
     .replace(/\uE002(\d+)\uE003/g, (_, i) => schovane[i]);
 }
 
