@@ -9,6 +9,8 @@ const retry = (id, style) => row(button(t('spolecne.znovu'), id, style), cancel(
 
 export const notionDown = error => ({ content: clip(t('spolecne.notion_nejde', { duvod: error.message }), 2000) });
 export const ownerOnly = () => ({ content: t('spolecne.jen_majitel') });
+export const serverOnly = () => ({ content: t('spolecne.jen_server') });
+export const notYours = () => ({ content: t('spolecne.cizi_tlacitko') });
 export const canceled = () => ({ content: t('spolecne.zruseno'), embeds: [], components: [] });
 
 /* ---------- /zapis ---------- */
@@ -58,7 +60,9 @@ export function upcomingMessage(items, question) {
   if (!items.length) return nothing(question);
   const content = items.map(({ title, url, start, test, topic }) => {
     const { when, left } = describeDate(start, question.today);
-    const note = topic ? (plain(title).includes(plain(topic)) ? '' : escape(clip(topic, 150))) : test && !/ [–-] /.test(title) ? t('kdy.bez_tematu') : '';
+    const tema = escape(clip(topic, 150));
+    const note = topic ? (plain(title).includes(plain(topic)) ? '' : test ? t('kdy.tema', { tema }) : tema)
+      : test && !/ [–-] /.test(title) ? t('kdy.bez_tematu') : '';
     return `**${when}** (${left}) – [${escape(title)}](<${url}>)${note && `\n> ${note}`}`;
   }).join('\n');
   return { content: clip(content, 2000) };

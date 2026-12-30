@@ -87,8 +87,8 @@ test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odk
   const commands = net.calls.find(c => c.key.startsWith('PUT')).body;
   assert.deepEqual(commands.map(c => [c.name, c.options[0]?.name, c.options[0]?.required]), [['zapis', 'co', true], ['pridej', 'co', true], ['kdy', 'co', false], ['smaz', 'co', false], ['help', undefined, undefined]]);
   for (const command of commands) {
-    // mazání jen na serveru a dokud majitel neurčí roli, tak jen pro správce
-    assert.deepEqual([command.integration_types, command.contexts, command.default_member_permissions], command.name === 'smaz' ? [[0], [0], '0'] : [[1], [0, 1, 2], undefined]);
+    // na serveru je mají všichni, mazání vidí jen správci (a provede ho jen majitel)
+    assert.deepEqual([command.integration_types, command.contexts, command.default_member_permissions], command.name === 'smaz' ? [[0], [0], '0'] : [[0, 1], [0, 1, 2], undefined]);
     for (const { description } of [command, ...command.options]) assert.ok(description.length <= 100);
   }
   const patches = net.calls.filter(c => c.key.startsWith('PATCH'));

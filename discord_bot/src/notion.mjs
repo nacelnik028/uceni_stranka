@@ -9,14 +9,15 @@ export const titleOf = page => Object.values(page.properties ?? {}).find(p => p.
 const MAX_LOOKUPS = 30; // Cloudflare zdarma dovolí 50 dotazů na jednu zprávu
 const day = (iso, plus) => new Date(Date.parse(`${iso}T00:00:00Z`) + plus * 86400000).toISOString().slice(0, 10);
 
-/* Téma testu z bloků stránky: řádek „Téma: …“, jinak první řádek textu. Odkaz nebo rámeček nahoře téma není. */
-function topicOf(blocks) {
+/* Téma testu z bloků stránky: řádek „Téma: …“, jinak první řádek textu. Odkaz nebo rámeček nahoře téma není.
+   namedOnly = jen řádek „Téma: …“, nic jiného ze stránky. */
+function topicOf(blocks, namedOnly) {
   const texts = blocks.map(({ type, [type]: { rich_text: parts = [] } = {} }) => ({
     text: parts.map(part => part.plain_text).join('').trim(),
     other: type === 'callout' || parts.some(part => part.type === 'mention'),
   })).filter(({ text }) => text);
   const named = texts.map(({ text }) => text.match(/^téma:[^\S\n]*(\S.*)/im)?.[1]).find(Boolean);
-  return (named ?? (texts[0]?.other ? '' : texts[0]?.text.split('\n')[0]) ?? '').trim();
+  return (named ?? (namedOnly || texts[0]?.other ? '' : texts[0]?.text.split('\n')[0]) ?? '').trim();
 }
 
 export function openNotion(token) {
@@ -186,11 +187,11 @@ export function openNotion(token) {
 
     subjects: async () => Array.from(await subjectPages(), ([name, id]) => ({ id, name })),
 
-    /* Totéž i s tématem ze stránky. */
-    async upcoming(what) {
+    /* Totéž i s tématem ze stránky; topicOnly = nic jiného ze stránky neprozradit. */
+    async upcoming({ topicOnly, ...what }) {
       return Promise.all((await find({ ...what, limit: 8 })).map(async item => ({
         ...item,
-        topic: topicOf((await call('GET', `blocks/${item.id}/children?page_size=20`)).results),
+        topic: topicOf((await call('GET', `blocks/${item.id}/children?page_size=20`)).results, topicOnly),
       })));
     },
 

@@ -61,9 +61,10 @@
   "pridej.selhalo": { "popis": "Uložení se nepovedlo", "text": "Neuložilo se to. {duvod}", "hodnoty": { "duvod": "proč to nejde" } },
   "pridej.bez_prava": { "popis": "Důvod: bot nesmí zapisovat", "text": "Bot nemá v Notionu právo zapisovat. U integrace „Bot na uceni“ zapni Insert content." },
 
+  "kdy.tema": { "popis": "Téma testu", "text": "Téma: {tema}", "max": 100, "hodnoty": { "tema": "téma ze stránky testu: DHCP" } },
   "kdy.bez_tematu": { "popis": "Test nemá napsané téma", "text": "Téma v Notionu napsané není.", "max": 150 },
-  "kdy.nic": { "popis": "Nic se nenašlo", "text": "V Notionu nemáš {co}.", "hodnoty": { "co": "jedna ze tří možností: žádný test, žádný úkol, nic" } },
-  "kdy.nic_z_predmetu": { "popis": "Nic se nenašlo v předmětu", "text": "{predmet}: v Notionu nemáš {co}.", "hodnoty": { "predmet": "zkratka předmětu: PSI", "co": "jedna ze tří možností: žádný test, žádný úkol, nic" } },
+  "kdy.nic": { "popis": "Nic se nenašlo", "text": "V Notionu není {co}.", "hodnoty": { "co": "jedna ze tří možností: žádný test, žádný úkol, nic" } },
+  "kdy.nic_z_predmetu": { "popis": "Nic se nenašlo v předmětu", "text": "{predmet}: v Notionu není {co}.", "hodnoty": { "predmet": "zkratka předmětu: PSI", "co": "jedna ze tří možností: žádný test, žádný úkol, nic" } },
   "kdy.co_test": { "popis": "{co}, když se ptáš na testy", "text": "žádný nadcházející test", "max": 100 },
   "kdy.co_ukol": { "popis": "{co}, když se ptáš na úkoly", "text": "žádný nadcházející úkol", "max": 100 },
   "kdy.co_vse": { "popis": "{co}, když se ptáš na všechno", "text": "nic nadcházejícího", "max": 100 },
@@ -81,7 +82,9 @@
   "spolecne.zruseno": { "popis": "Po kliknutí na Zrušit", "text": "Zrušeno, nic se nezměnilo." },
   "spolecne.znovu": { "popis": "Tlačítko po chybě", "text": "Zkusit znovu", "max": 80 },
   "spolecne.notion_nejde": { "popis": "Notion neodpovídá", "text": "Notion teď neodpovídá, zkus to za chvíli. ({duvod})", "hodnoty": { "duvod": "chyba z Notionu" } },
-  "spolecne.jen_majitel": { "popis": "Příkaz zkusil někdo cizí", "text": "Tohle smí jen majitel bota." },
+  "spolecne.jen_majitel": { "popis": "Mazat zkusil někdo jiný", "text": "Tohle smí jen majitel bota." },
+  "spolecne.jen_server": { "popis": "Příkaz zkusil někdo mimo tvůj server", "text": "Bot funguje jen na serveru svého majitele." },
+  "spolecne.cizi_tlacitko": { "popis": "Kliknutí na tlačítko někoho jiného", "text": "Kliknout sem může jen ten, kdo příkaz napsal." },
 
   "help.nadpis": { "popis": "Nadpis nápovědy", "text": "Co umím", "max": 150 },
   "help.zapis": { "popis": "Popis /zapis", "text": "Pošle odkaz na zápis z Notionu", "max": 100 },

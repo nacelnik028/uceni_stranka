@@ -24,7 +24,7 @@ Otázky píše Gemini jen ze zápisů a u každé je na zápis odkaz. Otázky s 
 
 Na GitHubu v repozitáři otevři **Settings → Secrets and variables → Actions → New repository secret** a přidej tři položky. Klíče nikdy nepatří do souborů v repozitáři, je veřejný.
 
-1. **`NOTION_TOKEN`**: na <https://www.notion.so/profile/integrations> vytvoř interní integraci a povol jí číst obsah a **Insert content** (odkazy na zápisy ve stránce testu; bez něj vznikne jen procvičování). Pak v Notionu otevři „Testy & úkoly“ a „Zápisy 2.D“ a u obou dej **••• → Connections** a integraci přidej. Token z aplikace Školní plánovač funguje taky, pokud má přístup k oběma.
+1. **`NOTION_TOKEN`**: na <https://www.notion.so/profile/integrations> vytvoř interní integraci a povol jí číst obsah a **Insert content** (odkazy na zápisy ve stránce testu; bez něj vznikne jen procvičování). Pak v Notionu otevři „Testy & úkoly“ a „Zápisy 2.D“ a u obou dej **••• → Connections** a integraci přidej. Informace o uživatelích ani komentáře bot nepotřebuje, nech je vypnuté (**No user information**). Token z aplikace Školní plánovač funguje taky, pokud má přístup k oběma.
 2. **`GEMINI_API_KEY`**: na <https://aistudio.google.com/apikey> vytvoř klíč. Platební kartu nepřidávej, zůstaneš v bezplatné verzi.
 3. **`DISCORD_WEBHOOK`**: na vlastním serveru otevři **Upravit kanál → Integrace → Webhooky → Nový webhook → Kopírovat URL**.
 

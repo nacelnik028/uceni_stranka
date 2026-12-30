@@ -10,11 +10,25 @@
 
 V kanálu **#kalendář** je jedna zpráva s tímhle a příštím měsícem a seznamem všeho, co čeká. Test, ke kterému je na webu stránka (od bota i ruční), má tlačítko **Procvičit**. Bot ji přepisuje po každém uložení a smazání a jinak každých 5 minut, takže se do ní dostanou i změny udělané přímo v Notionu.
 
-Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V jedné větě může být i víc věcí. Když ten den už podobná položka v Notionu je, nejdřív se zeptá. Odpovědi vidí všichni v kanálu. Bot poslouchá jen majitele aplikace na Discordu, s jednou výjimkou: `/smaz`.
+Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V jedné větě může být i víc věcí. Když ten den už podobná položka v Notionu je, nejdřív se zeptá. Odpovědi vidí všichni v kanálu.
 
-## Kdo smí mazat
+## Kdo co smí
 
-`/smaz` funguje jen na serveru majitele. Zpočátku ho vidí jen správci serveru. Roli mu přidáš v **Nastavení serveru → Integrace → bot → /smaz → Přidat role nebo členy**. Správci serveru ho mají vždycky, to nejde vypnout. Tlačítka pod `/smaz` fungují jen tomu, kdo příkaz napsal, a majiteli bota.
+| | Majitel bota | Ostatní na jeho serveru | Kdokoliv jinde |
+|---|---|---|---|
+| `/zapis`, `/kdy`, `/pridej`, `/help` | všude | ano | ne |
+| `/smaz` | na svém serveru | ne | ne |
+
+Majitel je majitel aplikace na Discordu, server je ten, který vlastní a kam bota přidal. `/smaz` v nabídce vidí i správci serveru, bot ho ale nikomu jinému neprovede. Tlačítka fungují jen tomu, kdo příkaz napsal, a majiteli.
+
+Kdo má příkazy používat, omezíš v **Nastavení serveru → Integrace → bot** (třeba `/pridej` jen pro jednu roli).
+
+## Co se dá přes bota z Notionu zjistit
+
+- `/zapis`: názvy zápisů ze „Zápisy 2.D“ a odkazy na ně, text zápisů ne.
+- `/kdy` a kalendář: název, datum a odkaz u nadcházejících testů a úkolů. Ze stránky testu ostatní uvidí jen řádek „Téma: …“, majitel i první řádek, když téma chybí.
+- Nic jiného. Integraci v Notionu nech přidané jen „Testy & úkoly“ a „Zápisy 2.D“, **User capabilities** nastav na **No user information** a komentáře nepovoluj, bot je nepoužívá.
+- Kdo odkaz otevře, určuje **Share** u stránky v Notionu, ne bot.
 
 ## Zapnutí (jednou)
 
@@ -34,9 +48,8 @@ Znění odpovědí, kalendáře i nápovědy změníš v editoru: dvojklik na `u
 ## Dobré vědět
 
 - U `/zapis` vybírá Gemini podle názvů zápisů v „Zápisy 2.D“, text zápisů nedostane. Jedno hledání je jeden dotaz na lehčí model, který má vlastní denní limit. Když limit dojde nebo Gemini neodpoví, bot porovná hledaná slova s názvy sám (háčky, velikost písmen a koncovky nevadí). Úplně nový zápis se může objevit až za chvíli, než si ho Notion zařadí do vyhledávání.
-- Odkaz na zápis otevře jen ten, kdo má k té stránce v Notionu přístup.
 - Běží na Cloudflare Workers zdarma (100 000 zpráv denně, 10 ms výpočtu na zprávu). Větu u `/pridej`, `/kdy` a `/smaz` rozebírá za pár milisekund podle pravidel, bez Gemini.
-- Téma u `/kdy` je řádek „Téma: …“ ve stránce testu, a když tam není, první řádek stránky. Odkaz nebo barevný rámeček nahoře se jako téma nebere.
+- Téma u `/kdy` je řádek „Téma: …“ ve stránce testu, a když tam není, uvidí majitel první řádek stránky. Odkaz nebo barevný rámeček nahoře se jako téma nebere.
 - Počítá se stálým rozvrhem a prázdninami, suplování nezná. Proto se před uložením vždycky ukáže termín.
 - Cloudflare dostane jen klíč k Notionu a ke Gemini, veřejný klíč aplikace, tvoje ID na Discordu, ID serveru a adresu zprávy s kalendářem. Token Discord bota zůstává v GitHub secrets.
 

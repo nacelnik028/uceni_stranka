@@ -41,7 +41,7 @@ async function openCalendar(discordCall, app, guild) {
   return `https://discord.com/api/v10/${address}/messages/${message.id}`;
 }
 
-/* Server majitele bota: tam platí /smaz podle role a tam je kalendář. note jde do veřejného protokolu. */
+/* Server majitele bota: jen tam bota smí používat i ostatní a tam je kalendář. note jde do veřejného protokolu. */
 async function openServer(discordCall, app, owner) {
   let server;
   for (const { id } of await discordCall('GET', 'users/@me/guilds')) {
@@ -102,8 +102,8 @@ export async function enable({ env, url, fetch, sleep = wait }) {
   await retry(() => discord(fetch, env, 'PATCH', 'applications/@me', {
     interactions_endpoint_url: url,
     integration_types_config: {
-      0: { oauth2_install_params: { scopes: ['bot', 'applications.commands'], permissions: PERMISSIONS } }, // server: /smaz a kalendář
-      1: { oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } }, // účet: ostatní příkazy
+      0: { oauth2_install_params: { scopes: ['bot', 'applications.commands'], permissions: PERMISSIONS } }, // server: příkazy pro všechny a kalendář
+      1: { oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } }, // účet: příkazy majitele kdekoliv
     },
   }));
   const link = `https://discord.com/oauth2/authorize?client_id=${id}`;

@@ -75,7 +75,9 @@ export const SCENY = [
     ['help', 'Nápověda', () => help(), '/help'],
     ['zruseno', 'Zrušeno', () => odpovedi.canceled()],
     ['notion', 'Notion neodpovídá', () => odpovedi.notionDown(chyba), '/kdy'],
-    ['cizi', 'Příkaz od někoho cizího', () => odpovedi.ownerOnly(), '/pridej zítra test z PSI']),
+    ['cizi-smaz', 'Mazat zkusí někdo jiný', () => odpovedi.ownerOnly(), '/smaz test z MAT'],
+    ['cizi-server', 'Příkaz mimo tvůj server', () => odpovedi.serverOnly(), '/kdy'],
+    ['cizi-tlacitko', 'Klik na cizí tlačítko', () => odpovedi.notYours()]),
 ];
 
 const KLICE = Object.keys(VYCHOZI);

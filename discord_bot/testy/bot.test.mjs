@@ -62,6 +62,8 @@ const click = (data, label, { values, by, ...options } = {}) => {
   assert.ok(part, `chybí ${label ?? 'nabídka'}: ${JSON.stringify(parts)}`);
   return send({ type: 3, ...by, message: { content: data.content, components: data.components, interaction_metadata: { user: { id: by?.invoker ?? OWNER } } }, data: { custom_id: part.custom_id, values } }, options);
 };
+/* někdo jiný než majitel, na serveru majitele */
+const member = (id = '222', guild = '500') => ({ user: undefined, member: { user: { id } }, guild_id: guild, authorizing_integration_owners: { 0: guild } });
 const labels = data => data.components.flatMap(row => row.components).filter(p => p.type === 2).map(p => p.label);
 const select = data => data.components.flatMap(row => row.components).find(p => p.type === 3);
 
@@ -79,13 +81,36 @@ test('otevření adresy v prohlížeči nic neprozradí', async () => {
   assert.equal(await response.text(), 'Bot běží.');
 });
 
-test('cizí člověk zapisovat nemůže', async () => {
-  const foreign = await send({ type: 2, user: undefined, member: { user: { id: '222' } }, data: { name: 'pridej', options: [{ name: 'co', value: 'zítra test z PSI' }] } });
-  assert.match(foreign.data.content, /majitel/);
-  assert.equal(foreign.data.flags, 64);
-  const button = await send({ type: 3, user: { id: '222' }, message: { content: '> zítra test z PSI' }, data: { custom_id: 'u|abc|' } });
-  assert.match(button.data.content, /majitel/);
-  assert.equal(button.calls.length, 0);
+test('mimo server majitele ostatním neodpoví na nic', async () => {
+  const { GUILD_ID, ...noServer } = env; // bot ještě není na serveru majitele
+  for (const [who, setup] of [[{ user: { id: '222' } }], [member('222', '999')], [{ ...member('222', '999'), authorizing_integration_owners: { 1: '222' } }], [member(), noServer], [{ user: { id: '222' } }, noServer]]) {
+    for (const name of ['zapis', 'pridej', 'kdy', 'help', 'smaz']) {
+      const refused = await send({ type: 2, ...who, data: { name, options: [{ name: 'co', value: 'zítra test z PSI' }] } }, { with: setup });
+      assert.match(refused.data.content, /jen na serveru/, name);
+      assert.deepEqual([refused.data.flags, refused.data.embeds, refused.calls.length], [64, undefined, 0]);
+    }
+    const button = await send({ type: 3, ...who, message: { content: '> zítra test z PSI', interaction_metadata: { user: { id: '222' } } }, data: { custom_id: 'u|abc|' } }, { with: setup });
+    assert.deepEqual([button.data.flags, button.calls.length], [64, 0]);
+  }
+});
+
+test('na serveru majitele smí ostatní hledat a přidávat', async () => {
+  const add = await send({ type: 2, ...member(), data: { name: 'pridej', options: [{ name: 'co', value: 'další hodinu PSI píšu test z DHCP' }] } });
+  assert.deepEqual(labels(add.data), ['Uložit', 'Zrušit']);
+  assert.equal((await click(add.data, 'Uložit', { by: { ...member(), invoker: '222' } })).created.length, 1);
+  assert.match((await click(add.data, 'Zrušit', { by: { ...member(), invoker: '222' } })).data.content, /Zrušeno/);
+  const found = await look('uefi', { notes: NOTES }, member());
+  assert.match(lines(found)[0], /UEFI/);
+  const asked = await ask('píšeme z PSI', { existing: [planned('b', 'Test z PSI – DHCP', '2027-01-06')] }, member());
+  assert.match(asked.edit.body.content, /Test z PSI – DHCP/);
+});
+
+test('na cizí tlačítko kliknout nejde, majitel smí', async () => {
+  const { data } = await send({ type: 2, ...member(), data: { name: 'pridej', options: [{ name: 'co', value: 'další hodinu PSI píšu test z DHCP' }] } });
+  const other = await click(data, 'Uložit', { by: { ...member('333'), invoker: '222' } });
+  assert.match(other.data.content, /kdo příkaz napsal/);
+  assert.deepEqual([other.data.flags, other.calls.length], [64, 0]);
+  assert.equal((await click(data, 'Uložit', { by: { ...member(OWNER), invoker: '222' } })).created.length, 1);
 });
 
 test('věta se ukáže jako veřejný návrh a nic se zatím neuloží', async () => {
@@ -212,7 +237,7 @@ test('aktuální čas je pražský v zimě i v létě', () => {
   for (let ms = Date.UTC(2026, 8, 1); ms < Date.UTC(2028, 0, 1); ms += 3 * 3600000) assert.equal(pragueNow(ms), format.format(ms).replace(' ', 'T'));
 });
 
-const ask = (text, options) => send({ type: 2, data: { name: 'kdy', options: text ? [{ name: 'co', value: text }] : undefined } }, options);
+const ask = (text, options, who = {}) => send({ type: 2, ...who, data: { name: 'kdy', options: text ? [{ name: 'co', value: text }] : undefined } }, options);
 const planned = (id, name, start, tag = 'Test') => page(id, name, { Date: { type: 'date', date: { start } }, Tags: { type: 'multi_select', multi_select: [{ name: tag }] } });
 
 test('/kdy píšeme ze PSI odpoví všem, kdy a na co', async () => {
@@ -223,7 +248,7 @@ test('/kdy píšeme ze PSI odpoví všem, kdy a na co', async () => {
   assert.deepEqual(reply, { type: 5 }); // bez příznaku „vidíš jen ty“
   assert.equal(edit.body.content, [
     '**st 6. 1. v 8:50** (za 2 dny) – [Písemka z PSI – VLANy](<https://notion.so/a>)',
-    '**st 13. 1.** (za 9 dní) – [Test z PSI](<https://notion.so/b>)\n> OSPF a statické směrování',
+    '**st 13. 1.** (za 9 dní) – [Test z PSI](<https://notion.so/b>)\n> Téma: OSPF a statické směrování',
   ].join('\n'));
   const { filter, sorts } = calls.find(c => c.url.includes('27dbceb1')).body;
   assert.deepEqual(filter.and, [
@@ -248,19 +273,33 @@ test('/kdy z popsané stránky ukáže jen téma', async () => {
   const link = { type: 'paragraph', paragraph: { rich_text: [{ type: 'text', plain_text: '🖨️ K vytisknutí: ' }, { type: 'mention', plain_text: 'Tahák na test' }] } };
   const box = { type: 'callout', callout: { rich_text: [{ type: 'text', plain_text: 'Co víme o testu' }] } };
   const note = async (...blocks) => (await ask('píšeme z PSI', { existing: [planned('b', 'Test z PSI', '2027-01-04')], blocks: { b: blocks } })).edit.body.content.split('\n').slice(1).join('\n');
-  assert.equal(await note('Téma: Flask', link, box), '> Flask');
-  assert.equal(await note(link, box, 'téma: Flask\na šablony'), '> Flask'); // „Téma:“ může být i níž
-  assert.equal(await note('', 'Cele PSI', 'V testu: všechno o switchi'), '> Cele PSI'); // jinak první řádek
-  assert.equal(await note('Switch\nTrunk'), '> Switch');
+  assert.equal(await note('Téma: Flask', link, box), '> Téma: Flask');
+  assert.equal(await note(link, box, 'téma: Flask\na šablony'), '> Téma: Flask'); // „Téma:“ může být i níž
+  assert.equal(await note('', 'Cele PSI', 'V testu: všechno o switchi'), '> Téma: Cele PSI'); // jinak první řádek
+  assert.equal(await note('Switch\nTrunk'), '> Téma: Switch');
   assert.equal(await note(link, box), '> Téma v Notionu napsané není.'); // odkaz ani rámeček téma není
   assert.equal(await note(box, 'Zdroj: OrgPad'), '> Téma v Notionu napsané není.');
+});
+
+test('/kdy u úkolu ukáže první řádek tak, jak je', async () => {
+  const { edit } = await ask('je úkol z němčiny', { existing: [planned('c', 'DÚ z NEJ', '2027-01-05', 'Úkol')], blocks: { c: ['Pracovní sešit str. 20'] } });
+  assert.equal(edit.body.content.split('\n')[1], '> Pracovní sešit str. 20');
+});
+
+test('/kdy ostatním neukáže ze stránky nic než řádek „Téma:“', async () => {
+  const existing = [planned('b', 'Test z PSI', '2027-01-06'), planned('c', 'DÚ z NEJ', '2027-01-07', 'Úkol')];
+  const secret = await ask('', { existing, blocks: { b: ['Soukromá poznámka'], c: ['Jen pro mě'] } }, member());
+  assert.doesNotMatch(secret.edit.body.content, /Soukromá|Jen pro mě/);
+  assert.match(secret.edit.body.content, /Test z PSI[^]*DÚ z NEJ/);
+  const named = await ask('', { existing, blocks: { b: ['Soukromá poznámka', 'Téma: DHCP'] } }, member());
+  assert.match(named.edit.body.content, /> Téma: DHCP/);
 });
 
 test('/kdy řekne, že téma nebo test v Notionu chybí', async () => {
   const bare = await ask('píšeme z PSI', { existing: [planned('b', 'Test z PSI', '2027-01-04')] });
   assert.equal(bare.edit.body.content, '**po 4. 1.** (dnes) – [Test z PSI](<https://notion.so/b>)\n> Téma v Notionu napsané není.');
-  assert.equal((await ask('píšeme z PSI')).edit.body.content, 'PSI: v Notionu nemáš žádný nadcházející test.');
-  assert.equal((await ask('')).edit.body.content, 'V Notionu nemáš nic nadcházejícího.');
+  assert.equal((await ask('píšeme z PSI')).edit.body.content, 'PSI: v Notionu není žádný nadcházející test.');
+  assert.equal((await ask('')).edit.body.content, 'V Notionu není nic nadcházejícího.');
   assert.match((await ask('píšeme z PSI', { queryFails: true })).edit.body.content, /Notion teď neodpovídá.*500/);
 });
 
@@ -380,12 +419,6 @@ test('/zapis najde Wi-Fi i jako wifi', async () => {
   for (const text of ['wifi', 'Wi-Fi']) assert.match(lines(await look(text, { notes: [note('w', 'Připojení – Wi-Fi a hosté', 'psi-1')] }))[0], /so\/w/, text);
 });
 
-test('/zapis smí jen majitel', async () => {
-  const foreign = await look('uefi', { notes: NOTES }, { user: undefined, member: { user: { id: '222' } } });
-  assert.match(foreign.data.content, /majitel/);
-  assert.equal(foreign.calls.length, 0);
-});
-
 /* ---------- /help ---------- */
 
 test('/help vypíše všechny příkazy', async () => {
@@ -394,14 +427,16 @@ test('/help vypíše všechny příkazy', async () => {
   assert.equal(data.flags, undefined);
   for (const name of ['zapis', 'pridej', 'kdy', 'smaz', 'help']) assert.ok(data.embeds[0].description.includes(`**/${name}**`), name);
   assert.equal(calls.length, 0);
+  // ostatním nenabízí, co nesmí
+  const { description } = (await send({ type: 2, ...member(), data: { name: 'help' } })).data.embeds[0];
+  for (const name of ['zapis', 'pridej', 'kdy', 'help']) assert.ok(description.includes(`**/${name}**`), name);
+  assert.ok(!description.includes('/smaz'));
 });
 
 /* ---------- /smaz ---------- */
 
 const remove = (text, options, who = {}) => send({ type: 2, ...who, data: { name: 'smaz', options: text ? [{ name: 'co', value: text }] : undefined } }, options);
 const mat = planned('m', 'Test z MAT – rovnice', '2027-01-08');
-/* člen serveru, kterému Discord příkaz povolil podle role */
-const member = (id = '222', guild = '500') => ({ user: undefined, member: { user: { id } }, guild_id: guild, authorizing_integration_owners: { 0: guild } });
 
 test('/smaz se nejdřív zeptá, pak přesune do koše a opraví kalendář', async () => {
   const asked = await remove('test z MAT', { existing: [mat] });
@@ -425,29 +460,25 @@ test('/smaz dá při víc položkách vybrat', async () => {
   assert.equal(picked.data.content, 'Smazat „Test z MAT – funkce“ (pá 15. 1.)?');
   const done = await click(picked.data, 'Smazat', { existing });
   assert.equal(done.trashed[0].url, 'https://api.notion.com/v1/pages/n');
-  assert.equal((await remove('test z MAT')).edit.body.content, 'MAT: v Notionu nemáš žádný nadcházející test.');
+  assert.equal((await remove('test z MAT')).edit.body.content, 'MAT: v Notionu není žádný nadcházející test.');
 });
 
-test('mazat smí majitel a ten, komu to na serveru dovolila role', async () => {
+test('mazat smí jen majitel, na serveru ani jinde nikdo další', async () => {
   const existing = [mat];
-  const asked = await remove('test z MAT', { existing }, member());
+  const refused = await remove('test z MAT', { existing }, member()); // i kdyby mu Discord příkaz ukázal
+  assert.match(refused.data.content, /majitel/);
+  assert.deepEqual([refused.data.flags, refused.calls.length], [64, 0]);
+  // ani tlačítkem pod starší zprávou, kterou si vyvolal, když ještě směl
+  const asked = await remove('test z MAT', { existing }, member(OWNER));
   assert.deepEqual(labels(asked.edit.body), ['Smazat', 'Zrušit']);
-  const own = await click(asked.edit.body, 'Smazat', { existing, by: { ...member(), invoker: '222' } });
-  assert.equal(own.trashed.length, 1);
-  const other = await click(asked.edit.body, 'Smazat', { existing, by: { ...member('333'), invoker: '222' } });
-  assert.deepEqual([other.trashed.length, other.data.flags], [0, 64]);
-  // na cizím serveru si může správce příkaz povolit sám, tam ale neplatí
-  for (const who of [member('222', '999'), { ...member(), authorizing_integration_owners: { 1: '222' } }, { user: { id: '222' } }]) {
-    const refused = await remove('test z MAT', { existing }, who);
-    assert.match(refused.data.content, /majitel/);
-    assert.equal(refused.calls.length, 0);
+  for (const invoker of ['222', OWNER]) {
+    const pressed = await click(asked.edit.body, 'Smazat', { existing, by: { ...member(), invoker } });
+    assert.match(pressed.data.content, /majitel/);
+    assert.deepEqual([pressed.trashed.length, pressed.data.flags, pressed.calls.length], [0, 64, 0]);
   }
-  // dokud bot nezná server majitele, nepustí nikoho cizího
-  const { GUILD_ID, ...noServer } = env;
-  const early = await remove('test z MAT', { existing, with: noServer }, { user: { id: '222' }, authorizing_integration_owners: {} });
-  assert.match(early.data.content, /majitel/);
-  // role na mazání nedovoluje zapisovat
-  assert.match((await send({ type: 2, ...member(), data: { name: 'pridej', options: [{ name: 'co', value: 'zítra test z PSI' }] } })).data.content, /majitel/);
+  const two = await remove('test z MAT', { existing: [mat, planned('n', 'Test z MAT – funkce', '2027-01-15')] });
+  assert.match((await click(two.edit.body, null, { values: ['n'], by: { ...member(), invoker: '222' } })).data.content, /majitel/);
+  assert.equal((await click(asked.edit.body, 'Smazat', { existing, by: member(OWNER) })).trashed.length, 1);
 });
 
 test('/smaz nesmaže stránku mimo Testy a úkoly a chybějící právo pojmenuje', async () => {

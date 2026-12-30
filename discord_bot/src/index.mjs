@@ -8,8 +8,8 @@ import { openNotion, titleOf } from './notion.mjs';
 import { help } from './prikazy.mjs';
 import { clip, plain } from './text.mjs';
 import {
-  askForNote, askSimilar, canceled, confirmRemoval, MAX_NOTES, noteLinks, notionDown, offerMessage, ownerOnly,
-  removed, removeFailed, removing, savedMessage, saveFailed, saving, upcomingMessage,
+  askForNote, askSimilar, canceled, confirmRemoval, MAX_NOTES, noteLinks, notionDown, notYours, offerMessage, ownerOnly,
+  removed, removeFailed, removing, savedMessage, saveFailed, saving, serverOnly, upcomingMessage,
 } from './zpravy.mjs';
 
 export { pragueNow };
@@ -79,7 +79,7 @@ async function answer(interaction, env, text, now) {
   const question = questionFor(text, now);
   let message;
   try {
-    message = upcomingMessage(await openNotion(env.NOTION_TOKEN).upcoming(question), question);
+    message = upcomingMessage(await openNotion(env.NOTION_TOKEN).upcoming({ ...question, topicOnly: !isOwner(interaction, env) }), question);
   } catch (error) {
     message = notionDown(error);
   }
@@ -113,17 +113,24 @@ async function remove(interaction, env, id) {
 
 /* ---------- příjem zpráv z Discordu ---------- */
 
-/* Majitel smí všechno. Ostatní jen mazat na jeho serveru, kde jim /smaz povolila role (to hlídá Discord),
-   a klikat jen pod svým vlastním /smaz: tlačítka v kanálu vidí každý. */
-function allowed({ type, member, user, guild_id: guild, authorizing_integration_owners: owners, data, message }, env) {
-  const id = (member?.user ?? user)?.id;
-  if (id === env.OWNER_ID) return true;
-  if (!env.GUILD_ID || guild !== env.GUILD_ID || owners?.[0] !== env.GUILD_ID) return false;
-  return type === 2 ? data.name === 'smaz' : /^[vsz](\||$)/.test(data.custom_id) && message.interaction_metadata?.user?.id === id;
+const isOwner = ({ member, user }, env) => (member?.user ?? user)?.id === env.OWNER_ID;
+
+/* Co smí i ostatní: příkazy a tlačítka od /pridej (nahled.mjs, zpravy.mjs). Nový příkaz je jen majitele, dokud sem nepřibude. */
+const OPEN_COMMANDS = ['zapis', 'pridej', 'kdy', 'help'];
+const OPEN_BUTTONS = ['p', 't', 'u', 'i', 'z'];
+
+/* Majitel smí všechno. Ostatní jen na jeho serveru, bez mazání, a klikat jen pod svým vlastním příkazem:
+   tlačítka v kanálu vidí každý. Vrátí odmítnutí, nebo nic, když je to v pořádku. */
+function refusal(interaction, env) {
+  if (isOwner(interaction, env)) return undefined;
+  const { type, member, guild_id: guild, data, message } = interaction;
+  if (!env.GUILD_ID || guild !== env.GUILD_ID) return serverOnly();
+  if (!(type === 2 ? OPEN_COMMANDS.includes(data.name) : OPEN_BUTTONS.includes(data.custom_id.split('|')[0]))) return ownerOnly();
+  return type === 2 || message.interaction_metadata?.user?.id === member?.user?.id ? undefined : notYours();
 }
 
 function command(interaction, env, ctx) {
-  if (interaction.data.name === 'help') return { type: 4, data: help() };
+  if (interaction.data.name === 'help') return { type: 4, data: help(isOwner(interaction, env) ? undefined : OPEN_COMMANDS) };
   const text = (interaction.data.options?.[0]?.value ?? '').replace(/\s+/g, ' ').trim();
   const now = pragueNow(Date.now());
   if (interaction.data.name === 'zapis') {
@@ -171,7 +178,8 @@ export default {
     if (!await signed(request, body, env.PUBLIC_KEY)) return new Response('Neplatný podpis.', { status: 401 });
     const interaction = JSON.parse(body);
     if (interaction.type === 1) return Response.json({ type: 1 });
-    if (!allowed(interaction, env)) return Response.json({ type: 4, data: { ...ownerOnly(), flags: PRIVATE } });
+    const refused = refusal(interaction, env);
+    if (refused) return Response.json({ type: 4, data: { ...refused, flags: PRIVATE } });
     const reply = interaction.type === 3 ? component(interaction, env, ctx) : command(interaction, env, ctx);
     if (reply.data) reply.data.allowed_mentions = { parse: [] }; // zprávy vidí všichni, nikoho neoznačovat
     return Response.json(reply);
