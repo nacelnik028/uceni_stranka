@@ -152,6 +152,16 @@ Běží na GitHub Actions a otázky píše Gemini, obojí zdarma. Nastavení, li
 
 Testy a úkoly jde do Notionu zapisovat i z Discordu (`/pridej zítra test z matiky`), zeptat se, kdy se píše (`/kdy píšeme ze PSI`), mazat (`/smaz test z matiky`) a nechat si poslat odkaz na zápis (`/zapis PSI porty`). Bot navíc drží kanál s kalendářem. Zapnutí a popis: [`discord_bot/README.md`](discord_bot/README.md).
 
+### Úprava zpráv bota
+
+Všechno, co bot píše na Discord (oznámení, kalendář, odpovědi na příkazy, nápověda), se dá přepsat v editoru: dvojklik na `upravit-texty.cmd`. Otevře se stránka s náhledem, která běží jen na tvém počítači (potřebuje Node.js 24 a Git).
+
+- Klikneš na větu v náhledu a přepíšeš ji. Ukládá se to samo do `texty/upravene.json`, **Vrátit původní** vrátí výchozí znění.
+- Věci ve složených závorkách, třeba `{pocet}`, doplňuje bot sám. Text s neznámou závorkou, prázdný nebo moc dlouhý se neuloží a editor řekne proč.
+- **Nasadit** pošle na GitHub jen změněné texty. Odpovědi na příkazy a kalendář se změní asi za minutu, denní oznámení při příštím odeslání.
+
+Výchozí znění je v `texty/vychozi.json`. Nový text do něj přidej s popisem, v kódu ho použij přes `t('klíč', { hodnoty })` a ukázku přidej do `texty/sceny.mjs`. Kontrola: `node --test "texty/testy/*.test.mjs"`.
+
 ## Struktura projektu
 
 ```text
@@ -193,6 +203,8 @@ procvicovna-github/
 ├── .github/workflows/bot-na-testy.yml # denní spouštění bota
 ├── discord_bot/                       # zapisování do Notionu z Discordu (discord_bot/README.md)
 ├── .github/workflows/discord-bot.yml  # jeho nasazení na Cloudflare
+├── texty/                             # znění všech zpráv obou botů a editor na ně
+├── upravit-texty.cmd                  # spustí editor zpráv
 │
 ├── scripts/
 │   └── validate_questions.js          # validace všech aktivních dat

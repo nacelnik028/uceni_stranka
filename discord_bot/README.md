@@ -25,19 +25,24 @@ Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V je
 5. **GitHub:** spusť **Actions → Discord bot → Run workflow**. Na konci protokolu je odkaz, kterým si bota přidáš ke svému účtu, a druhý, kterým ho přidáš na svůj server. Tam si s právy z odkazu založí kanál #kalendář.
 6. **GitHub:** po přidání na server pusť **Run workflow** ještě jednou, teprve teď může kanál vzniknout. Totéž pomůže, když kanál nebo zprávu s kalendářem smažeš.
 
-Každá další změna ve složce `discord_bot/` se nasadí sama.
+Každá další změna ve složkách `discord_bot/` a `texty/` se nasadí sama.
+
+## Co bot píše
+
+Znění odpovědí, kalendáře i nápovědy změníš v editoru: dvojklik na `upravit-texty.cmd` v hlavní složce ([popis](../README.md#úprava-zpráv-bota)).
 
 ## Dobré vědět
 
 - U `/zapis` vybírá Gemini podle názvů zápisů v „Zápisy 2.D“, text zápisů nedostane. Jedno hledání je jeden dotaz na lehčí model, který má vlastní denní limit. Když limit dojde nebo Gemini neodpoví, bot porovná hledaná slova s názvy sám (háčky, velikost písmen a koncovky nevadí). Úplně nový zápis se může objevit až za chvíli, než si ho Notion zařadí do vyhledávání.
 - Odkaz na zápis otevře jen ten, kdo má k té stránce v Notionu přístup.
 - Běží na Cloudflare Workers zdarma (100 000 zpráv denně, 10 ms výpočtu na zprávu). Větu u `/pridej`, `/kdy` a `/smaz` rozebírá za pár milisekund podle pravidel, bez Gemini.
+- Téma u `/kdy` je řádek „Téma: …“ ve stránce testu, a když tam není, první řádek stránky. Odkaz nebo barevný rámeček nahoře se jako téma nebere.
 - Počítá se stálým rozvrhem a prázdninami, suplování nezná. Proto se před uložením vždycky ukáže termín.
 - Cloudflare dostane jen klíč k Notionu a ke Gemini, veřejný klíč aplikace, tvoje ID na Discordu, ID serveru a adresu zprávy s kalendářem. Token Discord bota zůstává v GitHub secrets.
 
 ## Soubory
 
-- `src/index.mjs`: příkazy a tlačítka. `nahled.mjs`: návrh. `kalendar.mjs`: kalendář. `procvicovna.mjs`: stránky k testům (pravidla bere z `bot/vyber.mjs`). `prikazy.mjs`: seznam příkazů pro Discord i `/help`. `notion.mjs`: čtení, zápis a mazání. `gemini.mjs` a `hledani.mjs`: výběr zápisů pro `/zapis` (přes AI a podle názvů). `cas.mjs`: pražský čas. `text.mjs`: úpravy textu.
+- `src/index.mjs`: příkazy a tlačítka. `zpravy.mjs`: podoba odpovědí. `nahled.mjs`: návrh. `kalendar.mjs`: kalendář. `procvicovna.mjs`: stránky k testům (pravidla bere z `bot/vyber.mjs`). `prikazy.mjs`: seznam příkazů pro Discord i `/help`. `notion.mjs`: čtení, zápis a mazání. `gemini.mjs` a `hledani.mjs`: výběr zápisů pro `/zapis` (přes AI a podle názvů). `cas.mjs`: pražský čas. `text.mjs`: úpravy textu.
 - `src/rozbor.js`: rozbor vět přeložený z aplikace [skolni_pomocnik](https://github.com/nacelnik028/skolni_pomocnik). Ručně se neupravuje. Po změně pravidel, rozvrhu nebo předmětů v aplikaci: `rozbor/sestavit.sh CESTA_K_APLIKACI` (potřebuje `dart`, pustí i testy aplikace).
 - Nový školní rok: v `src/notion.mjs` změň `SUBJECTS` na novou databázi zápisů a přelož nový rozvrh.
 - `nasadit.mjs` + `.github/workflows/discord-bot.yml`: nasazení.

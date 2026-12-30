@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMessage, statusMessage, sendMessage } from '../discord.mjs';
 import { SetupError } from '../chyby.mjs';
+import { nastav } from '../../texty/texty.mjs';
+
+nastav({}); // výchozí texty, ať testy neshodí úprava z editoru
 
 const site = 'https://example.github.io/uceni_stranka/';
 const item = extra => ({ kind: 'davka', code: 'PSI', title: 'Písemka z PSI – VLANy', date: '2027-01-06', daysLeft: 3, file: 'test-psi.html', questions: 60, ...extra });

@@ -1,0 +1,98 @@
+/* Ukázkové zprávy pro editor. Skládá je stejný kód, kterým píšou boti, takže náhled sedí. */
+import { buildMessage, statusMessage } from '../bot/discord.mjs';
+import { calendarMessage } from '../discord_bot/src/kalendar.mjs';
+import { preview } from '../discord_bot/src/nahled.mjs';
+import { help } from '../discord_bot/src/prikazy.mjs';
+import * as odpovedi from '../discord_bot/src/zpravy.mjs';
+import { KONEC, nastav, PRVNI, t, UPRAVENE, VYCHOZI, ZACATEK } from './texty.mjs';
+
+const WEB = 'https://nacelnik028.github.io/uceni_stranka/';
+const ODKAZ = 'https://app.notion.com/';
+const NYNI = Date.UTC(2027, 0, 4, 15); // pondělí 4. 1. 2027, 16:00
+const stav = { now: '2027-01-04T16:00', picks: [] };
+const VETA = 'další hodinu PSI píšu test z DHCP';
+
+const polozka = (kind, code, title, daysLeft, dalsi) => ({ kind, code, title, daysLeft, date: `2027-01-${String(4 + daysLeft).padStart(2, '0')}`, file: 'test.html', questions: 60, ...dalsi });
+const ukol = title => ({ kind: 'ukol', title, url: ODKAZ });
+const oznameni = (...items) => () => buildMessage(items, WEB);
+const vNotionu = (title, start, test, practice) => ({ title, url: ODKAZ, start, test, practice });
+const zapis = (title, ...path) => ({ title, url: ODKAZ, path });
+const naTest = subject => ({ tags: ['Test'], subject, today: '2027-01-04' });
+const PSI = { predmet: 'PSI' };
+const chyba = Object.assign(new Error('Notion vrátil chybu 502.'), { status: 502 });
+const zakaz = Object.assign(new Error('Notion vrátil chybu 403.'), { status: 403 });
+
+const skupina = (nazev, ...sceny) => sceny.map(([id, jmeno, zprava, prikaz]) => ({ id, skupina: nazev, nazev: jmeno, zprava, prikaz }));
+
+export const SCENY = [
+  ...skupina('Denní oznámení',
+    ['nova', 'Nová stránka na test', oznameni(polozka('nova', 'PSI', 'Test z PSI – VLANy', 5))],
+    ['davka', 'Běžný den před testem', oznameni(polozka('davka', 'PSI', 'Test z PSI – VLANy', 3))],
+    ['zitra', 'Test je zítra', oznameni(polozka('davka', 'PSI', 'Test z PSI – VLANy', 1))],
+    ['pribylo', 'Přibyly otázky z nových zápisů', oznameni(polozka('davka', 'PSI', 'Test z PSI – VLANy', 2, { added: 6, topic: 't2' }), polozka('davka', 'HW', 'Test z HW – procesory', 3, { added: 3, topic: 't2' }), polozka('davka', 'OSY', 'Test z OSY – UEFI', 4, { added: 1, topic: 't2' }))],
+    ['spolecna', 'Víc testů najednou', oznameni(polozka('davka', 'PSI', 'Test z PSI – VLANy', 2), polozka('nova', 'VWA', 'Test z VWA – formuláře', 5))],
+    ['rucni', 'Test s ručně dělanou stránkou', oznameni(polozka('rucni', 'KYB', 'Test z KYB – hesla', 4))],
+    ['ukol', 'Na zítra je úkol', oznameni(ukol('DÚ z NEJ – cvičení 5'))],
+    ['ukoly', 'Na zítra je víc úkolů', oznameni(...['DÚ z NEJ – cvičení 5', 'Referát z OBN', 'Projekt z PRG', 'DÚ z MAT', 'DÚ z ANJ', 'DÚ z ČJL', 'Projekt z PGR', 'DÚ z ZDB', 'DÚ z EKO', 'DÚ z CIT'].map(ukol))],
+    ['potize', 'Otázky nejdou připravit', oznameni(polozka('davka', 'PSI', 'Test z PSI – VLANy', 2, { failed: true }), polozka('bezZapisu', 'ELE', 'Test z ELE', 3), polozka('limit', 'HW', 'Test z HW', 4), polozka('chyba', 'OSY', 'Test z OSY', 5))],
+    ['neznamy', 'Neznámý předmět', oznameni(polozka('neznamy', null, 'Velký test', 3))],
+    ['bezi', 'Ruční spuštění, žádný test', () => statusMessage(t('stav.bezi', { pocet: 14 }))],
+    ['zastavil', 'Bot se zastavil', () => statusMessage(t('stav.zastavil', { duvod: 'Notion odmítl token. Zkontroluj secret NOTION_TOKEN.' }))]),
+  ...skupina('Kanál #kalendář',
+    ['kalendar', 'Kalendář', () => calendarMessage([vNotionu('Test z PSI – DHCP', '2027-01-06T08:50:00+01:00', true, `${WEB}test.html`), vNotionu('DÚ z NEJ – cvičení 5', '2027-01-08', false), vNotionu('Test z HW – procesory', '2027-01-12', true), vNotionu('Projekt z PRG', '2027-02-03', false)], NYNI)],
+    ['kalendar-prazdny', 'Nic nečeká', () => calendarMessage([], NYNI)],
+    ['kalendar-plny', 'Všechno se nevejde', () => calendarMessage(Array.from({ length: 30 }, (_, i) => vNotionu(`Test číslo ${i + 1}`, new Date(NYNI + i * 86400000).toISOString().slice(0, 10), true, `${WEB}test.html`)), NYNI)]),
+  ...skupina('/zapis',
+    ['zapis', 'Našlo se hodně zápisů', () => odpovedi.noteLinks({ found: [zapis('Porty a sockety – služby', 'PSI'), zapis('VLAN a porty – access, trunk', 'PSI', 'Switche'), zapis('Diagnostika portů', 'PSI'), zapis('Porty na základní desce', 'HW'), zapis('Otevřené porty', 'KYB'), zapis('Další')] }), '/zapis porty'],
+    ['zapis-nic', 'Nic se nenašlo', () => odpovedi.noteLinks({ found: [] }), '/zapis kvantová fyzika'],
+    ['zapis-nic-predmet', 'Nic se nenašlo v předmětu', () => odpovedi.noteLinks({ subject: 'PSI', found: [] }), '/zapis PSI sinus'],
+    ['zapis-predmet', 'Předmět bez zápisů', () => odpovedi.noteLinks({ subject: 'MAT', missing: true, found: [] }), '/zapis MAT funkce'],
+    ['zapis-prazdny', 'Není jasné, co hledat', () => odpovedi.askForNote(), '/zapis o']),
+  ...skupina('/pridej',
+    ['pridej', 'Návrh k uložení', () => preview(VETA, stav), `/pridej ${VETA}`],
+    ['pridej-predmet', 'Chybí předmět', () => preview('v pátek test', stav), '/pridej v pátek test'],
+    ['pridej-termin', 'Den neodpovídá rozvrhu', () => preview('zítra test z HW', stav), '/pridej zítra test z HW'],
+    ['pridej-datum', 'Chybí datum', () => preview('projekt', { ...stav, picks: [{ predmet: '' }] }), '/pridej projekt'],
+    ['pridej-ukladam', 'Ukládá se', () => odpovedi.saving(VETA)],
+    ['pridej-ulozeno', 'Uloženo', () => odpovedi.savedMessage(VETA, true, [{ title: 'Test z PSI – DHCP', url: ODKAZ }])],
+    ['pridej-uz-je', 'Už to tam je', () => odpovedi.savedMessage(VETA, false, [{ title: 'Test z PSI – DHCP', url: ODKAZ }])],
+    ['pridej-podobne', 'Ten den už něco je', () => odpovedi.askSimilar(VETA, 'Písemka z PSI', '')],
+    ['pridej-selhalo', 'Neuložilo se', () => odpovedi.saveFailed(VETA, chyba, 'u')],
+    ['pridej-pravo', 'Bot nesmí zapisovat', () => odpovedi.saveFailed(VETA, zakaz, 'u')]),
+  ...skupina('/kdy',
+    ['kdy', 'Co se píše', () => odpovedi.upcomingMessage([{ title: 'Test z PSI', url: ODKAZ, start: '2027-01-06T08:50:00+01:00', test: true, topic: 'DHCP' }, { title: 'Test z PSI', url: ODKAZ, start: '2027-01-13', test: true, topic: '' }], naTest(PSI)), '/kdy píšeme ze PSI'],
+    ['kdy-nic', 'Žádný test z předmětu', () => odpovedi.nothing(naTest(PSI)), '/kdy píšeme ze PSI'],
+    ['kdy-ukol', 'Žádný úkol', () => odpovedi.nothing({ tags: ['Úkol', 'Projekt'] }), '/kdy je úkol'],
+    ['kdy-vse', 'Nečeká vůbec nic', () => odpovedi.nothing({ tags: ['Test', 'Úkol', 'Projekt'] }), '/kdy']),
+  ...skupina('/smaz',
+    ['smaz', 'Potvrzení', () => odpovedi.confirmRemoval('1', 'Test z MAT – rovnice', 'pá 8. 1.'), '/smaz test z MAT'],
+    ['smaz-vyber', 'Výběr z víc věcí', () => odpovedi.offerMessage([{ value: '1', label: 'Test z MAT – rovnice', description: 'pá 8. 1.' }, { value: '2', label: 'Test z MAT – funkce', description: 'pá 15. 1.' }], naTest()), '/smaz test z MAT'],
+    ['smaz-mazu', 'Maže se', () => odpovedi.removing()],
+    ['smaz-hotovo', 'Smazáno', () => odpovedi.removed('Test z MAT – rovnice')],
+    ['smaz-selhalo', 'Nesmazalo se', () => odpovedi.removeFailed(chyba, '1')],
+    ['smaz-pravo', 'Bot nesmí mazat', () => odpovedi.removeFailed(zakaz, '1')]),
+  ...skupina('Ostatní',
+    ['help', 'Nápověda', () => help(), '/help'],
+    ['zruseno', 'Zrušeno', () => odpovedi.canceled()],
+    ['notion', 'Notion neodpovídá', () => odpovedi.notionDown(chyba), '/kdy'],
+    ['cizi', 'Příkaz od někoho cizího', () => odpovedi.ownerOnly(), '/pridej zítra test z PSI']),
+];
+
+const KLICE = Object.keys(VYCHOZI);
+const OZNACENE = new RegExp(`${ZACATEK}(.)`, 'gu');
+
+/* Všechny ukázky s danými úpravami. Texty jsou ve zprávách označené, klice = které to jsou, v pořadí na obrazovce. */
+export function ukazky(upravy) {
+  nastav(upravy, { znackovat: true });
+  try {
+    return SCENY.map(({ zprava, ...scena }) => {
+      const hotova = zprava();
+      const klice = [...new Set(Array.from(JSON.stringify(hotova).matchAll(OZNACENE), ([, znak]) => KLICE[znak.charCodeAt(0) - PRVNI]))];
+      return { ...scena, zprava: hotova, klice };
+    });
+  } finally {
+    nastav(UPRAVENE);
+  }
+}
+
+export const bezZnacek = text => text.replace(OZNACENE, '').replaceAll(KONEC, '');

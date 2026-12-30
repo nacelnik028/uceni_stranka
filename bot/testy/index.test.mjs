@@ -7,6 +7,9 @@ import path from 'node:path';
 import { prepare, runPrepare, runSend } from '../index.mjs';
 import { readPages, readTopics } from '../stranka.mjs';
 import { QuotaError, SetupError } from '../chyby.mjs';
+import { nastav } from '../../texty/texty.mjs';
+
+nastav({}); // výchozí texty, ať testy neshodí úprava z editoru
 
 const settings = { testy: 'ds-testy', zapisy: 'ds-zapisy', dniPredem: 5, modely: ['a'] };
 const note = { id: 'vlan', title: 'VLAN', path: 'PSI / VLAN', url: 'https://app.notion.com/p/vlan', created: '2026-12-10', text: 'Trunk nese víc VLAN. '.repeat(20) };

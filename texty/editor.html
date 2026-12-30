@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zprávy bota</title>
+<style>
+  :root{
+    --stul:#dfe5ec;--papir:#fbfcfd;--linka:#c3cdd9;--inkoust:#1c2636;--tlumeny:#55637a;
+    --zvyraznovac:#ffe14d;--zvyraznovac-text:#231d00;--akce:#2f45b8;--akce-text:#fff;--spatne:#b3261e;--dobre:#1b6e3c;
+    --nadpis:Bahnschrift,"DIN Alternate","Barlow Semi Condensed","Segoe UI",sans-serif;
+    --text:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --stul:#18202c;--papir:#222c3a;--linka:#3a475a;--inkoust:#e8edf4;--tlumeny:#a3b0c3;
+    --akce:#a9b8ff;--akce-text:#131b3d;--spatne:#ff9c93;--dobre:#7fdca2;color-scheme:dark;
+  }}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{display:grid;grid-template-rows:auto 1fr;background:var(--stul);color:var(--inkoust);font:15px/1.5 var(--text)}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--akce);outline-offset:2px}
+  [hidden]{display:none!important}
+
+  header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:14px 24px;background:var(--papir);border-bottom:1px solid var(--linka)}
+  h1{margin:0;font:600 24px/1.1 var(--nadpis)}
+  #stav{margin:0 0 0 auto;color:var(--tlumeny);text-align:right}
+  #stav.dobre{color:var(--dobre)} #stav.spatne{color:var(--spatne);max-width:60ch}
+  #stav a{color:inherit}
+  .hlavni{border:0;border-radius:6px;padding:9px 18px;background:var(--akce);color:var(--akce-text);font-weight:600}
+  .hlavni:disabled{background:var(--linka);color:var(--tlumeny);cursor:default}
+  .vedlejsi{border:0;background:none;padding:6px 2px;color:var(--akce);text-decoration:underline;text-underline-offset:3px}
+
+  main{display:grid;grid-template-columns:270px minmax(0,1.25fr) minmax(320px,1fr);min-height:0}
+  main>*{overflow:auto;min-height:0}
+
+  nav{padding:16px 10px 32px 14px;border-right:1px solid var(--linka)}
+  #hledat{width:100%;padding:8px 11px;border:1px solid var(--linka);border-radius:6px;background:var(--papir)}
+  #hledat::placeholder{color:var(--tlumeny)}
+  nav h2{margin:20px 10px 4px;font:600 16px/1.3 var(--nadpis)}
+  nav button{display:flex;width:100%;justify-content:space-between;gap:8px;padding:5px 10px;border:0;border-radius:5px;background:none;text-align:left}
+  nav button:hover{background:color-mix(in srgb,var(--papir) 65%,transparent)}
+  nav button[aria-current=true]{background:var(--papir);font-weight:600}
+  nav .zmena{align-self:center;flex:none;width:18px;height:9px;border-radius:2px;background:var(--zvyraznovac);box-shadow:0 0 0 1px color-mix(in srgb,var(--zvyraznovac-text) 35%,transparent)}
+  #nic{margin:16px 10px;color:var(--tlumeny)}
+
+  /* Jediná tmavá plocha: takhle to bude vypadat na Discordu. */
+  #discord{padding:26px 28px 40px;background:#313338;color:#dbdee1;font:16px/1.375 "gg sans","Noto Sans","Segoe UI",sans-serif}
+  .napsal{display:flex;gap:8px;align-items:center;margin:0 0 6px 40px;color:#b5bac1;font-size:14px}
+  .zprava{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 16px}
+  .avatar{width:40px;height:40px;border-radius:50%;background:#5865f2;display:grid;place-items:center;color:#fff}
+  .avatar svg{width:24px;height:24px}
+  .jmeno{color:#f2f3f5;font-weight:500}
+  .app{margin-left:5px;padding:1px 5px;border-radius:4px;background:#5865f2;color:#fff;font-size:11px;font-weight:600;vertical-align:1px}
+  .radek{min-height:1.375em;overflow-wrap:anywhere;white-space:pre-wrap}
+  .n1{margin:12px 0 6px;font-size:24px;font-weight:700;color:#f2f3f5}.n2{margin:10px 0 6px;font-size:20px;font-weight:700;color:#f2f3f5}.n3{margin:8px 0 4px;font-size:16px;font-weight:700;color:#f2f3f5}
+  .male{font-size:13px;color:#b5bac1}
+  .citace{padding-left:12px;border-left:4px solid #4e5058}
+  .odrazka{padding-left:20px;position:relative}.odrazka::before{content:"•";position:absolute;left:6px}
+  #discord pre{margin:6px 0;padding:8px;border:1px solid #1e1f22;border-radius:4px;background:#2b2d31;font:14px/1.3 Consolas,monospace;overflow-x:auto}
+  .odkaz{color:#00a8fc}
+  .karta{max-width:520px;margin-top:8px;padding:10px 16px 16px 12px;border-left:4px solid var(--barva,#1e1f22);border-radius:4px;background:#2b2d31;font-size:14px}
+  .karta .autor{margin-top:6px;font-weight:600;color:#f2f3f5}.karta .titul{margin-top:6px;font-size:16px;font-weight:600;color:#f2f3f5}.karta .popis{margin-top:8px}
+  .vyhrazena{max-width:600px;font-size:16px;padding:16px}
+  .cara{height:1px;margin:14px 0;background:#4e5058}
+  .sekce{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin:6px 0}
+  .tlacitka{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .tl{flex:none;padding:7px 16px;border-radius:4px;background:#4e5058;color:#fff;font-size:14px;font-weight:500;line-height:18px}
+  .tl.s1{background:#5865f2}.tl.s3{background:#248046}.tl.s4{background:#da373c}
+  .nabidka{width:min(400px,100%);padding:10px 12px;border:1px solid #1e1f22;border-radius:4px;background:#1e1f22;color:#b5bac1}
+  .nabidka::after{content:"▾";float:right}
+
+  .t{border-radius:2px;cursor:text;text-decoration:underline dotted 1px color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:4px}
+  .t:hover{background:rgba(255,225,77,.25)}
+  .t.vybrany{background:var(--zvyraznovac);color:var(--zvyraznovac-text);text-decoration:none;box-shadow:0 0 0 2px var(--zvyraznovac)}
+
+  #texty{padding:22px 24px 48px;border-left:1px solid var(--linka)}
+  #texty h2{margin:0 0 2px;font:600 20px/1.2 var(--nadpis)}
+  #texty>p{margin:0 0 18px;color:var(--tlumeny)}
+  .pole{margin:0 -12px 6px -17px;padding:10px 12px 12px;border-left:5px solid transparent;border-radius:3px}
+  .pole:focus-within{background:var(--papir);border-left-color:var(--zvyraznovac)}
+  .pole .hlava{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .pole label{font-weight:600}
+  .pole .vedlejsi{flex:none;padding:0;font-size:14px}
+  textarea{display:block;width:100%;margin-top:5px;padding:8px 10px;border:1px solid var(--linka);border-radius:5px;background:var(--papir);resize:none;overflow:hidden;line-height:1.45}
+  textarea[aria-invalid=true]{border-color:var(--spatne)}
+  .hodnoty{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;color:var(--tlumeny);font-size:14px}
+  .hodnoty button{padding:0 6px;border:1px solid var(--linka);border-radius:4px;background:var(--stul);color:var(--inkoust)}
+  .chyba{margin:6px 0 0;color:var(--spatne)}
+  .jinde{margin:6px 0 0;color:var(--tlumeny);font-size:14px}
+
+  @media (max-width:1080px){
+    main{grid-template-columns:230px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+    nav{grid-row:1/3} #texty{border-left:0;border-top:1px solid var(--linka)}
+  }
+  @media (max-width:680px){
+    html,body{height:auto} body{display:block} main{display:block}
+    nav{max-height:240px;border:0;border-bottom:1px solid var(--linka)} #discord{padding:18px 14px 26px}
+    #stav{margin:0;text-align:left;width:100%;order:3}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zprávy bota</h1>
+  <p id="stav" role="status">Načítám…</p>
+  <button class="vedlejsi" id="zahodit" hidden>Zahodit změny</button>
+  <button class="hlavni" id="nasadit" disabled>Nasadit</button>
+</header>
+<main>
+  <nav aria-label="Zprávy">
+    <input id="hledat" type="search" placeholder="Hledat zprávu nebo text" aria-label="Hledat zprávu nebo text">
+    <div id="seznam"></div>
+    <p id="nic" hidden>Tohle bot nikde nepíše. Zkus kratší slovo.</p>
+  </nav>
+  <section id="discord" aria-label="Náhled na Discordu"></section>
+  <section id="texty" aria-label="Texty ve zprávě"></section>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const ZACATEK = '\uE000', KONEC = '\uE001', PRVNI = 0xE100;
+let vychozi = {}, klice = [], ukazky = [], chyby = {}, zmen = 0;
+let upravy = {};        // co je v polích, i to, co ještě nejde použít
+let nasazene = {};      // co platí na GitHubu
+let scena = null, vybrany = null, nasazuje = false;
+
+const prvek = (znacka, trida, obsah) => { const e = document.createElement(znacka); if (trida) e.className = trida; if (obsah !== undefined) e.textContent = obsah; return e; };
+const text = klic => upravy[klic] ?? vychozi[klic].text;
+const bezZnacek = s => s.replace(/\uE000./gu, '').replaceAll(KONEC, '');
+
+/* ---------- náhled: zpráva z Discordu → HTML ---------- */
+const bezpecne = s => s.replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[z]));
+const Z = '(?:\\uE000.|\\uE001)*'; // značky mezi znaky formátování
+
+/* Značka přes víc řádků se na konci řádku zavře a na dalším znovu otevře. */
+function radky(s) {
+  const otevrene = [];
+  return s.split('\n').map(radek => {
+    const zacatek = otevrene.join('');
+    for (const [z] of radek.matchAll(/\uE000.|\uE001/gu)) z === KONEC ? otevrene.pop() : otevrene.push(z);
+    return zacatek + radek + KONEC.repeat(otevrene.length);
+  });
+}
+const naSpany = html => html.replace(/\uE000(.)/gu, (_, z) => `<span class="t" data-klic="${klice[z.charCodeAt(0) - PRVNI]}">`).replaceAll(KONEC, '</span>');
+
+function vradku(s) {
+  const schovane = [];
+  const schovej = z => `\uE002${schovane.push(z) - 1}\uE003`;
+  return s.replace(/\\([\\*_~`|[\]()<>#])/g, (_, z) => schovej(bezpecne(z)))
+    .split(/(\[[^\]\n]*\]\(<?https?:[^)\s]*?>?\))/).map(kus => {
+      const odkaz = kus.match(/^\[([^\]]*)\]\(/);
+      return odkaz ? `<span class="odkaz">${bezpecne(odkaz[1])}</span>` : bezpecne(kus);
+    }).join('')
+    .replace(/\*\*(.+?)\*\*/gu, '<b>$1</b>').replace(/\*([^*\n]+)\*/gu, '<i>$1</i>')
+    .replace(/~~(.+?)~~/gu, '<s>$1</s>').replace(/`([^`]+)`/gu, '<code>$1</code>')
+    .replace(/\uE002(\d+)\uE003/g, (_, i) => schovane[i]);
+}
+
+function markdown(s) {
+  const vystup = [];
+  s.split(/```\n?([\s\S]*?)```/).forEach((kus, i) => {
+    if (i % 2) { vystup.push(`<pre>${bezpecne(kus)}</pre>`); return; }
+    const ciste = kus.replace(/^\n|\n$/g, '');
+    if (!ciste) return;
+    for (const radek of radky(ciste)) {
+      const [, znacky, druh, zbytek] = radek.match(new RegExp(`^(${Z})(### |## |# |-# |> |- )?([\\s\\S]*)$`, 'u'));
+      const trida = { '# ': 'n1', '## ': 'n2', '### ': 'n3', '-# ': 'male', '> ': 'citace', '- ': 'odrazka' }[druh] ?? '';
+      vystup.push(`<div class="radek ${trida}">${naSpany(vradku(znacky + zbytek))}</div>`);
+    }
+  });
+  return vystup.join('');
+}
+const prosty = s => naSpany(bezpecne(s));
+
+const tlacitko = p => `<span class="tl s${p.style}">${p.emoji ? `${p.emoji.name} ` : ''}${prosty(p.label)}</span>`;
+function dil(p) {
+  switch (p.type) {
+    case 1: return `<div class="tlacitka">${p.components.map(dil).join('')}</div>`;
+    case 2: return tlacitko(p);
+    case 3: return `<span class="nabidka">${prosty(p.placeholder)}</span>`;
+    case 9: return `<div class="sekce"><div>${p.components.map(dil).join('')}</div>${dil(p.accessory)}</div>`;
+    case 10: return markdown(p.content);
+    case 14: return '<div class="cara"></div>';
+    case 17: return `<div class="karta vyhrazena" style="--barva:${barva(p.accent_color)}">${p.components.map(dil).join('')}</div>`;
+    default: return '';
+  }
+}
+const barva = cislo => (cislo === undefined ? '#1e1f22' : `#${cislo.toString(16).padStart(6, '0')}`);
+const karta = k => `<div class="karta" style="--barva:${barva(k.color)}">${k.author ? `<div class="autor">${prosty(k.author.name)}</div>` : ''}${k.title ? `<div class="titul${k.url ? ' odkaz' : ''}">${k.url ? prosty(k.title) : vradku(k.title).replace(/^[\s\S]*$/u, naSpany)}</div>` : ''}${k.description ? `<div class="popis">${markdown(k.description)}</div>` : ''}</div>`;
+const ROBOT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13v1.5M15 13v1.5"/></svg>';
+
+function ukazNahled() {
+  const { zprava, prikaz } = scena;
+  $('discord').innerHTML = `${prikaz ? `<p class="napsal">Napsal jsi ${bezpecne(prikaz)}</p>` : ''}<div class="zprava"><div class="avatar">${ROBOT}</div><div><span class="jmeno">Bot na učení</span><span class="app">APP</span>${zprava.content ? markdown(zprava.content) : ''}${(zprava.embeds ?? []).map(karta).join('')}${(zprava.components ?? []).map(dil).join('')}</div></div>`;
+  oznac();
+}
+function oznac() {
+  for (const e of $('discord').querySelectorAll('.t')) e.classList.toggle('vybrany', e.dataset.klic === vybrany);
+}
+
+/* ---------- seznam zpráv ---------- */
+const ciste = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+const zmeneny = klic => (upravy[klic] ?? undefined) !== (nasazene[klic] ?? undefined);
+
+function ukazSeznam() {
+  const hledane = ciste($('hledat').value.trim());
+  const nalezene = ukazky.filter(u => !hledane || ciste([u.skupina, u.nazev, ...u.klice.map(text)].join(' ')).includes(hledane));
+  const uzly = [];
+  for (const skupina of new Set(nalezene.map(u => u.skupina))) {
+    uzly.push(prvek('h2', '', skupina));
+    for (const u of nalezene.filter(x => x.skupina === skupina)) {
+      const b = prvek('button', '', u.nazev);
+      b.type = 'button';
+      b.dataset.id = u.id;
+      b.setAttribute('aria-current', u.id === scena?.id);
+      if (u.klice.some(zmeneny)) { const z = prvek('span', 'zmena'); z.title = 'Tady máš nenasazenou změnu'; b.append(z); }
+      uzly.push(b);
+    }
+  }
+  $('seznam').replaceChildren(...uzly);
+  $('nic').hidden = nalezene.length > 0;
+}
+
+/* ---------- pole s texty ---------- */
+const vyska = pole => { pole.style.height = 'auto'; pole.style.height = `${pole.scrollHeight + 2}px`; };
+
+function ukazPole() {
+  const uzly = [prvek('h2', '', scena.nazev), prvek('p', '', scena.klice.length ? 'Klikni na větu v náhledu, nebo ji přepiš tady. Ukládá se to samo.' : '')];
+  for (const klic of scena.klice) {
+    const obal = prvek('div', 'pole'), hlava = prvek('div', 'hlava'), popisek = prvek('label', '', vychozi[klic].popis);
+    const zpet = prvek('button', 'vedlejsi', 'Vrátit původní'), pole = document.createElement('textarea'), potiz = prvek('p', 'chyba');
+    obal.dataset.klic = klic;
+    popisek.htmlFor = pole.id = `pole-${klic}`;
+    potiz.id = `chyba-${klic}`;
+    pole.setAttribute('aria-describedby', potiz.id);
+    pole.rows = 1;
+    pole.value = text(klic);
+    pole.spellcheck = true;
+    zpet.type = 'button';
+    pole.addEventListener('focus', () => { vybrany = klic; oznac(); $('discord').querySelector('.vybrany')?.scrollIntoView({ block: 'nearest' }); });
+    pole.addEventListener('input', () => { vyska(pole); zmen_text(klic, pole.value); });
+    pole.addEventListener('keydown', e => { if (e.key === 'Enter' && vychozi[klic].max) e.preventDefault(); });
+    zpet.addEventListener('click', () => { pole.value = vychozi[klic].text; vyska(pole); zmen_text(klic, pole.value); pole.focus(); });
+    hlava.append(popisek, zpet);
+    obal.append(hlava, pole);
+    const hodnoty = Object.entries(vychozi[klic].hodnoty ?? {});
+    if (hodnoty.length) {
+      const radek = prvek('div', 'hodnoty');
+      for (const [nazev, popis] of hodnoty) {
+        const kus = prvek('span'), vloz = prvek('button', '', `{${nazev}}`);
+        vloz.type = 'button';
+        vloz.title = 'Vložit do textu';
+        vloz.addEventListener('click', () => { pole.setRangeText(`{${nazev}}`, pole.selectionStart, pole.selectionEnd, 'end'); pole.focus(); pole.dispatchEvent(new Event('input')); });
+        kus.append(vloz, ` ${popis}`);
+        radek.append(kus);
+      }
+      obal.append(radek);
+    }
+    obal.append(potiz);
+    const jinde = ukazky.filter(u => u.id !== scena.id && u.klice.includes(klic));
+    if (jinde.length) obal.append(prvek('p', 'jinde', `Změní se i jinde: ${jinde.slice(0, 3).map(u => u.nazev).join(', ')}${jinde.length > 3 ? ` a další ${jinde.length - 3}` : ''}.`));
+    uzly.push(obal);
+  }
+  $('texty').replaceChildren(...uzly);
+  $('texty').querySelectorAll('textarea').forEach(vyska);
+  ukazChyby();
+}
+function ukazChyby() {
+  for (const obal of $('texty').querySelectorAll('.pole')) {
+    const { klic } = obal.dataset, proc = chyby[klic];
+    obal.querySelector('.chyba').textContent = proc ? `${proc} Dokud to neopravíš, platí poslední dobrá verze.` : '';
+    obal.querySelector('.chyba').hidden = !proc;
+    obal.querySelector('textarea').setAttribute('aria-invalid', Boolean(proc));
+    obal.querySelector('.hlava button').hidden = text(klic) === vychozi[klic].text;
+  }
+}
+
+/* ---------- stav, ukládání, nasazení ---------- */
+function hlas(zprava, trida = '', odkaz) {
+  $('stav').className = trida;
+  $('stav').textContent = zprava;
+  if (odkaz) { const a = prvek('a', '', 'Podrobnosti'); a.href = odkaz; a.target = '_blank'; a.rel = 'noopener'; $('stav').append(' ', a); }
+}
+function ukazStav() {
+  const vadne = Object.keys(chyby).length;
+  $('nasadit').disabled = nasazuje || !(zmen || vadne);
+  $('zahodit').hidden = nasazuje || !(zmen || vadne);
+  if (nasazuje) return;
+  if (vadne) hlas(vadne === 1 ? '1 text nejde použít' : vadne < 5 ? `${vadne} texty nejdou použít` : `${vadne} textů nejde použít`, 'spatne');
+  else if (zmen) hlas(`${zmen === 1 ? '1 změna čeká' : zmen < 5 ? `${zmen} změny čekají` : `${zmen} změn čeká`} na nasazení`);
+  else if (!$('stav').className) hlas('Všechno je nasazené');
+}
+async function api(cesta, telo) {
+  let odpoved;
+  try {
+    odpoved = await fetch(cesta, telo && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telo) });
+    odpoved = await odpoved.json();
+  } catch { throw new Error('Editor neběží. Spusť znovu upravit-texty.cmd a obnov stránku.'); }
+  if (odpoved.chyba) throw new Error(odpoved.chyba);
+  return odpoved;
+}
+function prijmi(data) {
+  ({ ukazky, chyby, zmen, nasazene } = data);
+  scena = ukazky.find(u => u.id === scena?.id) ?? ukazky[0];
+  ukazSeznam(); ukazNahled(); ukazChyby(); ukazStav();
+}
+
+let casovac, poradi = 0, ukladani = Promise.resolve();
+function uloz() {
+  clearTimeout(casovac);
+  casovac = undefined;
+  const moje = ++poradi;
+  // jedno po druhém, ať starší verze nepřepíše novější
+  ukladani = ukladani.then(async () => {
+    if (moje !== poradi) return;
+    try { const data = await api('/api/upravy', { upravy }); if (moje === poradi) prijmi(data); } catch (error) { hlas(error.message, 'spatne'); }
+  });
+  return ukladani;
+}
+function zmen_text(klic, hodnota) {
+  if (hodnota === vychozi[klic].text) delete upravy[klic]; else upravy[klic] = hodnota;
+  $('stav').className = '';
+  clearTimeout(casovac);
+  casovac = setTimeout(uloz, 150);
+}
+
+async function hlidej(sha) {
+  const pocka = ms => new Promise(r => setTimeout(r, ms));
+  for (let pokus = 0; pokus < 30; pokus += 1) {
+    await pocka(pokus ? 8000 : 4000);
+    const { stav, url } = await api(`/api/nasazeni?sha=${sha}`).catch(() => ({ stav: 'nevim' }));
+    if (zmen) return; // mezitím píšeš dál
+    if (stav === 'hotovo') return hlas('Nasazeno. Denní oznámení se změní při příštím odeslání, zbytek píše bot nově už teď.', 'dobre');
+    if (stav === 'chyba') return hlas('Nahrálo se to, ale nasazení skončilo chybou. Bot píše postaru.', 'spatne', url);
+    if (stav === 'nevim') return hlas('Nahráno na GitHub, za chvíli se to nasadí samo.', 'dobre', url);
+  }
+  hlas('Nasazení trvá dlouho, zkontroluj ho na GitHubu.', 'spatne');
+}
+
+$('nasadit').addEventListener('click', async () => {
+  if (casovac) await uloz(); else await ukladani;
+  if (Object.keys(chyby).length) {
+    const [klic] = Object.keys(chyby);
+    otevri(ukazky.find(u => u.klice.includes(klic)).id);
+    $(`pole-${klic}`).focus();
+    return hlas('Nejdřív oprav text, který nejde použít.', 'spatne');
+  }
+  nasazuje = true;
+  ukazStav();
+  hlas('Nahrávám na GitHub…');
+  try {
+    const data = await api('/api/nasadit', {});
+    nasazuje = false;
+    hlas('Nahráno, bot se nasazuje. Trvá to asi minutu.', 'dobre');
+    prijmi(data);
+    hlidej(data.sha);
+  } catch (error) {
+    nasazuje = false;
+    ukazStav();
+    hlas(error.message, 'spatne');
+  }
+});
+$('zahodit').addEventListener('click', async () => {
+  if (!confirm('Zahodit všechny změny, které ještě nejsou nasazené?')) return;
+  upravy = { ...nasazene };
+  $('stav').className = '';
+  await uloz();
+  ukazPole();
+});
+
+function otevri(id) {
+  scena = ukazky.find(u => u.id === id);
+  vybrany = null;
+  ukazSeznam(); ukazNahled(); ukazPole();
+  $('discord').scrollTop = $('texty').scrollTop = 0;
+  history.replaceState(null, '', `#${id}`);
+}
+$('seznam').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { otevri(b.dataset.id); $('seznam').querySelector('[aria-current=true]')?.focus(); } });
+$('hledat').addEventListener('input', ukazSeznam);
+$('discord').addEventListener('click', e => { const s = e.target.closest('.t'); if (s) { const pole = $(`pole-${s.dataset.klic}`); pole.focus(); pole.select(); } });
+addEventListener('resize', () => $('texty').querySelectorAll('textarea').forEach(vyska));
+addEventListener('beforeunload', e => { if (casovac) { uloz(); e.preventDefault(); } });
+
+try {
+  const data = await api('/api/stav');
+  vychozi = data.vychozi;
+  klice = Object.keys(vychozi);
+  upravy = { ...data.upravy };
+  scena = data.ukazky.find(u => u.id === location.hash.slice(1)) ?? data.ukazky[0];
+  prijmi(data);
+  ukazPole();
+} catch (error) {
+  hlas(location.hostname.endsWith('github.io') ? 'Editor funguje jen u tebe na počítači: spusť upravit-texty.cmd.' : error.message, 'spatne');
+}
+</script>
+</body>
+</html>

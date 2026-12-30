@@ -12,6 +12,7 @@ import { buildPage, movePage, pageFileName, readPages, readTopics, writeAutoPage
 import { buildMessage, statusMessage, sendMessage } from './discord.mjs';
 import { addDays, daysBetween, dueTomorrow, findExistingPage, pragueDate, previousTestDate, resolveSubject, upcomingTests } from './vyber.mjs';
 import { findNew, fingerprint } from './zmeny.mjs';
+import { t } from '../texty/texty.mjs';
 import { NoNotesError, QuotaError, SetupError } from './chyby.mjs';
 
 const notionUrl = id => `https://app.notion.com/p/${id.replaceAll('-', '')}`;
@@ -210,7 +211,7 @@ export async function runPrepare({ root, env, settings, fetch = globalThis.fetch
       ai: new GeminiClient({ key: env.GEMINI_API_KEY.trim(), models: settings.modely, fetch, log: console.log }),
     });
     const message = buildMessage(items, settings.web)
-      ?? (manual ? statusMessage(`Bot běží. Na dalších ${dniPredem} dní nemáš v Notionu žádný test.`) : null);
+      ?? (manual ? statusMessage(t('stav.bezi', { pocet: dniPredem })) : null);
     const waitFor = items.filter(item => item.kind === 'nova' || item.kind === 'davka')
       .map(item => ({ url: `${settings.web}${item.file}`, otisk: sha256(readFileSync(path.join(root, item.file))) }));
     writeFileSync(env.ZPRAVA, JSON.stringify({ message, waitFor }));
@@ -220,7 +221,7 @@ export async function runPrepare({ root, env, settings, fetch = globalThis.fetch
     console.log(items.filter(item => item.kind !== 'ukol').map(item => `${item.code ?? '?'} za ${item.daysLeft} d: ${item.kind}`).join('\n') || 'Žádný test v dohledu.');
   } catch (error) {
     if (error instanceof SetupError && env.DISCORD_WEBHOOK) {
-      await sendMessage(env.DISCORD_WEBHOOK.trim(), statusMessage(`Bot na testy se zastavil: ${error.message}`), { fetch }).catch(() => {});
+      await sendMessage(env.DISCORD_WEBHOOK.trim(), statusMessage(t('stav.zastavil', { duvod: error.message })), { fetch }).catch(() => {});
     }
     throw error;
   }

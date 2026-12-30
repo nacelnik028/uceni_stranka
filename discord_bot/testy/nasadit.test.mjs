@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { enable, prepare } from '../nasadit.mjs';
+import { nastav } from '../../texty/texty.mjs';
+
+nastav({}); // výchozí texty, ať testy neshodí úprava z editoru
 
 const env = { DISCORD_TOKEN: 'd', CLOUDFLARE_API_TOKEN: 'c', NOTION_TOKEN: 'n' };
 const app = { id: '9', verify_key: 'ab12', owner: { id: '111' }, team: null };

@@ -4,7 +4,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { refreshCalendar } from './src/kalendar.mjs';
-import { COMMANDS } from './src/prikazy.mjs';
+import { commands } from './src/prikazy.mjs';
 
 const NAME = 'skolni-bot'; // stejně jako ve wrangler.jsonc
 const CHANNEL = 'kalendář';
@@ -97,7 +97,7 @@ export async function enable({ env, url, fetch, sleep = wait }) {
     if (await response.text() !== 'Bot běží.') throw new Error(`Bot na Cloudflare neodpovídá (${response.status}).`);
   });
   const { id } = await discord(fetch, env, 'GET', 'applications/@me');
-  await discord(fetch, env, 'PUT', `applications/${id}/commands`, COMMANDS);
+  await discord(fetch, env, 'PUT', `applications/${id}/commands`, commands());
   // Discord si při tom sám ověří, že bot odmítá zprávy bez platného podpisu
   await retry(() => discord(fetch, env, 'PATCH', 'applications/@me', {
     interactions_endpoint_url: url,

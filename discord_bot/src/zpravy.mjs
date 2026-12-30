@@ -1,0 +1,84 @@
+/* Podoba zpráv, kterými bot odpovídá na příkazy. Znění textů je v texty/. */
+import { t } from '../../texty/texty.mjs';
+import { describeDate } from './cas.mjs';
+import { button, cancel, menu, row } from './nahled.mjs';
+import { clip, escape, plain } from './text.mjs';
+
+const quote = text => `> ${text}\n`; // první řádek nese větu, při dalším kliknutí se z něj čte
+const retry = (id, style) => row(button(t('spolecne.znovu'), id, style), cancel());
+
+export const notionDown = error => ({ content: clip(t('spolecne.notion_nejde', { duvod: error.message }), 2000) });
+export const ownerOnly = () => ({ content: t('spolecne.jen_majitel') });
+export const canceled = () => ({ content: t('spolecne.zruseno'), embeds: [], components: [] });
+
+/* ---------- /zapis ---------- */
+
+export const MAX_NOTES = 5;
+export const askForNote = () => ({ content: t('zapis.prazdny') });
+
+/* found = [{ title, url, path }], o jeden víc než MAX_NOTES znamená, že jsou i další */
+export function noteLinks({ subject, missing, found }) {
+  if (missing) return { content: t('zapis.bez_predmetu', { predmet: subject }) };
+  if (!found.length) return { content: subject ? t('zapis.nic_z_predmetu', { predmet: subject }) : t('zapis.nic') };
+  const lines = found.slice(0, MAX_NOTES).map(({ title, url, path }) => `[${escape(clip(title, 100))}](<${url}>)${path.length ? ` – ${escape(clip(path.join(' › '), 120))}` : ''}`);
+  if (found.length > MAX_NOTES) lines.push(t('zapis.vic'));
+  return { content: clip(lines.join('\n'), 2000) };
+}
+
+/* ---------- /pridej ---------- */
+
+export const saving = text => ({ content: quote(text) + t('pridej.ukladam'), components: [] });
+
+export const askSimilar = (text, title, state) => ({
+  content: quote(text) + t('pridej.podobne', { nazev: escape(title) }),
+  components: [row(button(t('pridej.ulozit_i_tak'), `i|${state}`, 3), cancel())],
+});
+
+/* pages = [{ title, url }] */
+export const savedMessage = (text, isNew, pages) => ({
+  content: quote(text) + t(isNew ? 'pridej.ulozeno' : 'pridej.uz_je'),
+  embeds: pages.map(({ title, url }) => ({ title: clip(title, 200), url })),
+  components: [],
+});
+
+export const saveFailed = (text, error, action) => ({
+  content: quote(text) + t('pridej.selhalo', { duvod: error.status === 403 ? t('pridej.bez_prava') : error.message }),
+  components: [retry(action, 1)],
+});
+
+/* ---------- /kdy ---------- */
+
+/* question = { tags, subject, today } */
+export function nothing({ tags, subject }) {
+  const co = t(tags.length === 1 ? 'kdy.co_test' : tags.length === 2 ? 'kdy.co_ukol' : 'kdy.co_vse');
+  return { content: subject ? t('kdy.nic_z_predmetu', { predmet: subject.predmet, co }) : t('kdy.nic', { co }) };
+}
+
+export function upcomingMessage(items, question) {
+  if (!items.length) return nothing(question);
+  const content = items.map(({ title, url, start, test, topic }) => {
+    const { when, left } = describeDate(start, question.today);
+    const note = topic ? (plain(title).includes(plain(topic)) ? '' : escape(clip(topic, 150))) : test && !/ [–-] /.test(title) ? t('kdy.bez_tematu') : '';
+    return `**${when}** (${left}) – [${escape(title)}](<${url}>)${note && `\n> ${note}`}`;
+  }).join('\n');
+  return { content: clip(content, 2000) };
+}
+
+/* ---------- /smaz ---------- */
+
+export const confirmRemoval = (id, title, when) => ({
+  content: t('smaz.otazka', { nazev: escape(title), kdy: when }), components: [row(button(t('smaz.smazat'), `s|${id}`, 4), cancel())],
+});
+
+/* items = [{ value, label, description }] */
+export function offerMessage(items, question) {
+  if (!items.length) return nothing(question);
+  if (items.length === 1) return confirmRemoval(items[0].value, items[0].label, items[0].description);
+  return { content: t('smaz.co'), components: [menu('v', t('smaz.nabidka'), items), row(cancel())] };
+}
+
+export const removing = () => ({ content: t('smaz.mazu'), components: [] });
+export const removed = title => ({ content: t('smaz.smazano', { nazev: escape(title) }), components: [] });
+export const removeFailed = (error, id) => ({
+  content: t('smaz.selhalo', { duvod: error.status === 403 ? t('smaz.bez_prava') : error.message }), components: [retry(`s|${id}`, 4)],
+});

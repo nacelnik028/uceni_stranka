@@ -3,7 +3,7 @@ name: Discord bot
 on:
   push:
     branches: [main]
-    paths: ["discord_bot/**", "bot/vyber.mjs", ".github/workflows/discord-bot.yml"]
+    paths: ["discord_bot/**", "texty/**", "bot/vyber.mjs", ".github/workflows/discord-bot.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
           node-version: 24
 
       - name: Testy
-        run: node --test "testy/*.test.mjs"
+        run: node --test "testy/*.test.mjs" "../texty/testy/*.test.mjs"
 
       - name: Připravit
         if: env.KLICE == 'true' || github.event_name == 'workflow_dispatch'

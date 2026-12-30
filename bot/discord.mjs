@@ -1,4 +1,5 @@
 /* Zpráva na Discord: jedna denně za všechny testy, bez označování lidí. Nahoře nadpis, pod ním karty (embeds). */
+import { t } from '../texty/texty.mjs';
 import { SetupError } from './chyby.mjs';
 
 const MAX_CARDS = 10, MAX_CHARS = 6000; // limity Discordu na jednu zprávu
@@ -9,7 +10,7 @@ const COLORS = { tomorrow: 0xed4245, soon: 0xf0a030, later: 0x5865f2, mix: 0x57f
 const WEEKDAYS = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
 
 const days = count => (count === 1 ? 'zítra' : count < 5 ? `za ${count} dny` : `za ${count} dní`);
-const capital = text => text[0].toUpperCase() + text.slice(1);
+const capital = text => text.replace(/\p{L}/u, letter => letter.toUpperCase());
 const fromSubject = code => `${/^[sz]/i.test(code) ? 'ze' : 'z'} ${code}`;
 const escapeMarkdown = text => text.replace(/[\\*_~`|[\]()<>#]/g, '\\$&');
 const longDate = iso => {
@@ -21,26 +22,26 @@ const linkTo = (item, site) => (label, hash) => `[${label}](${site}${item.file}#
 const buttons = (...links) => `**${links.join('** · **')}**`;
 
 function news({ added, topic, failed }, link) {
-  if (failed) return 'Máš nové zápisy, ale otázky z nich se teď nepovedlo udělat. Zítra to zkusím znovu.\n\n';
+  if (failed) return `${t('oznameni.doplneni_selhalo')}\n\n`;
   if (!added) return '';
-  const count = added === 1 ? 'Přibyla 1 otázka' : added < 5 ? `Přibyly ${added} otázky` : `Přibylo ${added} otázek`;
-  return `${count} z nových zápisů. ${link('Co je nové', `/t/${topic}/sheet`)}\n\n`;
+  const count = t(added === 1 ? 'oznameni.pribylo_1' : added < 5 ? 'oznameni.pribylo_2' : 'oznameni.pribylo_5', { pocet: added });
+  return `${count} ${link(t('oznameni.odkaz_nove'), `/t/${topic}/sheet`)}\n\n`;
 }
 
 /* mixed = dávku ze všech testů už nabízí společný odkaz */
 function describe(item, site, mixed) {
   const link = linkTo(item, site);
-  const sheet = link('Tahák', '/t/vse/sheet');
+  const sheet = link(t('oznameni.odkaz_tahak'), '/t/vse/sheet');
   switch (item.kind) {
-    case 'nova': return `Mám pro tebe tahák a ${item.questions} otázek.\n\n${mixed ? buttons(sheet) : buttons(sheet, link('Dnešní dávka', '/dnes'))}`;
+    case 'nova': return `${t('oznameni.nova', { pocet: item.questions })}\n\n${mixed ? buttons(sheet) : buttons(sheet, link(t('oznameni.odkaz_davka'), '/dnes'))}`;
     case 'davka': return news(item, link) + (item.daysLeft === 1
-      ? `Dneska už jen slabá místa.\n\n${buttons(link('Moje chyby', '/chyby'), link('Zkušební test', '/test'))}`
-      : buttons(mixed ? sheet : link('Dnešní dávka (10 otázek)', '/dnes')));
-    case 'rucni': return buttons(`[Procvičit](${site}${item.file})`);
-    case 'bezZapisu': return 'K tomuhle nemáš v Notionu zápisy, ze kterých by šly udělat otázky. Až je doplníš, zkusím to další den znovu.';
-    case 'neznamy': return 'Nepoznám, co je to za předmět. V Notionu u testu doplň „Předmět“.';
-    case 'limit': return 'Došel dnešní limit Gemini zdarma. Zítra to zkusím znovu.';
-    default: return 'Otázky se dnes nepovedlo připravit. Zítra to zkusím znovu.';
+      ? `${t('oznameni.den_predem')}\n\n${buttons(link(t('oznameni.odkaz_chyby'), '/chyby'), link(t('oznameni.odkaz_zkusebni'), '/test'))}`
+      : buttons(mixed ? sheet : link(t('oznameni.odkaz_davka_10'), '/dnes')));
+    case 'rucni': return buttons(`[${t('oznameni.odkaz_rucni')}](${site}${item.file})`);
+    case 'bezZapisu': return t('oznameni.bez_zapisu');
+    case 'neznamy': return t('oznameni.neznamy');
+    case 'limit': return t('oznameni.limit');
+    default: return t('oznameni.chyba');
   }
 }
 
@@ -54,15 +55,15 @@ function mixCard([first, ...others], site) {
   const codes = [...new Set([first, ...others].map(item => item.code))].join(', ');
   return {
     color: COLORS.mix,
-    title: `Společná dávka (${Math.min(MIX_SIZE, questions)} otázek)`,
-    description: `${codes} – nejvíc z toho, co píšeš nejdřív.\n\n${buttons(linkTo(first, site)('Začít', `/spolecna/${files}`))}`,
+    title: t('spolecna.nadpis', { pocet: Math.min(MIX_SIZE, questions) }),
+    description: `${t('spolecna.text', { predmety: codes })}\n\n${buttons(linkTo(first, site)(t('spolecna.odkaz'), `/spolecna/${files}`))}`,
   };
 }
 
 function tasksCard(tasks) {
-  const lines = tasks.slice(0, MAX_TASKS).map(task => `- ${escapeMarkdown(task.title.slice(0, 80))} · [odškrtnout](${task.url})`);
-  if (tasks.length > MAX_TASKS) lines.push(`- a další ${tasks.length - MAX_TASKS}`);
-  return { color: COLORS.tasks, title: 'Na zítra nemáš odškrtnuto', description: lines.join('\n') };
+  const lines = tasks.slice(0, MAX_TASKS).map(task => `- ${escapeMarkdown(task.title.slice(0, 80))} · [${t('ukoly.odkaz')}](${task.url})`);
+  if (tasks.length > MAX_TASKS) lines.push(`- ${t('ukoly.dalsi', { pocet: tasks.length - MAX_TASKS })}`);
+  return { color: COLORS.tasks, title: t('ukoly.nadpis'), description: lines.join('\n') };
 }
 
 function testCard(item, site, mixed) {
@@ -77,8 +78,9 @@ function testCard(item, site, mixed) {
 
 /* tests jsou seřazené, první je nejbližší */
 function headline([test], tasks) {
-  if (!test) return `# 📌 Na zítra máš ${tasks.length === 1 ? 'úkol' : 'úkoly'}`;
-  return `# 📢 ${capital(days(test.daysLeft))} píšeš ${test.code ? fromSubject(test.code) : 'test'}`;
+  if (!test) return t(tasks.length === 1 ? 'oznameni.nadpis_ukol' : 'oznameni.nadpis_ukoly');
+  const kdy = capital(days(test.daysLeft));
+  return test.code ? t('oznameni.nadpis', { kdy, predmet: fromSubject(test.code) }) : t('oznameni.nadpis_neznamy', { kdy });
 }
 
 export function buildMessage(items, site) {

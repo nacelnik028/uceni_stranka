@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import worker, { pragueNow } from '../src/index.mjs';
 import { calendarMessage } from '../src/kalendar.mjs';
 import { parsePages } from '../src/procvicovna.mjs';
+import { nastav } from '../../texty/texty.mjs';
+
+nastav({}); // výchozí texty, ať testy neshodí úprava z editoru
 
 const OWNER = '111', NOW = Date.UTC(2027, 0, 4, 15); // pondělí 4. 1. 2027, 16:00 v Praze
 const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
@@ -33,7 +36,7 @@ async function send(body, { existing = [], notes = [], inBlock = {}, blocks = {}
     }
     if (/\/v1\/blocks\/[^/]+$/.test(call.url)) return Response.json({ parent: inBlock[call.url.split('/').at(-1)] });
     if (call.url.endsWith('/query') && !queryFails) return Response.json({ results: existing });
-    if (call.url.includes('/children')) return Response.json({ results: (blocks[call.url.split('/').at(-2)] ?? []).map(text => ({ type: 'paragraph', paragraph: { rich_text: [{ plain_text: text }] } })) });
+    if (call.url.includes('/children')) return Response.json({ results: (blocks[call.url.split('/').at(-2)] ?? []).map(block => (typeof block === 'string' ? { type: 'paragraph', paragraph: { rich_text: [{ type: 'text', plain_text: block }] } } : block)) });
     if (queryFails) return new Response('ne', { status: 500 });
     if (call.url.includes('/v1/pages/')) {
       if (trash && call.method === 'PATCH') return trash();
@@ -239,6 +242,18 @@ test('/kdy rozezná otázku na úkoly a bez textu ukáže všechno', async () =>
   const all = await ask('', { existing: [planned('c', 'DÚ z NEJ – cv. 5', '2027-01-05', 'Úkol')] });
   assert.equal(all.edit.body.content, '**út 5. 1.** (zítra) – [DÚ z NEJ – cv. 5](<https://notion.so/c>)');
   assert.equal(all.calls.find(c => c.url.includes('27dbceb1')).body.filter.and.length, 3);
+});
+
+test('/kdy z popsané stránky ukáže jen téma', async () => {
+  const link = { type: 'paragraph', paragraph: { rich_text: [{ type: 'text', plain_text: '🖨️ K vytisknutí: ' }, { type: 'mention', plain_text: 'Tahák na test' }] } };
+  const box = { type: 'callout', callout: { rich_text: [{ type: 'text', plain_text: 'Co víme o testu' }] } };
+  const note = async (...blocks) => (await ask('píšeme z PSI', { existing: [planned('b', 'Test z PSI', '2027-01-04')], blocks: { b: blocks } })).edit.body.content.split('\n').slice(1).join('\n');
+  assert.equal(await note('Téma: Flask', link, box), '> Flask');
+  assert.equal(await note(link, box, 'téma: Flask\na šablony'), '> Flask'); // „Téma:“ může být i níž
+  assert.equal(await note('', 'Cele PSI', 'V testu: všechno o switchi'), '> Cele PSI'); // jinak první řádek
+  assert.equal(await note('Switch\nTrunk'), '> Switch');
+  assert.equal(await note(link, box), '> Téma v Notionu napsané není.'); // odkaz ani rámeček téma není
+  assert.equal(await note(box, 'Zdroj: OrgPad'), '> Téma v Notionu napsané není.');
 });
 
 test('/kdy řekne, že téma nebo test v Notionu chybí', async () => {

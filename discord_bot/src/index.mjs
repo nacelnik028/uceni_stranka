@@ -3,10 +3,14 @@ import { describeDate, pragueNow } from './cas.mjs';
 import { chooser } from './gemini.mjs';
 import { searchWords } from './hledani.mjs';
 import { refreshCalendar } from './kalendar.mjs';
-import { button, cancel, menu, pack, parse, preview, row, unpack } from './nahled.mjs';
+import { pack, parse, preview, unpack } from './nahled.mjs';
 import { openNotion, titleOf } from './notion.mjs';
 import { help } from './prikazy.mjs';
-import { clip, escape, plain } from './text.mjs';
+import { clip, plain } from './text.mjs';
+import {
+  askForNote, askSimilar, canceled, confirmRemoval, MAX_NOTES, noteLinks, notionDown, offerMessage, ownerOnly,
+  removed, removeFailed, removing, savedMessage, saveFailed, saving, upcomingMessage,
+} from './zpravy.mjs';
 
 export { pragueNow };
 
@@ -34,46 +38,31 @@ async function edit({ application_id, token }, message) {
 
 /* ---------- /zapis ---------- */
 
-const MAX_NOTES = 5;
-
 async function sendNotes(interaction, env, text, now) {
   const items = parse(text, { now, picks: [] });
   const subject = items.find(item => item.predmet);
   const words = searchWords(subject ? items.map(item => item.tema).join(' ') : text);
-  let content;
-  if (!subject && !words.length) content = 'Napiš, jaký zápis hledáš, třeba „PSI porty“.';
-  else try {
-    const { missing, found } = await openNotion(env.NOTION_TOKEN).notes({
-      subject, words, limit: MAX_NOTES + 1, choose: env.GEMINI_API_KEY && chooser(env.GEMINI_API_KEY, text, MAX_NOTES),
-    });
-    const lines = found.slice(0, MAX_NOTES).map(({ title, url, path }) => `[${escape(clip(title, 100))}](<${url}>)${path.length ? ` – ${escape(clip(path.join(' › '), 120))}` : ''}`);
-    if (found.length > MAX_NOTES) lines.push('Je jich víc, přidej předmět nebo další slovo.');
-    content = missing ? `${subject.predmet} v zápisech v Notionu není.`
-      : lines.join('\n') || `${subject ? `${subject.predmet}: takový` : 'Takový'} zápis v Notionu není. Testy a úkoly se přidávají přes /pridej.`;
+  if (!subject && !words.length) return edit(interaction, askForNote());
+  let message;
+  try {
+    const choose = env.GEMINI_API_KEY && chooser(env.GEMINI_API_KEY, text, MAX_NOTES);
+    message = noteLinks({ subject: subject?.predmet, ...await openNotion(env.NOTION_TOKEN).notes({ subject, words, limit: MAX_NOTES + 1, choose }) });
   } catch (error) {
-    content = `Notion teď neodpovídá, zkus to za chvíli. (${error.message})`;
+    message = notionDown(error);
   }
-  return edit(interaction, { content: clip(content, 2000) });
+  return edit(interaction, message);
 }
 
 /* ---------- /pridej ---------- */
 
 async function save(interaction, env, text, state, force) {
-  const content = `> ${text}\n`;
   try {
     const { similar, saved, existing } = await openNotion(env.NOTION_TOKEN).save(parse(text, state), force);
-    if (similar !== undefined) {
-      return await edit(interaction, { content: `${content}Na ten den už máš „${escape(similar)}“. Uložit i tak?`, components: [row(button('Uložit i tak', `i|${pack(state)}`, 3), cancel)] });
-    }
-    await edit(interaction, {
-      content: content + (saved.length ? 'Uloženo do Notionu.' : 'Tohle už v Notionu je, podruhé to neukládám.'),
-      embeds: [...saved, ...existing].map(page => ({ title: clip(titleOf(page), 200), url: page.url })),
-      components: [],
-    });
+    if (similar !== undefined) return await edit(interaction, askSimilar(text, similar, pack(state)));
+    await edit(interaction, savedMessage(text, saved.length > 0, [...saved, ...existing].map(page => ({ title: titleOf(page), url: page.url }))));
     return await refreshCalendar(env, { added: saved });
   } catch (error) {
-    const reason = error.status === 403 ? 'Bot nemá v Notionu právo zapisovat. U integrace „Bot na uceni“ zapni Insert content.' : error.message;
-    return edit(interaction, { content: `${content}Neuložilo se to. ${reason}`, components: [row(button('Zkusit znovu', `${force ? 'i' : 'u'}|${pack(state)}`, 1), cancel)] });
+    return edit(interaction, saveFailed(text, error, `${force ? 'i' : 'u'}|${pack(state)}`));
   }
 }
 
@@ -86,45 +75,27 @@ function questionFor(text, now) {
   return { tags, subject, today: now.slice(0, 10) };
 }
 
-function nothing({ tags, subject }) {
-  const what = tags.length === 1 ? 'žádný nadcházející test' : tags.length === 2 ? 'žádný nadcházející úkol' : 'nic nadcházejícího';
-  return subject ? `${subject.predmet}: v Notionu nemáš ${what}.` : `V Notionu nemáš ${what}.`;
-}
-
 async function answer(interaction, env, text, now) {
   const question = questionFor(text, now);
-  let content;
+  let message;
   try {
-    const items = await openNotion(env.NOTION_TOKEN).upcoming(question);
-    content = items.map(({ title, url, start, test, text: body }) => {
-      const { when, left } = describeDate(start, question.today);
-      const topic = body.replace(/^Téma:\s*/, '');
-      const note = topic ? (plain(title).includes(plain(topic)) ? '' : clip(topic, 150)) : test && !/ [–-] /.test(title) ? 'Téma v Notionu napsané není.' : '';
-      return `**${when}** (${left}) – [${escape(title)}](<${url}>)${note && `\n> ${escape(note)}`}`;
-    }).join('\n') || nothing(question);
+    message = upcomingMessage(await openNotion(env.NOTION_TOKEN).upcoming(question), question);
   } catch (error) {
-    content = `Notion teď neodpovídá, zkus to za chvíli. (${error.message})`;
+    message = notionDown(error);
   }
-  return edit(interaction, { content: clip(content, 2000) });
+  return edit(interaction, message);
 }
 
 /* ---------- /smaz ---------- */
-
-const confirm = (id, title, when) => ({
-  content: `Smazat „${escape(title)}“ (${when})?`, components: [row(button('Smazat', `s|${id}`, 4), cancel)],
-});
 
 async function offerRemoval(interaction, env, text, now) {
   const question = questionFor(text, now);
   let message;
   try {
-    const items = (await openNotion(env.NOTION_TOKEN).find({ ...question, limit: 25 }))
-      .map(({ id, title, start }) => ({ value: id, label: clip(title, 100) || 'bez názvu', description: describeDate(start, question.today).when }));
-    message = !items.length ? { content: nothing(question) }
-      : items.length === 1 ? confirm(items[0].value, items[0].label, items[0].description)
-        : { content: 'Co chceš smazat?', components: [menu('v', 'Vyber test nebo úkol', items), row(cancel)] };
+    const items = await openNotion(env.NOTION_TOKEN).find({ ...question, limit: 25 });
+    message = offerMessage(items.map(({ id, title, start }) => ({ value: id, label: clip(title, 100) || 'bez názvu', description: describeDate(start, question.today).when })), question);
   } catch (error) {
-    message = { content: `Notion teď neodpovídá, zkus to za chvíli. (${error.message})` };
+    message = notionDown(error);
   }
   return edit(interaction, message);
 }
@@ -134,10 +105,9 @@ async function remove(interaction, env, id) {
   try {
     title = await openNotion(env.NOTION_TOKEN).trash(id);
   } catch (error) {
-    const reason = error.status === 403 ? 'Bot nemá v Notionu právo mazat. U integrace „Bot na uceni“ zapni Update content.' : error.message;
-    return edit(interaction, { content: `Nesmazalo se to. ${reason}`, components: [row(button('Zkusit znovu', `s|${id}`, 4), cancel)] });
+    return edit(interaction, removeFailed(error, id));
   }
-  await edit(interaction, { content: `Smazáno: „${escape(title)}“. Kdyby to byl omyl, v Notionu je to v koši.`, components: [] });
+  await edit(interaction, removed(title));
   return refreshCalendar(env, { removed: id });
 }
 
@@ -174,20 +144,20 @@ function command(interaction, env, ctx) {
 function component(interaction, env, ctx) {
   const { data, message } = interaction;
   const [action, time, picks = '', index] = data.custom_id.split('|');
-  if (action === 'z') return { type: 7, data: { content: 'Zrušeno, nic se nezměnilo.', embeds: [], components: [] } };
+  if (action === 'z') return { type: 7, data: canceled() };
   if (action === 'v') {
     const { value, label, description } = message.components.flatMap(line => line.components).find(part => part.type === 3).options.find(option => option.value === data.values[0]);
-    return { type: 7, data: confirm(value, label, description) };
+    return { type: 7, data: confirmRemoval(value, label, description) };
   }
   if (action === 's') {
     ctx.waitUntil(remove(interaction, env, time));
-    return { type: 7, data: { content: 'Mažu…', components: [] } };
+    return { type: 7, data: removing() };
   }
   const text = message.content.split('\n')[0].slice(2);
   const state = unpack(time, picks);
   if (action === 'u' || action === 'i') {
     ctx.waitUntil(save(interaction, env, text, state, action === 'i'));
-    return { type: 7, data: { content: `> ${text}\nUkládám…`, components: [] } };
+    return { type: 7, data: saving(text) };
   }
   const value = data.values[0];
   state.picks[index] = action === 'p' ? { predmet: value === '-' ? '' : value } : { ...state.picks[index], termin: Number(value) };
@@ -201,7 +171,7 @@ export default {
     if (!await signed(request, body, env.PUBLIC_KEY)) return new Response('Neplatný podpis.', { status: 401 });
     const interaction = JSON.parse(body);
     if (interaction.type === 1) return Response.json({ type: 1 });
-    if (!allowed(interaction, env)) return Response.json({ type: 4, data: { content: 'Tohle smí jen majitel bota.', flags: PRIVATE } });
+    if (!allowed(interaction, env)) return Response.json({ type: 4, data: { ...ownerOnly(), flags: PRIVATE } });
     const reply = interaction.type === 3 ? component(interaction, env, ctx) : command(interaction, env, ctx);
     if (reply.data) reply.data.allowed_mentions = { parse: [] }; // zprávy vidí všichni, nikoho neoznačovat
     return Response.json(reply);

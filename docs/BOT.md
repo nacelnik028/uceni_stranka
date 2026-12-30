@@ -42,6 +42,10 @@ Vyzkoušení: **Actions → Bot na testy → Run workflow**. Ručně spuštěný
 - GitHub plánované spouštění vypne, když se v repozitáři 60 dní nic nezmění (typicky po prázdninách). Zapneš ho v záložce **Actions → Bot na testy → Enable workflow**.
 - Obrázky a tabulky vložené jako databáze bot nečte, jen text.
 
+## Co bot píše
+
+Znění oznámení změníš v editoru: dvojklik na `upravit-texty.cmd` v hlavní složce ([popis](../README.md#úprava-zpráv-bota)). Projeví se při příštím denním odeslání.
+
 ## Když něco nejde
 
 Bot napíše na Discord, co je špatně nastavené. Podrobnosti jsou v záložce **Actions** u posledního běhu.

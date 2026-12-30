@@ -1,4 +1,5 @@
 /* Kalendář: jedna zpráva ve vlastním kanálu, kterou bot pořád přepisuje. */
+import { t } from '../../texty/texty.mjs';
 import { describeDate, pragueNow, wallTime } from './cas.mjs';
 import { openNotion } from './notion.mjs';
 import { practiceFor, practicePages } from './procvicovna.mjs';
@@ -32,19 +33,19 @@ function grid(items, today) {
   const marks = new Map([[today, '‹›']]);
   for (const { start, test } of items) if (test || marks.get(dateOf(start)) !== '[]') marks.set(dateOf(start), test ? '[]' : '()');
   const [year, month] = today.split('-').map(Number);
-  return `${monthGrid(year, month - 1, marks)}\n${monthGrid(year, month, marks)}\n-# [ ] test   ( ) úkol   ‹ › dnes`;
+  return `${monthGrid(year, month - 1, marks)}\n${monthGrid(year, month, marks)}\n${t('kalendar.legenda')}`;
 }
 
 function weekTitle(start, today) {
   const weeks = Math.round((start - monday(today)) / (7 * DAY));
   const date = new Date(start);
-  return weeks === 0 ? 'Tento týden' : weeks === 1 ? 'Příští týden' : `Týden od ${date.getUTCDate()}. ${date.getUTCMonth() + 1}.`;
+  return weeks === 0 ? t('kalendar.tento_tyden') : weeks === 1 ? t('kalendar.pristi_tyden') : t('kalendar.tyden_od', { datum: `${date.getUTCDate()}. ${date.getUTCMonth() + 1}.` });
 }
 
 /* items = [{ title, url, start, test, practice }] seřazené podle data */
 export function calendarMessage(items, ms) {
   const today = pragueNow(ms).slice(0, 10);
-  const box = [text(`## 📅 Co nás čeká\n-# Aktualizováno ${describeDate(new Date(ms).toISOString(), today).when}\n${grid(items, today)}`)];
+  const box = [text(`${t('kalendar.nadpis')}\n${t('kalendar.aktualizovano', { kdy: describeDate(new Date(ms).toISOString(), today).when })}\n${grid(items, today)}`)];
   let parts = 2, length = box[0].content.length; // karta a nadpis
   const add = (part, count) => { box.push(part); parts += count; };
   /* text se přilepí k předchozímu textu, ať neubírá díly */
@@ -59,18 +60,18 @@ export function calendarMessage(items, ms) {
     const { when, left } = describeDate(start, today);
     const from = monday(dateOf(start));
     const newWeek = from !== week;
-    const entry = `${test ? '📝' : '📌'} **[${escape(clip(title, 100))}](${url})**\n${when} · ${left}`;
-    const inline = practice ? ` · [Procvičit](${practice})` : '';
+    const entry = `${t(test ? 'kalendar.znacka_test' : 'kalendar.znacka_ukol')} **[${escape(clip(title, 100))}](${url})**\n${when} · ${left}`;
+    const inline = practice ? ` · [${t('kalendar.procvicit')}](${practice})` : '';
     const free = MAX_PARTS - 1 - parts - (newWeek ? 2 : 0); // jeden díl zůstává na „a další“
-    if (free < 1 || length + entry.length + inline.length + 40 > MAX_LENGTH) { say(`a další ${items.length - i}`); break; }
+    if (free < 1 || length + entry.length + inline.length + 40 > MAX_LENGTH) { say(t('kalendar.dalsi', { pocet: items.length - i })); break; }
     if (newWeek) { add(line(), 1); say(`### ${weekTitle(from, today)}`); }
     if (practice && free >= 3) {
       length += entry.length;
-      add({ type: 9, components: [text(entry)], accessory: { type: 2, style: 5, label: 'Procvičit', emoji: { name: '🎯' }, url: practice } }, 3);
+      add({ type: 9, components: [text(entry)], accessory: { type: 2, style: 5, label: t('kalendar.procvicit'), emoji: { name: '🎯' }, url: practice } }, 3);
     } else say(entry + inline);
     week = from;
   }
-  if (!items.length) { add(line(), 1); say('Nic nás nečeká. 🎉'); }
+  if (!items.length) { add(line(), 1); say(t('kalendar.prazdny')); }
 
   const next = items.find(item => item.test);
   const days = next ? describeDate(next.start, today).days : Infinity;

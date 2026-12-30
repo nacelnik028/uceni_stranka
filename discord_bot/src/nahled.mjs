@@ -1,4 +1,5 @@
 /* Zpráva s návrhem. Bot si nikde nic neukládá: větu nese text zprávy, čas a dosavadní volby tlačítka. */
+import { t } from '../../texty/texty.mjs';
 import './rozbor.js';
 
 const { rozborVety, predmetyVety } = globalThis;
@@ -6,7 +7,7 @@ const SUBJECT_OPTIONS = [...JSON.parse(predmetyVety).map(({ kod, nazev }) => ({ 
 
 export const button = (label, custom_id, style) => ({ type: 2, style, label, custom_id });
 export const row = (...components) => ({ type: 1, components });
-export const cancel = button('Zrušit', 'z', 2);
+export const cancel = () => button(t('spolecne.zrusit'), 'z', 2);
 
 /* stav = { now: '2027-01-04T16:00', picks: [{ predmet, termin }] } ↔ „hr3k2p|PSI:1.:0“ */
 export const pack = ({ now, picks }) => `${(Date.parse(`${now}Z`) / 60000).toString(36)}|${Array.from(picks, pick => `${pick?.predmet === '' ? '-' : pick?.predmet ?? ''}:${pick?.termin ?? ''}`).join('.')}`;
@@ -32,7 +33,7 @@ export function preview(text, stateObject) {
   const warnings = (item, i) => (stateObject.picks[i]?.termin === undefined ? item.upozorneni : []);
   const embeds = items.map((item, i) => ({
     title: item.nazev.slice(0, 200),
-    description: [`${item.stitek} · ${item.termin?.popis ?? 'bez termínu'}`, ...warnings(item, i)].join('\n'),
+    description: [`${item.stitek} · ${item.termin?.popis ?? t('pridej.bez_terminu')}`, ...warnings(item, i)].join('\n'),
   }));
   const which = i => (items.length > 1 ? ` (${i + 1}.)` : '');
 
@@ -40,14 +41,14 @@ export function preview(text, stateObject) {
   const noTerm = items.findIndex(item => !item.termin);
   let components;
   if (noSubject >= 0) {
-    components = [menu(`p|${state}|${noSubject}`, `Z čeho to je?${which(noSubject)}`, SUBJECT_OPTIONS), row(cancel)];
+    components = [menu(`p|${state}|${noSubject}`, t('pridej.jaky_predmet') + which(noSubject), SUBJECT_OPTIONS), row(cancel())];
   } else if (noTerm >= 0) {
     const item = items[noTerm];
-    if (!item.moznosti.length) embeds[noTerm].description += '\nNapiš to znovu i s datem, třeba „v pátek“ nebo „15. 1.“.';
-    components = [...(item.moznosti.length ? [termMenu(state, noTerm, item, `Kdy to je?${which(noTerm)}`)] : []), row(cancel)];
+    if (!item.moznosti.length) embeds[noTerm].description += `\n${t('pridej.chybi_datum')}`;
+    components = [...(item.moznosti.length ? [termMenu(state, noTerm, item, t('pridej.jaky_termin') + which(noTerm))] : []), row(cancel())];
   } else {
-    components = [row(button('Uložit', `u|${state}`, 3), cancel)];
-    if (items.length === 1 && items[0].moznosti.length > 1) components.push(termMenu(state, 0, items[0], 'Jiný termín'));
+    components = [row(button(t('pridej.ulozit'), `u|${state}`, 3), cancel())];
+    if (items.length === 1 && items[0].moznosti.length > 1) components.push(termMenu(state, 0, items[0], t('pridej.jiny_termin')));
   }
   return { content: `> ${text}`, embeds, components };
 }
