@@ -38,6 +38,7 @@ test('příprava zjistí klíč a majitele z Discordu a najde účet i adresu na
   assert.equal(net.calls[0].headers.Authorization, 'Bot d');
   assert.equal(net.calls[1].headers.Authorization, 'Bearer c');
   assert.equal((await prepare({ env: { ...env, GEMINI_API_KEY: 'g' }, ...net })).secrets.GEMINI_API_KEY, 'g');
+  assert.equal((await prepare({ env: { ...env, DISCORD_WEBHOOK_CHYBY: ' https://discord.com/api/webhooks/6/klic\n' }, ...net })).secrets.CHYBY, 'https://discord.com/api/webhooks/6/klic');
 });
 
 test('nový účet bez adresy ji dostane a u týmové aplikace platí majitel týmu', async () => {

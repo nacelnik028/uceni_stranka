@@ -3,7 +3,7 @@ name: Discord bot
 on:
   push:
     branches: [main]
-    paths: ["discord_bot/**", "texty/**", "bot/vyber.mjs", ".github/workflows/discord-bot.yml"]
+    paths: ["discord_bot/**", "texty/**", "bot/vyber.mjs", "bot/discord.mjs", "bot/chyby.mjs", ".github/workflows/discord-bot.yml"]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_CHYBY: ${{ secrets.DISCORD_WEBHOOK_CHYBY }}
         run: node nasadit.mjs priprav
 
       - name: Nahrát na Cloudflare

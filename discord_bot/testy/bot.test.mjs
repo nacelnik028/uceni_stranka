@@ -12,7 +12,8 @@ const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']
 const hex = bytes => Buffer.from(bytes).toString('hex');
 const PUBLIC_KEY = hex(await crypto.subtle.exportKey('raw', keys.publicKey));
 const KALENDAR = 'https://discord.com/api/v10/webhooks/5/klic/messages/7';
-const env = { PUBLIC_KEY, OWNER_ID: OWNER, NOTION_TOKEN: 'tajne', GUILD_ID: '500', KALENDAR };
+const CHYBY = 'https://discord.com/api/webhooks/6/klic';
+const env = { PUBLIC_KEY, OWNER_ID: OWNER, NOTION_TOKEN: 'tajne', GUILD_ID: '500', KALENDAR, CHYBY };
 
 const page = (id, name, extra = {}) => ({ id, url: `https://notion.so/${id}`, properties: { Name: { type: 'title', title: [{ plain_text: name }] }, ...extra } });
 const SUBJECTS = [page('psi-1', 'PSI'), page('cjl-1', 'ČJL'), page('nej-1', 'NEJ')];
@@ -50,9 +51,10 @@ async function send(body, { existing = [], notes = [], inBlock = {}, blocks = {}
     await Promise.all(jobs);
     const edit = calls.find(call => call.url.endsWith('/@original'));
     const calendar = calls.find(call => call.url.startsWith(KALENDAR));
+    const errors = calls.filter(call => call.url.startsWith(CHYBY)).map(call => call.body.content);
     const trashed = calls.filter(call => call.url.includes('/v1/pages/') && call.method === 'PATCH');
     const created = calls.filter(call => call.url.endsWith('/v1/pages')).map(call => call.body);
-    return { status: response.status, reply, data: reply?.data, calls, edit, calendar, trashed, created };
+    return { status: response.status, reply, data: reply?.data, calls, edit, calendar, errors, trashed, created };
   } finally { globalThis.fetch = realFetch; Date.now = realNow; }
 }
 const write = (text, options) => send({ type: 2, data: { name: 'pridej', options: [{ name: 'co', value: text }] } }, options);
@@ -207,15 +209,33 @@ test('úplně stejná položka se podruhé neuloží', async () => {
   assert.equal(edit.body.embeds[0].url, 'https://notion.so/stary');
 });
 
-test('když Notion zápis nepovolí, řekne co zapnout a jde to zkusit znovu', async () => {
+test('když Notion zápis nepovolí, jde to zkusit znovu a co zapnout, je jen v kanálu pro chyby', async () => {
   const first = await write('další hodinu PSI píšu test z DHCP');
   const failed = await click(first.data, 'Uložit', { create: () => Response.json({ code: 'restricted_resource' }, { status: 403 }) });
-  assert.match(failed.edit.body.content, /Insert content/);
+  assert.match(failed.edit.body.content, /Neuložilo se to\.$/);
+  assert.equal(failed.errors.length, 1);
+  assert.match(failed.errors[0], /\/pridej.*Insert content/);
   assert.deepEqual(labels(failed.edit.body), ['Zkusit znovu', 'Zrušit']);
   const retried = await click(failed.edit.body, 'Zkusit znovu');
   assert.equal(retried.created.length, 1);
+  assert.deepEqual(retried.errors, []);
   const down = await click(first.data, 'Uložit', { create: () => new Response('ne', { status: 502 }) });
-  assert.match(down.edit.body.content, /Neuložilo se.*502/s);
+  assert.match(down.edit.body.content, /Neuložilo se to\.$/);
+  assert.match(down.errors[0], /\/pridej.*502/);
+});
+
+test('bez kanálu pro chyby nebo když nejde, příkaz odpoví stejně a důvod nikam jinam nenapíše', async t => {
+  const lines = [];
+  t.mock.method(console, 'error', line => lines.push(line));
+  const { CHYBY: _, ...noChannel } = env;
+  for (const setup of [noChannel, { ...env, CHYBY: 'https://zlo.cz/tajne' }]) {
+    const { edit, calls } = await send({ type: 2, data: { name: 'kdy' } }, { queryFails: true, with: setup });
+    assert.match(edit.body.content, /Notion teď neodpovídá/);
+    assert.doesNotMatch(JSON.stringify(calls.map(call => call.body)), /500/);
+    assert.ok(!calls.some(call => call.url.includes('zlo.cz')));
+  }
+  assert.match(lines[0], /\/kdy.*500/);
+  assert.ok(!lines.join().includes('tajne'));
 });
 
 test('Zrušit nic neuloží', async () => {
@@ -300,7 +320,9 @@ test('/kdy řekne, že téma nebo test v Notionu chybí', async () => {
   assert.equal(bare.edit.body.content, '**po 4. 1.** (dnes) – [Test z PSI](<https://notion.so/b>)\n> Téma v Notionu napsané není.');
   assert.equal((await ask('píšeme z PSI')).edit.body.content, 'PSI: v Notionu není žádný nadcházející test.');
   assert.equal((await ask('')).edit.body.content, 'V Notionu není nic nadcházejícího.');
-  assert.match((await ask('píšeme z PSI', { queryFails: true })).edit.body.content, /Notion teď neodpovídá.*500/);
+  const down = await ask('píšeme z PSI', { queryFails: true });
+  assert.equal(down.edit.body.content, 'Notion teď neodpovídá, zkus to za chvíli.');
+  assert.match(down.errors[0], /\/kdy.*500/);
 });
 
 test('otázka napsaná omylem do /pridej se nezapisuje, ale zodpoví', async () => {
@@ -376,7 +398,10 @@ test('/zapis řekne, když nic nenajde nebo Notion neodpovídá', async () => {
   assert.match((await look('kvantová fyzika', { notes: NOTES })).edit.body.content, /^Takový zápis v Notionu není\..*\/pridej/);
   assert.match((await look('sinus z PSI', { notes: NOTES })).edit.body.content, /^PSI: takový zápis v Notionu není\./);
   assert.match((await look('o', { notes: NOTES })).edit.body.content, /Napiš/);
-  assert.match((await look('uefi', { queryFails: true })).edit.body.content, /Notion teď neodpovídá.*500/);
+  const down = await look('uefi', { queryFails: true });
+  assert.match(down.edit.body.content, /Notion teď neodpovídá/);
+  assert.doesNotMatch(down.edit.body.content, /500/);
+  assert.match(down.errors[0], /\/zapis.*500/);
 });
 
 const smart = { ...env, GEMINI_API_KEY: 'klic-g' };
@@ -485,9 +510,11 @@ test('/smaz nesmaže stránku mimo Testy a úkoly a chybějící právo pojmenuj
   const asked = await remove('test z MAT', { existing: [mat] });
   const notes = await click(asked.edit.body, 'Smazat', { existing: [mat], parent: '692bceb1-e413-838f-9884-0786552534d0' });
   assert.equal(notes.trashed.length, 0);
-  assert.match(notes.edit.body.content, /Nesmazalo se/);
+  assert.match(notes.edit.body.content, /^Nesmazalo se to\.$/);
+  assert.match(notes.errors[0], /\/smaz.*není test ani úkol/);
   const denied = await click(asked.edit.body, 'Smazat', { existing: [mat], trash: () => Response.json({}, { status: 403 }) });
-  assert.match(denied.edit.body.content, /Update content/);
+  assert.match(denied.edit.body.content, /^Nesmazalo se to\.$/);
+  assert.match(denied.errors[0], /\/smaz.*Update content/);
   assert.deepEqual(labels(denied.edit.body), ['Zkusit znovu', 'Zrušit']);
 });
 

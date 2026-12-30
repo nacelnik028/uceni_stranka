@@ -78,7 +78,7 @@ export async function prepare({ env, fetch }) {
     note,
     account: account.id,
     url: `https://${NAME}.${subdomain}.workers.dev`,
-    secrets: { PUBLIC_KEY: app.verify_key, OWNER_ID: owner, NOTION_TOKEN: env.NOTION_TOKEN, ...(env.GEMINI_API_KEY && { GEMINI_API_KEY: env.GEMINI_API_KEY }), ...server },
+    secrets: { PUBLIC_KEY: app.verify_key, OWNER_ID: owner, NOTION_TOKEN: env.NOTION_TOKEN, ...(env.GEMINI_API_KEY && { GEMINI_API_KEY: env.GEMINI_API_KEY }), ...(env.DISCORD_WEBHOOK_CHYBY && { CHYBY: env.DISCORD_WEBHOOK_CHYBY.trim() }), ...server },
   };
 }
 
@@ -118,6 +118,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       // protokol veřejného repozitáře vidí kdokoliv
       for (const value of [account, new URL(url).hostname.split('.')[1], secrets.OWNER_ID, secrets.GUILD_ID, secrets.KALENDAR, secrets.KALENDAR?.split('/')[7]]) if (value) console.log(`::add-mask::${value}`);
       console.log(note);
+      if (!secrets.CHYBY) console.log('::warning::Chybí secret DISCORD_WEBHOOK_CHYBY, proč se příkaz nepovedl, bude jen v protokolu na Cloudflare.');
       writeFileSync(env.TAJNE, JSON.stringify(secrets), { mode: 0o600 });
       appendFileSync(env.GITHUB_ENV, `CLOUDFLARE_ACCOUNT_ID=${account}\nBOT_URL=${url}\n`);
     } else {

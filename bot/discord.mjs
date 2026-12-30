@@ -1,4 +1,5 @@
-/* Zpráva na Discord: jedna denně za všechny testy, bez označování lidí. Nahoře nadpis, pod ním karty (embeds). */
+/* Zpráva na Discord: jedna denně za všechny testy, bez označování lidí. Nahoře nadpis, pod ním karty (embeds).
+   Co se nepovedlo, jde zvlášť do kanálu pro chyby (buildErrors), v oznámení to není. */
 import { t } from '../texty/texty.mjs';
 import { SetupError } from './chyby.mjs';
 
@@ -21,8 +22,7 @@ const longDate = iso => {
 const linkTo = (item, site) => (label, hash) => `[${label}](${site}${item.file}#/${item.code?.toLowerCase()}${hash})`;
 const buttons = (...links) => `**${links.join('** · **')}**`;
 
-function news({ added, topic, failed }, link) {
-  if (failed) return `${t('oznameni.doplneni_selhalo')}\n\n`;
+function news({ added, topic }, link) {
   if (!added) return '';
   const count = t(added === 1 ? 'oznameni.pribylo_1' : added < 5 ? 'oznameni.pribylo_2' : 'oznameni.pribylo_5', { pocet: added });
   return `${count} ${link(t('oznameni.odkaz_nove'), `/t/${topic}/sheet`)}\n\n`;
@@ -40,9 +40,13 @@ function describe(item, site, mixed) {
     case 'rucni': return buttons(`[${t('oznameni.odkaz_rucni')}](${site}${item.file})`);
     case 'bezZapisu': return t('oznameni.bez_zapisu');
     case 'neznamy': return t('oznameni.neznamy');
-    case 'limit': return t('oznameni.limit');
-    default: return t('oznameni.chyba');
+    default: return undefined; // otázky se nepovedly: na test upozorní, důvod je v kanálu pro chyby
   }
+}
+
+function failure({ kind, failed }) {
+  if (failed) return t('oznameni.doplneni_selhalo');
+  return { limit: t('oznameni.limit'), chyba: t('oznameni.chyba') }[kind];
 }
 
 export const statusMessage = content => ({ content, allowed_mentions: { parse: [] } });
@@ -66,12 +70,16 @@ function tasksCard(tasks) {
   return { color: COLORS.tasks, title: t('ukoly.nadpis'), description: lines.join('\n') };
 }
 
+const testLabel = item => ({
+  author: { name: [item.code, longDate(item.date)].filter(Boolean).join(' · ') },
+  title: escapeMarkdown(item.title.slice(0, 120)), // i se zpětnými lomítky pod 256 znaků
+});
+
 function testCard(item, site, mixed) {
-  const ready = hasDaily(item) || item.kind === 'rucni';
+  const incomplete = item.kind === 'bezZapisu' || item.kind === 'neznamy';
   return {
-    color: !ready ? COLORS.problem : item.daysLeft === 1 ? COLORS.tomorrow : item.daysLeft <= 3 ? COLORS.soon : COLORS.later,
-    author: { name: [item.code, longDate(item.date)].filter(Boolean).join(' · ') },
-    title: escapeMarkdown(item.title.slice(0, 120)), // i se zpětnými lomítky pod 256 znaků
+    color: incomplete ? COLORS.problem : item.daysLeft === 1 ? COLORS.tomorrow : item.daysLeft <= 3 ? COLORS.soon : COLORS.later,
+    ...testLabel(item),
     description: describe(item, site, mixed),
   };
 }
@@ -81,6 +89,24 @@ function headline([test], tasks) {
   if (!test) return t(tasks.length === 1 ? 'oznameni.nadpis_ukol' : 'oznameni.nadpis_ukoly');
   const kdy = capital(days(test.daysLeft));
   return test.code ? t('oznameni.nadpis', { kdy, predmet: fromSubject(test.code) }) : t('oznameni.nadpis_neznamy', { kdy });
+}
+
+/* Kolik karet se vejde do limitů Discordu, tolik jich pošle. */
+function fit(content, cards) {
+  const embeds = [];
+  let length = content.length;
+  for (const card of cards.slice(0, MAX_CARDS)) {
+    length += card.title.length + (card.description?.length ?? 0) + (card.author?.name.length ?? 0) + 10;
+    if (length > MAX_CHARS) break;
+    embeds.push(card);
+  }
+  return { ...statusMessage(content), embeds };
+}
+
+/* Zpráva do kanálu pro chyby, nebo null, když se všechno povedlo. */
+export function buildErrors(items) {
+  const cards = items.filter(failure).map(item => ({ color: COLORS.problem, ...testLabel(item), description: failure(item) }));
+  return cards.length ? fit(t('chyby.nadpis'), cards) : null;
 }
 
 export function buildMessage(items, site) {
@@ -94,19 +120,12 @@ export function buildMessage(items, site) {
     ...(tasks.length ? [tasksCard(tasks)] : []),
     ...tests.map(item => testCard(item, site, mixed)),
   ];
-  const content = headline(tests, tasks);
-  const embeds = [];
-  let length = content.length;
-  for (const card of cards.slice(0, MAX_CARDS)) {
-    length += card.title.length + card.description.length + (card.author?.name.length ?? 0) + 10;
-    if (length > MAX_CHARS) break;
-    embeds.push(card);
-  }
-  return { ...statusMessage(content), embeds };
+  return fit(headline(tests, tasks), cards);
 }
 
-export async function sendMessage(webhook, message, { fetch = globalThis.fetch, sleep = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
-  const wrong = 'Discord webhook nefunguje. Zkontroluj secret DISCORD_WEBHOOK.';
+/* secret = odkud adresa je, ať chyba řekne, co opravit */
+export async function sendMessage(webhook, message, { secret = 'DISCORD_WEBHOOK', fetch = globalThis.fetch, sleep = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
+  const wrong = `Discord webhook nefunguje. Zkontroluj secret ${secret}.`;
   if (!WEBHOOK.test(webhook)) throw new SetupError(wrong);
   for (let attempt = 1; ; attempt += 1) {
     const response = await fetch(`${webhook}?wait=true`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(message) });

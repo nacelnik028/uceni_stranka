@@ -1,4 +1,5 @@
 /* Discord bot na Cloudflare Workers: posílá odkazy na zápisy, zapisuje testy a úkoly do Notionu, hledá v nich, maže je a drží kalendář. */
+import { sendMessage } from '../../bot/discord.mjs';
 import { describeDate, pragueNow } from './cas.mjs';
 import { chooser } from './gemini.mjs';
 import { searchWords } from './hledani.mjs';
@@ -8,7 +9,7 @@ import { openNotion, titleOf } from './notion.mjs';
 import { help } from './prikazy.mjs';
 import { clip, plain } from './text.mjs';
 import {
-  askForNote, askSimilar, canceled, confirmRemoval, MAX_NOTES, noteLinks, notionDown, notYours, offerMessage, ownerOnly,
+  askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, noteLinks, notionDown, notYours, offerMessage, ownerOnly,
   removed, removeFailed, removing, savedMessage, saveFailed, saving, serverOnly, upcomingMessage,
 } from './zpravy.mjs';
 
@@ -36,6 +37,15 @@ async function edit({ application_id, token }, message) {
   }
 }
 
+/* Proč se příkaz nepovedl, patří jen do kanálu pro chyby (CHYBY). V odpovědi je jen, že to nejde.
+   Když kanál není nastavený nebo nefunguje, zůstane důvod v protokolu na Cloudflare. */
+async function report(env, name, error, noRight) {
+  console.error(`/${name}: ${error.message}`);
+  if (!env.CHYBY) return;
+  await sendMessage(env.CHYBY, commandFailed(name, error, noRight), { secret: 'DISCORD_WEBHOOK_CHYBY' })
+    .catch(problem => console.error(`Kanál pro chyby: ${problem.message}`));
+}
+
 /* ---------- /zapis ---------- */
 
 async function sendNotes(interaction, env, text, now) {
@@ -48,7 +58,8 @@ async function sendNotes(interaction, env, text, now) {
     const choose = env.GEMINI_API_KEY && chooser(env.GEMINI_API_KEY, text, MAX_NOTES);
     message = noteLinks({ subject: subject?.predmet, ...await openNotion(env.NOTION_TOKEN).notes({ subject, words, limit: MAX_NOTES + 1, choose }) });
   } catch (error) {
-    message = notionDown(error);
+    await edit(interaction, notionDown());
+    return report(env, 'zapis', error);
   }
   return edit(interaction, message);
 }
@@ -62,7 +73,8 @@ async function save(interaction, env, text, state, force) {
     await edit(interaction, savedMessage(text, saved.length > 0, [...saved, ...existing].map(page => ({ title: titleOf(page), url: page.url }))));
     return await refreshCalendar(env, { added: saved });
   } catch (error) {
-    return edit(interaction, saveFailed(text, error, `${force ? 'i' : 'u'}|${pack(state)}`));
+    await edit(interaction, saveFailed(text, `${force ? 'i' : 'u'}|${pack(state)}`));
+    return report(env, 'pridej', error, 'pridej.bez_prava');
   }
 }
 
@@ -81,7 +93,8 @@ async function answer(interaction, env, text, now) {
   try {
     message = upcomingMessage(await openNotion(env.NOTION_TOKEN).upcoming({ ...question, topicOnly: !isOwner(interaction, env) }), question);
   } catch (error) {
-    message = notionDown(error);
+    await edit(interaction, notionDown());
+    return report(env, 'kdy', error);
   }
   return edit(interaction, message);
 }
@@ -95,7 +108,8 @@ async function offerRemoval(interaction, env, text, now) {
     const items = await openNotion(env.NOTION_TOKEN).find({ ...question, limit: 25 });
     message = offerMessage(items.map(({ id, title, start }) => ({ value: id, label: clip(title, 100) || 'bez názvu', description: describeDate(start, question.today).when })), question);
   } catch (error) {
-    message = notionDown(error);
+    await edit(interaction, notionDown());
+    return report(env, 'smaz', error);
   }
   return edit(interaction, message);
 }
@@ -105,7 +119,8 @@ async function remove(interaction, env, id) {
   try {
     title = await openNotion(env.NOTION_TOKEN).trash(id);
   } catch (error) {
-    return edit(interaction, removeFailed(error, id));
+    await edit(interaction, removeFailed(id));
+    return report(env, 'smaz', error, 'smaz.bez_prava');
   }
   await edit(interaction, removed(title));
   return refreshCalendar(env, { removed: id });

@@ -9,7 +9,7 @@ import { NotionClient } from './notion.mjs';
 import { GeminiClient } from './gemini.mjs';
 import { prepareTopics, toPlain, usableNotes } from './otazky.mjs';
 import { buildPage, movePage, pageFileName, readPages, readTopics, writeAutoPages } from './stranka.mjs';
-import { buildMessage, statusMessage, sendMessage } from './discord.mjs';
+import { buildErrors, buildMessage, statusMessage, sendMessage } from './discord.mjs';
 import { addDays, daysBetween, dueTomorrow, findExistingPage, pragueDate, previousTestDate, resolveSubject, upcomingTests } from './vyber.mjs';
 import { findNew, fingerprint } from './zmeny.mjs';
 import { t } from '../texty/texty.mjs';
@@ -198,6 +198,17 @@ async function updatePage({ root, entry, test, subject, notion, ai, auto, memory
   return topics.length ? { added: topics.reduce((sum, topic) => sum + topic.qs.length, 0), topic: topics[0].id } : {};
 }
 
+/* Chyby patří jen do svého kanálu. Když do něj poslat nejdou, zůstanou ve výpisu běhu a jinam se nepíšou. */
+async function report(env, message, fetch) {
+  const secret = 'DISCORD_WEBHOOK_CHYBY';
+  try {
+    if (!env[secret]) throw new SetupError(`Chybí secret ${secret}, na Discord se chyby neposlaly.`);
+    await sendMessage(env[secret].trim(), message, { secret, fetch });
+  } catch (error) {
+    console.log(`::warning::${error.message}`);
+  }
+}
+
 export async function runPrepare({ root, env, settings, fetch = globalThis.fetch, today = pragueDate(new Date().toISOString()) }) {
   try {
     for (const name of ['DISCORD_WEBHOOK', 'NOTION_TOKEN', 'GEMINI_API_KEY']) {
@@ -219,10 +230,10 @@ export async function runPrepare({ root, env, settings, fetch = globalThis.fetch
     const tasks = items.filter(item => item.kind === 'ukol').length;
     if (tasks) console.log(`Úkoly a projekty na zítra: ${tasks}`);
     console.log(items.filter(item => item.kind !== 'ukol').map(item => `${item.code ?? '?'} za ${item.daysLeft} d: ${item.kind}`).join('\n') || 'Žádný test v dohledu.');
+    const errors = buildErrors(items);
+    if (errors) await report(env, errors, fetch);
   } catch (error) {
-    if (error instanceof SetupError && env.DISCORD_WEBHOOK) {
-      await sendMessage(env.DISCORD_WEBHOOK.trim(), statusMessage(t('stav.zastavil', { duvod: error.message })), { fetch }).catch(() => {});
-    }
+    if (error instanceof SetupError) await report(env, statusMessage(t('stav.zastavil', { duvod: error.message })), fetch);
     throw error;
   }
 }

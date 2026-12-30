@@ -28,6 +28,8 @@
   "ukoly.dalsi": { "popis": "Když se všechny úkoly nevejdou", "text": "a další {pocet}", "max": 60, "hodnoty": { "pocet": "kolik úkolů se nevypsalo" } },
   "stav.bezi": { "popis": "Ručně spuštěný bot nenašel žádný test", "text": "Bot běží. Na dalších {pocet} dní nemáš v Notionu žádný test.", "hodnoty": { "pocet": "na kolik dní dopředu hledal" } },
   "stav.zastavil": { "popis": "Bot se zastavil kvůli chybě", "text": "Bot na testy se zastavil: {duvod}", "hodnoty": { "duvod": "co je špatně nastavené" } },
+  "chyby.nadpis": { "popis": "Nadpis, když se nepovedly otázky k testu", "text": "Bot na testy má problém:" },
+  "chyby.prikaz": { "popis": "Proč se nepovedl příkaz", "text": "`/{prikaz}` se nepovedl. {duvod}", "hodnoty": { "prikaz": "název příkazu: pridej", "duvod": "proč to nejde" } },
 
   "kalendar.nadpis": { "popis": "Nadpis kalendáře", "text": "## 📅 Co nás čeká", "max": 100 },
   "kalendar.aktualizovano": { "popis": "Kdy se kalendář přepsal", "text": "-# Aktualizováno {kdy}", "max": 100, "hodnoty": { "kdy": "den a čas: po 4. 1. v 16:00" } },
@@ -58,7 +60,7 @@
   "pridej.uz_je": { "popis": "Úplně stejná věc už v Notionu je", "text": "Tohle už v Notionu je, podruhé to neukládám." },
   "pridej.podobne": { "popis": "Ten den už něco z předmětu je", "text": "Na ten den už máš „{nazev}“. Uložit i tak?", "hodnoty": { "nazev": "co v Notionu ten den je" } },
   "pridej.ulozit_i_tak": { "popis": "Tlačítko na uložení i tak", "text": "Uložit i tak", "max": 80 },
-  "pridej.selhalo": { "popis": "Uložení se nepovedlo", "text": "Neuložilo se to. {duvod}", "hodnoty": { "duvod": "proč to nejde" } },
+  "pridej.selhalo": { "popis": "Uložení se nepovedlo", "text": "Neuložilo se to." },
   "pridej.bez_prava": { "popis": "Důvod: bot nesmí zapisovat", "text": "Bot nemá v Notionu právo zapisovat. U integrace „Bot na uceni“ zapni Insert content." },
 
   "kdy.tema": { "popis": "Téma testu", "text": "Téma: {tema}", "max": 100, "hodnoty": { "tema": "téma ze stránky testu: DHCP" } },
@@ -75,13 +77,13 @@
   "smaz.nabidka": { "popis": "Nabídka testů a úkolů", "text": "Vyber test nebo úkol", "max": 100 },
   "smaz.mazu": { "popis": "Během mazání", "text": "Mažu…" },
   "smaz.smazano": { "popis": "Povedlo se smazat", "text": "Smazáno: „{nazev}“. Kdyby to byl omyl, v Notionu je to v koši.", "hodnoty": { "nazev": "název testu nebo úkolu" } },
-  "smaz.selhalo": { "popis": "Smazání se nepovedlo", "text": "Nesmazalo se to. {duvod}", "hodnoty": { "duvod": "proč to nejde" } },
+  "smaz.selhalo": { "popis": "Smazání se nepovedlo", "text": "Nesmazalo se to." },
   "smaz.bez_prava": { "popis": "Důvod: bot nesmí mazat", "text": "Bot nemá v Notionu právo mazat. U integrace „Bot na uceni“ zapni Update content." },
 
   "spolecne.zrusit": { "popis": "Tlačítko na zrušení", "text": "Zrušit", "max": 80 },
   "spolecne.zruseno": { "popis": "Po kliknutí na Zrušit", "text": "Zrušeno, nic se nezměnilo." },
   "spolecne.znovu": { "popis": "Tlačítko po chybě", "text": "Zkusit znovu", "max": 80 },
-  "spolecne.notion_nejde": { "popis": "Notion neodpovídá", "text": "Notion teď neodpovídá, zkus to za chvíli. ({duvod})", "hodnoty": { "duvod": "chyba z Notionu" } },
+  "spolecne.notion_nejde": { "popis": "Notion neodpovídá", "text": "Notion teď neodpovídá, zkus to za chvíli." },
   "spolecne.jen_majitel": { "popis": "Mazat zkusil někdo jiný", "text": "Tohle smí jen majitel bota." },
   "spolecne.jen_server": { "popis": "Příkaz zkusil někdo mimo tvůj server", "text": "Bot funguje jen na serveru svého majitele." },
   "spolecne.cizi_tlacitko": { "popis": "Kliknutí na tlačítko někoho jiného", "text": "Kliknout sem může jen ten, kdo příkaz napsal." },

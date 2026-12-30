@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessage, statusMessage, sendMessage } from '../discord.mjs';
+import { buildErrors, buildMessage, statusMessage, sendMessage } from '../discord.mjs';
 import { SetupError } from '../chyby.mjs';
 import { nastav } from '../../texty/texty.mjs';
 
@@ -57,10 +57,28 @@ test('ručně dělaná stránka dostane odkaz beze změny', () => {
 });
 
 test('co nejde připravit, řekne na rovinu', () => {
-  const { cards } = build([item({ kind: 'bezZapisu', code: 'ELE' }), item({ kind: 'neznamy', code: null }), item({ kind: 'limit' }), item({ kind: 'chyba' })]);
+  const { cards } = build([item({ kind: 'bezZapisu', code: 'ELE' }), item({ kind: 'neznamy', code: null })]);
   assert.match(cards[0], /^ELE · středa 6\. 1\.[\s\S]*nemáš v Notionu zápisy/);
   assert.match(cards[1], /^středa 6\. 1\.[\s\S]*doplň[\s\S]*Předmět/i);
-  assert.match(cards[2], /limit Gemini/);
+});
+
+test('chyby jdou jen do vlastní zprávy, v oznámení zůstane test bez nich', () => {
+  const items = [item({ kind: 'limit', code: 'HW' }), item({ kind: 'chyba', code: 'OSY' }), item({ failed: true }), item({ kind: 'bezZapisu', code: 'ELE' }), task()];
+  const { content, embeds } = buildErrors(items);
+  assert.match(content, /problém/);
+  assert.deepEqual(embeds.map(card => card.author.name.split(' ')[0]), ['HW', 'OSY', 'PSI']);
+  assert.match(embeds[0].description, /limit Gemini/);
+  assert.match(embeds[1].description, /nepovedlo připravit/);
+  assert.match(embeds[2].description, /nové zápisy[\s\S]*nepovedlo/i);
+
+  const message = buildMessage(items, site);
+  assert.equal(message.content, '# 📢 Za 3 dny píšeš z HW');
+  assert.ok(message.embeds.some(card => card.author?.name.startsWith('OSY')), 'na test upozorní i tak');
+  assert.doesNotMatch(JSON.stringify(message), /limit Gemini|nepovedlo/);
+});
+
+test('když se všechno povede, do kanálu pro chyby nic nejde', () => {
+  assert.equal(buildErrors([item(), item({ kind: 'bezZapisu' }), item({ kind: 'neznamy', code: null }), task()]), null);
 });
 
 test('název testu nemůže rozbít formátování ani překročit délku zprávy', () => {
@@ -91,6 +109,7 @@ test('neplatný webhook odmítne a adresu neprozradí', async () => {
   const hides = error => error instanceof SetupError && /DISCORD_WEBHOOK/.test(error.message) && !error.message.includes('tajne');
   await assert.rejects(sendMessage('https://zlo.cz/tajne', {}, { fetch: async () => assert.fail('nemá se volat') }), hides);
   await assert.rejects(sendMessage('https://discord.com/api/webhooks/1/tajne', {}, { fetch: async () => new Response('', { status: 404 }) }), hides);
+  await assert.rejects(sendMessage('https://zlo.cz/tajne', {}, { secret: 'DISCORD_WEBHOOK_CHYBY' }), /DISCORD_WEBHOOK_CHYBY/);
 });
 
 const task = extra => ({ kind: 'ukol', title: 'DÚ z NEJ – cv. 1', url: 'https://app.notion.com/p/ukol1', ...extra });
@@ -114,7 +133,6 @@ test('doplněné otázky oznámí se správným tvarem a odkazem na nové téma'
   assert.match(text(3), /Přibyly 3 otázky/);
   assert.match(text(6), /Přibylo 6 otázek/);
   assert.ok(text(3).includes('#/psi/t/t3/sheet)') && text(3).includes('#/psi/dnes)'));
-  assert.match(build([item({ failed: true, daysLeft: 1 })]).text, /nové zápisy[\s\S]*nepovedlo/i);
 });
 
 test('dva a víc testů dostane jednu společnou dávku, nejbližší test první', () => {

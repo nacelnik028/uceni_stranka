@@ -7,7 +7,12 @@ import { clip, escape, plain } from './text.mjs';
 const quote = text => `> ${text}\n`; // první řádek nese větu, při dalším kliknutí se z něj čte
 const retry = (id, style) => row(button(t('spolecne.znovu'), id, style), cancel());
 
-export const notionDown = error => ({ content: clip(t('spolecne.notion_nejde', { duvod: error.message }), 2000) });
+export const notionDown = () => ({ content: t('spolecne.notion_nejde') });
+/* Do kanálu pro chyby. bezPrava = text pro případ, že integrace v Notionu nemá na tuhle akci právo. */
+export const commandFailed = (prikaz, error, bezPrava) => ({
+  content: clip(t('chyby.prikaz', { prikaz, duvod: error.status === 403 && bezPrava ? t(bezPrava) : error.message }), 2000),
+  allowed_mentions: { parse: [] },
+});
 export const ownerOnly = () => ({ content: t('spolecne.jen_majitel') });
 export const serverOnly = () => ({ content: t('spolecne.jen_server') });
 export const notYours = () => ({ content: t('spolecne.cizi_tlacitko') });
@@ -43,10 +48,7 @@ export const savedMessage = (text, isNew, pages) => ({
   components: [],
 });
 
-export const saveFailed = (text, error, action) => ({
-  content: quote(text) + t('pridej.selhalo', { duvod: error.status === 403 ? t('pridej.bez_prava') : error.message }),
-  components: [retry(action, 1)],
-});
+export const saveFailed = (text, action) => ({ content: quote(text) + t('pridej.selhalo'), components: [retry(action, 1)] });
 
 /* ---------- /kdy ---------- */
 
@@ -83,6 +85,4 @@ export function offerMessage(items, question) {
 
 export const removing = () => ({ content: t('smaz.mazu'), components: [] });
 export const removed = title => ({ content: t('smaz.smazano', { nazev: escape(title) }), components: [] });
-export const removeFailed = (error, id) => ({
-  content: t('smaz.selhalo', { duvod: error.status === 403 ? t('smaz.bez_prava') : error.message }), components: [retry(`s|${id}`, 4)],
-});
+export const removeFailed = id => ({ content: t('smaz.selhalo'), components: [retry(`s|${id}`, 4)] });

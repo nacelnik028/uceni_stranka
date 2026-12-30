@@ -1,5 +1,5 @@
 /* Ukázkové zprávy pro editor. Skládá je stejný kód, kterým píšou boti, takže náhled sedí. */
-import { buildMessage, statusMessage } from '../bot/discord.mjs';
+import { buildErrors, buildMessage, statusMessage } from '../bot/discord.mjs';
 import { calendarMessage } from '../discord_bot/src/kalendar.mjs';
 import { preview } from '../discord_bot/src/nahled.mjs';
 import { help } from '../discord_bot/src/prikazy.mjs';
@@ -34,10 +34,15 @@ export const SCENY = [
     ['rucni', 'Test s ručně dělanou stránkou', oznameni(polozka('rucni', 'KYB', 'Test z KYB – hesla', 4))],
     ['ukol', 'Na zítra je úkol', oznameni(ukol('DÚ z NEJ – cvičení 5'))],
     ['ukoly', 'Na zítra je víc úkolů', oznameni(...['DÚ z NEJ – cvičení 5', 'Referát z OBN', 'Projekt z PRG', 'DÚ z MAT', 'DÚ z ANJ', 'DÚ z ČJL', 'Projekt z PGR', 'DÚ z ZDB', 'DÚ z EKO', 'DÚ z CIT'].map(ukol))],
-    ['potize', 'Otázky nejdou připravit', oznameni(polozka('davka', 'PSI', 'Test z PSI – VLANy', 2, { failed: true }), polozka('bezZapisu', 'ELE', 'Test z ELE', 3), polozka('limit', 'HW', 'Test z HW', 4), polozka('chyba', 'OSY', 'Test z OSY', 5))],
+    ['bez-zapisu', 'K testu chybí zápisy', oznameni(polozka('bezZapisu', 'ELE', 'Test z ELE', 3))],
     ['neznamy', 'Neznámý předmět', oznameni(polozka('neznamy', null, 'Velký test', 3))],
-    ['bezi', 'Ruční spuštění, žádný test', () => statusMessage(t('stav.bezi', { pocet: 14 }))],
-    ['zastavil', 'Bot se zastavil', () => statusMessage(t('stav.zastavil', { duvod: 'Notion odmítl token. Zkontroluj secret NOTION_TOKEN.' }))]),
+    ['bezi', 'Ruční spuštění, žádný test', () => statusMessage(t('stav.bezi', { pocet: 14 }))]),
+  ...skupina('Kanál pro chyby',
+    ['potize', 'Otázky nejdou připravit', () => buildErrors([polozka('davka', 'PSI', 'Test z PSI – VLANy', 2, { failed: true }), polozka('limit', 'HW', 'Test z HW', 4), polozka('chyba', 'OSY', 'Test z OSY', 5)])],
+    ['zastavil', 'Bot na testy se zastavil', () => statusMessage(t('stav.zastavil', { duvod: 'Notion odmítl token. Zkontroluj secret NOTION_TOKEN.' }))],
+    ['prikaz-selhal', 'Příkaz se nepovedl', () => odpovedi.commandFailed('kdy', chyba)],
+    ['pridej-pravo', 'Bot nesmí zapisovat', () => odpovedi.commandFailed('pridej', zakaz, 'pridej.bez_prava')],
+    ['smaz-pravo', 'Bot nesmí mazat', () => odpovedi.commandFailed('smaz', zakaz, 'smaz.bez_prava')]),
   ...skupina('Kanál #kalendář',
     ['kalendar', 'Kalendář', () => calendarMessage([vNotionu('Test z PSI – DHCP', '2027-01-06T08:50:00+01:00', true, `${WEB}test.html`), vNotionu('DÚ z NEJ – cvičení 5', '2027-01-08', false), vNotionu('Test z HW – procesory', '2027-01-12', true), vNotionu('Projekt z PRG', '2027-02-03', false)], NYNI)],
     ['kalendar-prazdny', 'Nic nečeká', () => calendarMessage([], NYNI)],
@@ -57,8 +62,7 @@ export const SCENY = [
     ['pridej-ulozeno', 'Uloženo', () => odpovedi.savedMessage(VETA, true, [{ title: 'Test z PSI – DHCP', url: ODKAZ }])],
     ['pridej-uz-je', 'Už to tam je', () => odpovedi.savedMessage(VETA, false, [{ title: 'Test z PSI – DHCP', url: ODKAZ }])],
     ['pridej-podobne', 'Ten den už něco je', () => odpovedi.askSimilar(VETA, 'Písemka z PSI', '')],
-    ['pridej-selhalo', 'Neuložilo se', () => odpovedi.saveFailed(VETA, chyba, 'u')],
-    ['pridej-pravo', 'Bot nesmí zapisovat', () => odpovedi.saveFailed(VETA, zakaz, 'u')]),
+    ['pridej-selhalo', 'Neuložilo se', () => odpovedi.saveFailed(VETA, 'u')]),
   ...skupina('/kdy',
     ['kdy', 'Co se píše', () => odpovedi.upcomingMessage([{ title: 'Test z PSI', url: ODKAZ, start: '2027-01-06T08:50:00+01:00', test: true, topic: 'DHCP' }, { title: 'Test z PSI', url: ODKAZ, start: '2027-01-13', test: true, topic: '' }], naTest(PSI)), '/kdy píšeme ze PSI'],
     ['kdy-nic', 'Žádný test z předmětu', () => odpovedi.nothing(naTest(PSI)), '/kdy píšeme ze PSI'],
@@ -69,12 +73,11 @@ export const SCENY = [
     ['smaz-vyber', 'Výběr z víc věcí', () => odpovedi.offerMessage([{ value: '1', label: 'Test z MAT – rovnice', description: 'pá 8. 1.' }, { value: '2', label: 'Test z MAT – funkce', description: 'pá 15. 1.' }], naTest()), '/smaz test z MAT'],
     ['smaz-mazu', 'Maže se', () => odpovedi.removing()],
     ['smaz-hotovo', 'Smazáno', () => odpovedi.removed('Test z MAT – rovnice')],
-    ['smaz-selhalo', 'Nesmazalo se', () => odpovedi.removeFailed(chyba, '1')],
-    ['smaz-pravo', 'Bot nesmí mazat', () => odpovedi.removeFailed(zakaz, '1')]),
+    ['smaz-selhalo', 'Nesmazalo se', () => odpovedi.removeFailed('1')]),
   ...skupina('Ostatní',
     ['help', 'Nápověda', () => help(), '/help'],
     ['zruseno', 'Zrušeno', () => odpovedi.canceled()],
-    ['notion', 'Notion neodpovídá', () => odpovedi.notionDown(chyba), '/kdy'],
+    ['notion', 'Notion neodpovídá', () => odpovedi.notionDown(), '/kdy'],
     ['cizi-smaz', 'Mazat zkusí někdo jiný', () => odpovedi.ownerOnly(), '/smaz test z MAT'],
     ['cizi-server', 'Příkaz mimo tvůj server', () => odpovedi.serverOnly(), '/kdy'],
     ['cizi-tlacitko', 'Klik na cizí tlačítko', () => odpovedi.notYours()]),

@@ -31,6 +31,7 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK_CHYBY: ${{ secrets.DISCORD_WEBHOOK_CHYBY }}
           RUCNE: ${{ github.event_name == 'workflow_dispatch' }}
           DNI: ${{ inputs.dni }}
         run: node bot/index.mjs priprav

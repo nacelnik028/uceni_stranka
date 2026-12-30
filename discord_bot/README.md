@@ -34,7 +34,7 @@ Kdo má příkazy používat, omezíš v **Nastavení serveru → Integrace → 
 
 1. **Discord:** na <https://discord.com/developers/applications> dej **New Application**, vlevo **Bot → Reset Token** a token zkopíruj.
 2. **Cloudflare:** na <https://dash.cloudflare.com/profile/api-tokens> dej **Create Token** a u šablony **Edit Cloudflare Workers** klikni na **Use template**. Vyber svůj účet a **All zones**, vytvoř token a zkopíruj ho.
-3. **GitHub:** v **Settings → Secrets and variables → Actions** přidej `DISCORD_TOKEN` a `CLOUDFLARE_API_TOKEN`. `NOTION_TOKEN` a `GEMINI_API_KEY` už tam jsou z [bota na testy](../docs/BOT.md).
+3. **GitHub:** v **Settings → Secrets and variables → Actions** přidej `DISCORD_TOKEN` a `CLOUDFLARE_API_TOKEN`. `NOTION_TOKEN`, `GEMINI_API_KEY` a `DISCORD_WEBHOOK_CHYBY` už tam jsou z [bota na testy](../docs/BOT.md).
 4. **Notion:** na <https://www.notion.so/profile/integrations> otevři integraci a zapni jí **Insert content** (zápis) a **Update content** (mazání).
 5. **GitHub:** spusť **Actions → Discord bot → Run workflow**. Na konci protokolu je odkaz, kterým si bota přidáš ke svému účtu, a druhý, kterým ho přidáš na svůj server. Tam si s právy z odkazu založí kanál #kalendář.
 6. **GitHub:** po přidání na server pusť **Run workflow** ještě jednou, teprve teď může kanál vzniknout. Totéž pomůže, když kanál nebo zprávu s kalendářem smažeš.
@@ -47,11 +47,12 @@ Znění odpovědí, kalendáře i nápovědy změníš v editoru: dvojklik na `u
 
 ## Dobré vědět
 
+- Když se příkaz nepovede, odpověď řekne jen to, že to nejde. Důvod jde do kanálu pro chyby (#errors). Když se nepovede přepsat kalendář, je to jen v protokolu na Cloudflare, zkouší se to každých 5 minut znovu.
 - U `/zapis` vybírá Gemini podle názvů zápisů v „Zápisy 2.D“, text zápisů nedostane. Jedno hledání je jeden dotaz na lehčí model, který má vlastní denní limit. Když limit dojde nebo Gemini neodpoví, bot porovná hledaná slova s názvy sám (háčky, velikost písmen a koncovky nevadí). Úplně nový zápis se může objevit až za chvíli, než si ho Notion zařadí do vyhledávání.
 - Běží na Cloudflare Workers zdarma (100 000 zpráv denně, 10 ms výpočtu na zprávu). Větu u `/pridej`, `/kdy` a `/smaz` rozebírá za pár milisekund podle pravidel, bez Gemini.
 - Téma u `/kdy` je řádek „Téma: …“ ve stránce testu, a když tam není, uvidí majitel první řádek stránky. Odkaz nebo barevný rámeček nahoře se jako téma nebere.
 - Počítá se stálým rozvrhem a prázdninami, suplování nezná. Proto se před uložením vždycky ukáže termín.
-- Cloudflare dostane jen klíč k Notionu a ke Gemini, veřejný klíč aplikace, tvoje ID na Discordu, ID serveru a adresu zprávy s kalendářem. Token Discord bota zůstává v GitHub secrets.
+- Cloudflare dostane jen klíč k Notionu a ke Gemini, veřejný klíč aplikace, tvoje ID na Discordu, ID serveru, adresu zprávy s kalendářem a adresu kanálu pro chyby. Token Discord bota zůstává v GitHub secrets.
 
 ## Soubory
 

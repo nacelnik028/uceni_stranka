@@ -22,11 +22,12 @@ Otázky píše Gemini jen ze zápisů a u každé je na zápis odkaz. Otázky s 
 
 ## Nastavení (jednou)
 
-Na GitHubu v repozitáři otevři **Settings → Secrets and variables → Actions → New repository secret** a přidej tři položky. Klíče nikdy nepatří do souborů v repozitáři, je veřejný.
+Na GitHubu v repozitáři otevři **Settings → Secrets and variables → Actions → New repository secret** a přidej čtyři položky. Klíče nikdy nepatří do souborů v repozitáři, je veřejný.
 
 1. **`NOTION_TOKEN`**: na <https://www.notion.so/profile/integrations> vytvoř interní integraci a povol jí číst obsah a **Insert content** (odkazy na zápisy ve stránce testu; bez něj vznikne jen procvičování). Pak v Notionu otevři „Testy & úkoly“ a „Zápisy 2.D“ a u obou dej **••• → Connections** a integraci přidej. Informace o uživatelích ani komentáře bot nepotřebuje, nech je vypnuté (**No user information**). Token z aplikace Školní plánovač funguje taky, pokud má přístup k oběma.
 2. **`GEMINI_API_KEY`**: na <https://aistudio.google.com/apikey> vytvoř klíč. Platební kartu nepřidávej, zůstaneš v bezplatné verzi.
 3. **`DISCORD_WEBHOOK`**: na vlastním serveru otevři **Upravit kanál → Integrace → Webhooky → Nový webhook → Kopírovat URL**.
+4. **`DISCORD_WEBHOOK_CHYBY`**: totéž u kanálu pro chyby (#errors). Píše do něj i [Discord bot](../discord_bot/README.md). Bez něj se chyby na Discord neposílají vůbec.
 
 Vyzkoušení: **Actions → Bot na testy → Run workflow**. Ručně spuštěný bot hledá testy 14 dní dopředu a na Discord se ozve, i když žádný nenajde.
 
@@ -38,7 +39,7 @@ Vyzkoušení: **Actions → Bot na testy → Run workflow**. Ručně spuštěný
 - Doplňuje jednou denně. Když si zápis dopíšeš večer před testem, spusť bota ručně.
 - Stránky od bota ručně neupravuj, při dalším běhu je přepíše podle šablony. Úplně nové vytvoření: smaž soubor `test-….html` i jeho záznam v `data/test_prep_auto.js`.
 - Když se v Notionu změní datum testu, bot ho na stránce opraví.
-- Když dojde denní limit Gemini, bot to napíše a pokračuje další den.
+- Když dojde denní limit Gemini, bot to napíše do kanálu pro chyby a pokračuje další den. V oznámení na test upozorní i tak, jen bez otázek.
 - GitHub plánované spouštění vypne, když se v repozitáři 60 dní nic nezmění (typicky po prázdninách). Zapneš ho v záložce **Actions → Bot na testy → Enable workflow**.
 - Obrázky a tabulky vložené jako databáze bot nečte, jen text.
 
@@ -48,7 +49,7 @@ Znění oznámení změníš v editoru: dvojklik na `upravit-texty.cmd` v hlavn�
 
 ## Když něco nejde
 
-Bot napíše na Discord, co je špatně nastavené. Podrobnosti jsou v záložce **Actions** u posledního běhu.
+Bot napíše do kanálu pro chyby, co je špatně nastavené nebo ke kterému testu se nepovedly otázky, nikam jinam chyby nepíše. Upozornění na chybějící zápisy a nepoznaný předmět zůstávají v oznámení. Podrobnosti jsou v záložce **Actions** u posledního běhu.
 
 ## Soubory
 

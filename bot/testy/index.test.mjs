@@ -101,18 +101,51 @@ test('při ručním spuštění řekne o chybějících zápisech vždycky', asy
 });
 
 const WEBHOOK = 'https://discord.com/api/webhooks/1/tajne';
-const env = extra => ({ NOTION_TOKEN: 'n', GEMINI_API_KEY: 'g', DISCORD_WEBHOOK: WEBHOOK, ...extra });
+const ERRORS = 'https://discord.com/api/webhooks/2/tajne';
+const env = extra => ({ NOTION_TOKEN: 'n', GEMINI_API_KEY: 'g', DISCORD_WEBHOOK: WEBHOOK, DISCORD_WEBHOOK_CHYBY: ERRORS, ...extra });
 const discord = sent => async (url, options) => {
-  assert.ok(String(url).startsWith(WEBHOOK), `nečekaný požadavek na ${url}`);
+  assert.ok(String(url).startsWith(ERRORS), `nečekaný požadavek na ${url}`);
   sent.push(JSON.parse(options.body).content);
   return new Response(null, { status: 204 });
 };
 
-test('chybějící secret pozná předem a napíše ho na Discord', async () => {
+test('chybějící secret pozná předem a napíše ho jen do kanálu pro chyby', async () => {
   const sent = [];
   await assert.rejects(runPrepare({ root: root(), env: env({ GEMINI_API_KEY: '' }), settings, fetch: discord(sent) }), SetupError);
   assert.equal(sent.length, 1);
   assert.match(sent[0], /GEMINI_API_KEY/);
+});
+
+test('bez kanálu pro chyby nic neprosákne jinam, důvod zůstane ve výpisu', async t => {
+  const lines = [];
+  t.mock.method(console, 'log', line => lines.push(line));
+  const nowhere = async url => assert.fail(`nemá se volat ${url}`);
+  await assert.rejects(runPrepare({ root: root(), env: env({ GEMINI_API_KEY: '', DISCORD_WEBHOOK_CHYBY: '' }), settings, fetch: nowhere }), /GEMINI_API_KEY/);
+  assert.match(lines.join('\n'), /DISCORD_WEBHOOK_CHYBY/);
+});
+
+test('nepovedené otázky ohlásí do kanálu pro chyby a do oznámení je nedá', async t => {
+  t.mock.method(console, 'log', () => {});
+  const dir = root();
+  const file = path.join(dir, 'zprava.json');
+  const page = { id: 'aaaa-1', created_time: '2026-12-16T08:00:00Z', properties: { Name: { title: [{ plain_text: 'Písemka z PSI – VLANy' }] }, Date: { date: { start: '2027-01-06' } }, Tags: { multi_select: [{ name: 'Test' }] }, Hotovo: { checkbox: false } } };
+  const subject = { id: 'psi', created_time: '2026-09-01T08:00:00Z', properties: { Name: { type: 'title', title: [{ plain_text: 'PSI' }] } } };
+  const block = { id: 'b1', type: 'paragraph', has_children: false, created_time: '2026-12-20T08:00:00Z', paragraph: { rich_text: [{ plain_text: 'VLAN dělí síť na menší celky. '.repeat(20) }] } };
+  const sent = [];
+  const fetch = async (url, options) => {
+    const address = String(url);
+    if (address.startsWith(ERRORS)) { sent.push(JSON.parse(options.body)); return new Response(null, { status: 204 }); }
+    assert.ok(!address.startsWith(WEBHOOK), 'do oznámení se chyby neposílají');
+    if (address.includes('generativelanguage')) return Response.json({ error: { message: 'ne' } }, { status: 400 });
+    if (address.includes('/children')) return Response.json({ results: [block], has_more: false });
+    return Response.json({ results: [address.includes('ds-testy') ? page : subject], has_more: false });
+  };
+  await runPrepare({ root: dir, env: env({ ZPRAVA: file }), settings: { ...settings, web: 'https://example.github.io/' }, today: '2027-01-02', fetch });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].embeds[0].description, /nepovedlo připravit/);
+  const { message } = JSON.parse(readFileSync(file, 'utf8'));
+  assert.match(message.content, /Za 4 dny píšeš z PSI/);
+  assert.doesNotMatch(JSON.stringify(message), /nepovedlo/);
 });
 
 test('ruční spuštění bez testů potvrdí, že bot běží; plánované mlčí', async () => {
