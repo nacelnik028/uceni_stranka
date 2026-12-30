@@ -6,12 +6,12 @@ import { searchWords } from './hledani.mjs';
 import { refreshCalendar } from './kalendar.mjs';
 import { pack, parse, preview, unpack } from './nahled.mjs';
 import { openNotion, titleOf } from './notion.mjs';
-import { help } from './prikazy.mjs';
-import { canPing, greetNewcomers, setArrivals } from './prichod.mjs';
+import { allowedIn, help } from './prikazy.mjs';
+import { canPing, greetNewcomers, memberRoles, setArrivals } from './prichod.mjs';
 import { assignable, checkNewcomer, powerful, setNewcomer, swapRole } from './role.mjs';
 import { clip, plain } from './text.mjs';
 import {
-  arrivalsFailed, arrivalsNeedChannel, arrivalsSet, askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
+  arrivalDone, arrivalsFailed, arrivalsNeedChannel, arrivalsSet, askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
   removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, upcomingMessage,
 } from './zpravy.mjs';
 
@@ -37,6 +37,14 @@ async function edit({ application_id, token }, message) {
     console.error(`Discord: úprava zprávy skončila ${response.status}`);
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
+}
+
+/* Odpověď na kliknutí, kterou vidí jen ten, kdo klikl */
+async function whisper({ application_id, token }, message) {
+  const response = await fetch(`https://discord.com/api/v10/webhooks/${application_id}/${token}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed_mentions: { parse: [] }, flags: PRIVATE, ...message }),
+  });
+  if (!response.ok) console.error(`Discord: odpověď na kliknutí skončila ${response.status}`);
 }
 
 /* Proč se příkaz nepovedl, patří jen do kanálu pro chyby (CHYBY). V odpovědi je jen, že to nejde.
@@ -163,17 +171,49 @@ async function changeNewcomer(interaction, env) {
 }
 
 async function changeArrivals(interaction, env) {
-  const { kanal, ping } = optionsOf(interaction);
-  if (ping && !kanal) return edit(interaction, arrivalsNeedChannel());
+  const { kanal, ping, role: id } = optionsOf(interaction);
+  if ((ping || id) && !kanal) return edit(interaction, arrivalsNeedChannel());
+  const role = id && interaction.data.resolved.roles[id];
+  if (role && !assignable(env, role)) return edit(interaction, roleRefused('role.nejde'));
   let loud;
   try {
+    if (role) await checkNewcomer(env, role, interaction.application_id);
     loud = ping && await canPing(env, interaction.data.resolved.roles[ping], interaction.application_id);
-    await setArrivals(env, kanal, ping);
+    await setArrivals(env, kanal, ping, role);
   } catch (error) {
     await edit(interaction, arrivalsFailed());
-    return report(env, 'prichod', error, 'prichod.bez_prava');
+    return report(env, 'prichod', error, error.text ?? 'prichod.bez_prava');
   }
-  return edit(interaction, arrivalsSet(kanal, ping, loud));
+  return edit(interaction, arrivalsSet(kanal, { ping, loud, role: id }));
+}
+
+/* Tlačítko pod zprávou o příchodu. Když se to nepovede, zpráva zůstane i s ním a jde to zkusit znovu. */
+async function giveByButton(interaction, env, id, role) {
+  const { content } = interaction.message;
+  try {
+    const roles = await memberRoles(env, id);
+    if (!roles) return await edit(interaction, arrivalDone(content, notHere(id)));
+    const result = await swapRole(env, { id, roles }, role);
+    await edit(interaction, arrivalDone(content, roleChanged(id, role, result)));
+    return result.error && await report(env, 'prichod', result.error, 'role.bez_prava');
+  } catch (error) {
+    await whisper(interaction, roleFailed());
+    return report(env, 'prichod', error, 'role.bez_prava');
+  }
+}
+
+/* ---------- /help ---------- */
+
+/* Na serveru ukáže jen to, co jde v kanálu, kde se člověk ptá. */
+async function sendHelp(interaction, env, names) {
+  let here;
+  try {
+    here = await allowedIn(env, interaction.application_id, interaction.channel);
+  } catch (error) {
+    await edit(interaction, help(names));
+    return report(env, 'help', error);
+  }
+  return edit(interaction, help(names, here));
 }
 
 /* ---------- příjem zpráv z Discordu ---------- */
@@ -197,7 +237,12 @@ function refusal(interaction, env) {
 }
 
 function command(interaction, env, ctx) {
-  if (interaction.data.name === 'help') return { type: 4, data: help(isOwner(interaction, env) ? undefined : OPEN_COMMANDS) };
+  if (interaction.data.name === 'help') {
+    const names = isOwner(interaction, env) ? undefined : OPEN_COMMANDS;
+    if (!env.GUILD_ID || interaction.guild_id !== env.GUILD_ID) return { type: 4, data: help(names) }; // jinde kanály omezené nejsou
+    ctx.waitUntil(sendHelp(interaction, env, names));
+    return { type: 5 };
+  }
   if (Object.hasOwn(SERVER_COMMANDS, interaction.data.name)) {
     ctx.waitUntil(SERVER_COMMANDS[interaction.data.name](interaction, env));
     return { type: 5 };
@@ -223,6 +268,10 @@ function component(interaction, env, ctx) {
   const { data, message } = interaction;
   const [action, time, picks = '', index] = data.custom_id.split('|');
   if (action === 'z') return { type: 7, data: canceled() };
+  if (action === 'r') {
+    ctx.waitUntil(giveByButton(interaction, env, time, picks));
+    return { type: 6 };
+  }
   if (action === 'v') {
     const { value, label, description } = message.components.flatMap(line => line.components).find(part => part.type === 3).options.find(option => option.value === data.values[0]);
     return { type: 7, data: confirmRemoval(value, label, description) };

@@ -25,6 +25,7 @@ function openGuild({ roles = ROLES, seesMembers = true } = {}) {
     calls, store, messages, asked: 0, reads: 0, writes: 0, now: START, broken: null, mute: null, // broken a mute = odpověď místo změny role a místo zprávy
     join: (id, { at = guild.now, roles: owned = [], bot = false, pending = false } = {}) => members.set(id, { user: { id, bot }, roles: owned, pending, joined_at: `${new Date(at).toISOString().slice(0, -1)}000+00:00` }),
     member: id => members.get(id),
+    leave: id => members.delete(id),
     rolesOf: id => members.get(id).roles,
     env: {
       PUBLIC_KEY, OWNER_ID: OWNER, GUILD_ID: GUILD, DISCORD_TOKEN: 'token-bota', KALENDAR: 'https://discord.com/api/v10/webhooks/5/klic/messages/7', NOTION_TOKEN: 'n', CHYBY,
@@ -62,7 +63,7 @@ function openGuild({ roles = ROLES, seesMembers = true } = {}) {
       member.roles = method === 'PUT' ? [...new Set([...member.roles, change])] : member.roles.filter(r => r !== change);
       return new Response(null, { status: 204 });
     }
-    if (id) return Response.json(members.get(id));
+    if (id) return members.has(id) ? Response.json(members.get(id)) : Response.json({ message: 'Unknown Member', code: 10007 }, { status: 404 });
     if (pathname.endsWith('/guilds/500/roles')) return Response.json(roles);
     assert.ok(pathname.endsWith('/guilds/500/members'), `nečekané ${method} ${url}`);
     if (!seesMembers) return denied(50001);
@@ -85,11 +86,24 @@ function openGuild({ roles = ROLES, seesMembers = true } = {}) {
       return { result, calls: calls.slice(from) };
     } finally { globalThis.fetch = realFetch; Date.now = realNow; console.error = realError; }
   }
+  /* pošle botovi podepsanou zprávu od Discordu; whisper = co vidí jen ten, kdo klikl */
+  async function interact(content) {
+    const body = JSON.stringify({ application_id: BOT, token: 'zeton', ...content });
+    const signature = hex(await crypto.subtle.sign('Ed25519', keys.privateKey, new TextEncoder().encode(`1${body}`)));
+    const { result, calls: made } = await online(ctx => worker.fetch(new Request('https://bot.example/', { method: 'POST', body, headers: { 'X-Signature-Ed25519': signature, 'X-Signature-Timestamp': '1' } }), guild.env, ctx));
+    const reply = await result.json(), edit = made.find(call => call.url.endsWith('/@original'))?.body;
+    const errors = made.filter(call => call.url.startsWith(CHYBY)).map(call => call.body.content);
+    const whisper = made.find(call => call.method === 'POST' && call.url.endsWith('/webhooks/9/zeton'))?.body;
+    return { reply, calls: made, edit, errors, whisper, says: edit?.content ?? reply.data?.content };
+  }
+  guild.click = ({ content, components }, { by = OWNER } = {}) => interact({
+    type: 3, guild_id: GUILD, member: { user: { id: by } }, message: { content, components }, data: { custom_id: components[0].components[0].custom_id, component_type: 2 },
+  });
   guild.command = async (name, options = {}, { by = OWNER, where = GUILD } = {}) => {
     const pick = kinds => Object.entries(options).filter(([key]) => kinds.includes(key)).map(([, id]) => id);
     const people = pick(['clovek']), picked = pick(['nova', 'stara', 'role', 'ping']);
-    const body = JSON.stringify({
-      type: 2, application_id: BOT, token: 'zeton', guild_id: where, member: { user: { id: by } },
+    return interact({
+      type: 2, guild_id: where, member: { user: { id: by } },
       data: {
         name, options: Object.entries(options).map(([key, value]) => ({ name: key, value })),
         resolved: {
@@ -99,11 +113,6 @@ function openGuild({ roles = ROLES, seesMembers = true } = {}) {
         },
       },
     });
-    const signature = hex(await crypto.subtle.sign('Ed25519', keys.privateKey, new TextEncoder().encode(`1${body}`)));
-    const { result, calls: made } = await online(ctx => worker.fetch(new Request('https://bot.example/', { method: 'POST', body, headers: { 'X-Signature-Ed25519': signature, 'X-Signature-Timestamp': '1' } }), guild.env, ctx));
-    const reply = await result.json(), edit = made.find(call => call.url.endsWith('/@original'))?.body;
-    const errors = made.filter(call => call.url.startsWith(CHYBY)).map(call => call.body.content);
-    return { reply, calls: made, edit, errors, says: edit?.content ?? reply.data?.content };
   };
   guild.said = channel => messages.filter(message => message.channel === channel).map(({ content }) => content);
   /* uběhne minuta a Cloudflare bota vzbudí */
@@ -384,6 +393,75 @@ test('upozorní, když roli označit nesmí', async () => {
   assert.match((await guild.command('prichod', { kanal: 'oznameni', ping: 'zak' })).says, /<#oznameni>.*<@&zak>.*nesmím.*@everyone/s);
   const strong = openGuild({ roles: ROLES.map(r => (r.id === 'bot' ? { ...r, permissions: String(SPRAVOVAT_ROLE | ZMINIT_VSECHNY) } : r)) });
   assert.doesNotMatch((await strong.command('prichod', { kanal: 'oznameni', ping: 'zak' })).says, /nesmím/);
+});
+
+/* ---------- tlačítko pod zprávou o příchodu ---------- */
+
+/* nastavený server a zpráva o tom, že se připojil člověk 2 */
+async function greeted(options = {}) {
+  const guild = openGuild({ roles: ROLES.map(r => (r.id === 'zak' ? { ...r, name: 'Žák 2.D' } : r)) });
+  await guild.command('novacek', { role: 'novacek' });
+  const { says } = await guild.command('prichod', { kanal: 'oznameni', ping: 'mega', role: 'zak', ...options });
+  guild.join('2', { at: guild.now + 1000 });
+  await guild.tick();
+  return { guild, says, message: guild.messages.at(-1) };
+}
+
+test('tlačítko pod zprávou dá nováčkovi vybranou roli, starou odebere a zmizí', async () => {
+  const { guild, says, message } = await greeted();
+  assert.match(says, /<#oznameni>.*<@&mega>.*<@&zak>.*jen tobě/s);
+  assert.deepEqual(message.components.map(row => row.components.map(part => [part.type, part.label])), [[[2, 'Dát roli Žák 2.D']]]);
+  assert.deepEqual(guild.rolesOf('2'), ['novacek']);
+  const { reply, edit, errors } = await guild.click(message);
+  assert.equal(reply.type, 6);
+  assert.deepEqual(guild.rolesOf('2'), ['zak']);
+  assert.equal(edit.content, `${HELLO}\n<@2> má teď roli <@&zak>. Odebráno: <@&novacek>.`);
+  assert.deepEqual([edit.components, edit.allowed_mentions, errors], [[], { parse: [] }, []]); // podruhé nikomu necinkne
+});
+
+test('na tlačítko smí kliknout jen majitel, ani označená role ne', async () => {
+  const { guild, message } = await greeted();
+  const { reply, calls } = await guild.click(message, { by: '222' });
+  assert.match(reply.data.content, /majitel/);
+  assert.deepEqual([reply.type, reply.data.flags, calls.length], [4, 64, 0]);
+  assert.deepEqual(guild.rolesOf('2'), ['novacek']);
+});
+
+test('když tlačítko roli nedá, zpráva zůstane i s ním a důvod jde do kanálu pro chyby', async () => {
+  const { guild, message } = await greeted();
+  guild.broken = () => Response.json({ message: 'Missing Permissions', code: 50013 }, { status: 403 });
+  const { edit, whisper, errors } = await guild.click(message);
+  assert.equal(edit, undefined);
+  assert.deepEqual([whisper.content, whisper.flags], ['Role se nezměnila.', 64]);
+  assert.match(errors[0], /\/prichod.*Spravovat role/);
+  guild.broken = null;
+  await guild.click(message);
+  assert.deepEqual(guild.rolesOf('2'), ['zak']);
+});
+
+test('když nováček mezitím odešel, tlačítko to řekne', async () => {
+  const { guild, message } = await greeted();
+  guild.leave('2');
+  const { edit, errors } = await guild.click(message);
+  assert.deepEqual([edit.content, edit.components, errors], [`${HELLO}\n<@2> na serveru není.`, [], []]);
+});
+
+test('zpráva bez vybrané role tlačítko nemá a tlačítko jde i bez pingu', async () => {
+  assert.deepEqual((await greeted({ role: undefined })).message.components, []);
+  const { guild, message } = await greeted({ ping: undefined });
+  assert.equal(message.content, 'Na server přišel někdo nový: <@2>');
+  await guild.click(message);
+  assert.deepEqual(guild.rolesOf('2'), ['zak']);
+});
+
+test('roli, kterou bot dát nemůže, na tlačítko nenastaví', async () => {
+  const guild = openGuild();
+  assert.match((await guild.command('prichod', { kanal: 'oznameni', role: 'bot' })).says, /nejde/);
+  const { says, errors } = await guild.command('prichod', { kanal: 'oznameni', role: 'reditel' });
+  assert.equal(says, 'Nenastavilo se to.');
+  assert.match(errors[0], /\/prichod.*Spravovat role.*nad/s);
+  assert.match((await guild.command('prichod', { role: 'zak' })).says, /kanál/);
+  assert.deepEqual([guild.store.size, guild.messages.length], [0, 0]);
 });
 
 /* na jedno spuštění je zdarma 50 dotazů, počítá se do nich i úložiště */

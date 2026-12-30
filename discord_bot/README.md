@@ -8,8 +8,8 @@
 | `/smaz test z MAT` | najde nadcházející testy a úkoly, nechá vybrat a po potvrzení je přesune v Notionu do koše |
 | `/role @Petr @Žák` | dá Petrovi roli Žák a odebere mu tu, kterou dostal od bota předtím; do pole `stara` jde napsat i roli, kterou nedal bot |
 | `/novacek @Nováček` | kdo se odteď připojí, dostane do minuty tuhle roli; prázdné `/novacek` to vypne |
-| `/prichod #oznameni @Role` | když se někdo připojí, do minuty to napíše do kanálu a označí tu roli; bez role jen napíše, prázdné `/prichod` to vypne |
-| `/help` | vypíše příkazy |
+| `/prichod #oznameni @Třída @Žák` | když se někdo připojí, do minuty to napíše do kanálu a označí roli z pole `ping`; pod zprávou je tlačítko, které nováčkovi dá roli z pole `role` a starou od bota odebere. Obě role jdou vynechat, prázdné `/prichod` to celé vypne |
+| `/help` | vypíše příkazy, které jdou v tom kanálu |
 
 V kanálu **#kalendář** je jedna zpráva s tímhle a příštím měsícem a seznamem všeho, co čeká. Test, ke kterému je na webu stránka (od bota i ruční), má tlačítko **Procvičit**. Bot ji přepisuje po každém uložení a smazání a jinak každých 5 minut, takže se do ní dostanou i změny udělané přímo v Notionu.
 
@@ -22,9 +22,9 @@ Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V je
 | `/zapis`, `/kdy`, `/pridej`, `/help` | všude | ano | ne |
 | `/smaz`, `/role`, `/novacek`, `/prichod` | na svém serveru | ne | ne |
 
-Majitel je majitel aplikace na Discordu, server je ten, který vlastní a kam bota přidal. `/smaz`, `/role`, `/novacek` a `/prichod` v nabídce vidí i správci serveru, bot je ale nikomu jinému neprovede. Tlačítka fungují jen tomu, kdo příkaz napsal, a majiteli.
+Majitel je majitel aplikace na Discordu, server je ten, který vlastní a kam bota přidal. `/smaz`, `/role`, `/novacek` a `/prichod` v nabídce vidí i správci serveru, bot je ale nikomu jinému neprovede. Tlačítka fungují jen tomu, kdo příkaz napsal, a majiteli. Tlačítko pod zprávou o příchodu jen majiteli.
 
-Kdo má příkazy používat, omezíš v **Nastavení serveru → Integrace → bot** (třeba `/pridej` jen pro jednu roli).
+Kdo má příkazy používat, omezíš v **Nastavení serveru → Integrace → bot** (třeba `/pridej` jen pro jednu roli). Stejně tam omezíš příkazy na kanály a `/help` pak v kanálu ukáže jen to, co v něm jde.
 
 ## Co se dá přes bota z Notionu zjistit
 

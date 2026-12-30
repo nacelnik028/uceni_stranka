@@ -13,13 +13,13 @@ const hex = bytes => Buffer.from(bytes).toString('hex');
 const PUBLIC_KEY = hex(await crypto.subtle.exportKey('raw', keys.publicKey));
 const KALENDAR = 'https://discord.com/api/v10/webhooks/5/klic/messages/7';
 const CHYBY = 'https://discord.com/api/webhooks/6/klic';
-const env = { PUBLIC_KEY, OWNER_ID: OWNER, NOTION_TOKEN: 'tajne', GUILD_ID: '500', KALENDAR, CHYBY };
+const env = { PUBLIC_KEY, OWNER_ID: OWNER, NOTION_TOKEN: 'tajne', DISCORD_TOKEN: 'token-bota', GUILD_ID: '500', KALENDAR, CHYBY };
 
 const page = (id, name, extra = {}) => ({ id, url: `https://notion.so/${id}`, properties: { Name: { type: 'title', title: [{ plain_text: name }] }, ...extra } });
 const SUBJECTS = [page('psi-1', 'PSI'), page('cjl-1', 'ČJL'), page('nej-1', 'NEJ')];
 
 /* Pošle botovi podepsanou zprávu; síť je nahrazená: Notion a úprava zprávy na Discordu. */
-async function send(body, { existing = [], notes = [], inBlock = {}, blocks = {}, queryFails, create, trash, sitePages = '', gemini, parent = '27dbceb1-e413-8051-83ab-000bcbd409cc', now = NOW, with: setup = env, signWith = keys.privateKey } = {}) {
+async function send(body, { existing = [], notes = [], inBlock = {}, blocks = {}, queryFails, create, trash, sitePages = '', gemini, rights = [], parent = '27dbceb1-e413-8051-83ab-000bcbd409cc', now = NOW, with: setup = env, signWith = keys.privateKey } = {}) {
   const timestamp = '1', text = JSON.stringify({ application_id: '9', token: 'zeton', user: { id: OWNER }, ...body });
   const signature = hex(await crypto.subtle.sign('Ed25519', signWith, new TextEncoder().encode(timestamp + text)));
   const calls = [], jobs = [], realFetch = globalThis.fetch, realNow = Date.now;
@@ -27,6 +27,12 @@ async function send(body, { existing = [], notes = [], inBlock = {}, blocks = {}
   globalThis.fetch = async (url, init = {}) => {
     const call = { url: String(url), method: init.method ?? 'GET', headers: init.headers, body: init.body && JSON.parse(init.body) };
     calls.push(call);
+    if (call.url.includes('/applications/')) { // příkazy bota a kde jsou povolené
+      assert.equal(call.headers.Authorization, 'Bot token-bota');
+      if (call.url.endsWith('/applications/9/commands')) return Response.json(['zapis', 'pridej', 'kdy', 'smaz', 'role', 'novacek', 'prichod', 'help'].map(name => ({ id: `id-${name}`, name })));
+      assert.ok(call.url.endsWith('/applications/9/guilds/500/commands/permissions'), call.url);
+      return rights === 'výpadek' ? Response.json({ message: 'Výpadek' }, { status: 500 }) : Response.json(rights);
+    }
     if (call.url.includes('discord.com')) return Response.json({});
     if (call.url.includes('generativelanguage')) return gemini(call);
     if (call.url.includes('github.io')) return new Response(call.url.endsWith('auto.js') ? sitePages : '');
@@ -452,10 +458,59 @@ test('/help vypíše všechny příkazy', async () => {
   assert.equal(data.flags, undefined);
   for (const name of ['zapis', 'pridej', 'kdy', 'smaz', 'help']) assert.ok(data.embeds[0].description.includes(`**/${name}**`), name);
   assert.equal(calls.length, 0);
-  // ostatním nenabízí, co nesmí
-  const { description } = (await send({ type: 2, ...member(), data: { name: 'help' } })).data.embeds[0];
-  for (const name of ['zapis', 'pridej', 'kdy', 'help']) assert.ok(description.includes(`**/${name}**`), name);
-  assert.ok(!description.includes('/smaz'));
+});
+
+/* nastavení z Discordu: Nastavení serveru → Integrace; id = příkaz nebo celý bot, rules = { kanál: povoleno } */
+const VSUDE = '499', BOT = '9';
+const rule = (id, rules) => ({ id, application_id: BOT, guild_id: '500', permissions: Object.entries(rules).map(([place, permission]) => ({ id: place, type: 3, permission })) });
+/* které příkazy ukáže /help v kanálu na serveru majitele */
+async function helpIn(channel, rights, who = member()) {
+  const { reply, edit, errors } = await send({ type: 2, ...who, channel_id: channel.id, channel, data: { name: 'help' } }, { rights });
+  assert.equal(reply.type, 5);
+  const { description } = edit.body.embeds[0];
+  return { names: [...description.matchAll(/\*\*\/(\w+)\*\*/g)].map(([, name]) => name), description, errors };
+}
+const TESTY = { id: '70', type: 0, parent_id: '60' }, JINY = { id: '71', type: 0, parent_id: '60' };
+const majitel = { user: undefined, member: { user: { id: OWNER } }, guild_id: '500' };
+
+test('/help na serveru bez omezení ukáže všechno, co člověk smí', async () => {
+  assert.deepEqual((await helpIn(TESTY, [])).names, ['zapis', 'pridej', 'kdy', 'help']);
+  assert.deepEqual((await helpIn(TESTY, [], majitel)).names, ['zapis', 'pridej', 'kdy', 'smaz', 'role', 'novacek', 'prichod', 'help']);
+  // omezení podle role nebo člověka se kanálu netýká
+  assert.equal((await helpIn(TESTY, [{ ...rule('id-kdy', {}), permissions: [{ id: '70', type: 1, permission: false }] }])).names.length, 4);
+});
+
+test('/help v kanálu, kde jde jen /pridej, ukáže jen /pridej, i majiteli', async () => {
+  const rights = [rule(BOT, { 70: false }), rule('id-pridej', { 70: true }), rule('id-help', { 70: true })];
+  for (const who of [member(), majitel]) {
+    assert.deepEqual((await helpIn(TESTY, rights, who)).names, ['pridej']);
+    assert.ok((await helpIn(JINY, rights, who)).names.includes('zapis'));
+  }
+});
+
+test('/help se řídí nejdřív nastavením příkazu, pak celého bota, a kanálem dřív než všemi kanály', async () => {
+  // bot je vypnutý všude kromě kanálu 70, /kdy naopak
+  const rights = [rule(BOT, { [VSUDE]: false, 70: true }), rule('id-kdy', { [VSUDE]: true, 70: false })];
+  assert.deepEqual((await helpIn(TESTY, rights)).names, ['zapis', 'pridej']);
+  assert.deepEqual((await helpIn(JINY, rights)).names, ['kdy']);
+});
+
+test('/help ve vlákně platí podle kanálu, ve kterém vlákno je', async () => {
+  const rights = [rule(BOT, { 70: false }), rule('id-pridej', { 70: true })];
+  assert.deepEqual((await helpIn({ id: '80', type: 11, parent_id: '70' }, rights)).names, ['pridej']);
+  assert.equal((await helpIn({ id: '81', type: 0, parent_id: '70' }, rights)).names.length, 4); // u kanálu je parent_id kategorie
+});
+
+test('/help v kanálu, kde nejde nic, to řekne', async () => {
+  const { names, description } = await helpIn(TESTY, [rule(BOT, { 70: false })]);
+  assert.deepEqual(names, []);
+  assert.match(description, /žádný příkaz/);
+});
+
+test('když Discord neřekne, co je kde povolené, /help ukáže všechno a důvod jde do kanálu pro chyby', async () => {
+  const { names, errors } = await helpIn(TESTY, 'výpadek');
+  assert.deepEqual(names, ['zapis', 'pridej', 'kdy', 'help']);
+  assert.match(errors[0], /\/help.*Výpadek/);
 });
 
 /* ---------- /smaz ---------- */

@@ -1,6 +1,7 @@
 /* Když se někdo připojí: dá mu roli (/novacek) a napíše to do kanálu (/prichod). Obojí běží zvlášť, ať chyba
    v jednom nezastaví druhé. O připojení se bot jinak nedozví, neběží pořád, proto se každou minutu dívá na členy.
-   V úložišti env.ROLE: „novacek“ = „role čas“ a „prichod“ = „kanál čas ping“, čas = od kdy to platí.
+   V úložišti env.ROLE: „novacek“ = „role čas“ a „prichod“ = „kanál čas ping role název role“
+   (role na tlačítko, může chybět i ping), čas = od kdy to platí.
    „od“ a „od_zprava“ = „čas člověk člověk…“: vyřízení jsou všichni, kdo přišli do té doby, a k nim tihle. */
 import { api, botRights, discord, fromBot, giveRole } from './role.mjs';
 import { arrived, channelTest } from './zpravy.mjs';
@@ -49,7 +50,7 @@ export async function greetNewcomers(env, report) {
   await attempt('Příchody', async () => {
     const saved = await env.ROLE.get(['novacek', 'od', 'prichod', 'od_zprava']);
     const [role, roleFrom] = (saved.get('novacek') ?? '').split(' ');
-    const [channel, channelFrom, ping] = (saved.get('prichod') ?? '').split(' ');
+    const [channel, channelFrom, ping, offered, ...name] = (saved.get('prichod') ?? '').split(' ');
     if (!role && !channel) return;
     const members = (await allMembers(env)).filter(({ user }) => !user.bot)
       .map(member => ({ ...member, joined: Date.parse(member.joined_at) })).sort((a, b) => a.joined - b.joined);
@@ -67,7 +68,7 @@ export async function greetNewcomers(env, report) {
       async act({ user }) {
         try {
           // stejnou značku Discord během pár minut nepošle podruhé, kdyby zápis v úložišti nebyl hned vidět
-          await say(env, channel, { ...arrived(user.id, ping), nonce: user.id, enforce_nonce: true });
+          await say(env, channel, { ...arrived(user.id, { ping, role: offered, name: name.join(' ') }), nonce: user.id, enforce_nonce: true });
         } catch (error) {
           if (!(error.status >= 400 && error.status < 500) || error.status === 429) throw error;
           await report(env, 'prichod', error, 'prichod.bez_prava'); // samo se to nespraví, tak to neopakovat
@@ -81,8 +82,18 @@ export async function greetNewcomers(env, report) {
 export const canPing = async (env, role, bot) => role.mentionable || ((await botRights(env, bot)).permissions & (ADMIN | MENTION_ALL)) !== 0n;
 
 /* Nastaví zprávu o příchodu, bez kanálu ji vypne. Nejdřív do kanálu napíše, ať se hned ukáže, že tam smí. */
-export async function setArrivals(env, channel, ping = '') {
+export async function setArrivals(env, channel, ping = '', role) {
   if (!channel) return env.ROLE.delete('prichod');
   await say(env, channel, channelTest());
-  return env.ROLE.put('prichod', `${channel} ${Date.now()} ${ping}`.trim());
+  return env.ROLE.put('prichod', `${channel} ${Date.now()} ${ping} ${role ? `${role.id} ${role.name}` : ''}`.trimEnd());
+}
+
+/* Role člověka, nebo nic, když už na serveru není */
+export async function memberRoles(env, id) {
+  try {
+    return (await discord(env, 'GET', `members/${id}`)).roles;
+  } catch (error) {
+    if (error.code === UNKNOWN_MEMBER) return undefined;
+    throw error;
+  }
 }

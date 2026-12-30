@@ -93,10 +93,12 @@
   "novacek.vypnuto": { "popis": "Role po připojení je vypnutá", "text": "Kdo se připojí, žádnou roli od bota nedostane." },
 
   "prichod.zprava": { "popis": "Někdo se připojil na server", "text": "{ping} Na server přišel někdo nový: {clovek}", "hodnoty": { "ping": "role, kterou má označit", "clovek": "kdo se připojil" } },
+  "prichod.dat_roli": { "popis": "Tlačítko pod zprávou o příchodu", "text": "Dát roli {role}", "max": 60, "hodnoty": { "role": "název role" } },
   "prichod.zkouska": { "popis": "První zpráva v kanálu po nastavení", "text": "Sem napíšu, když se někdo připojí na server." },
   "prichod.nastaveno": { "popis": "Nastavený kanál bez označení role", "text": "Když se někdo připojí, do minuty to napíšu do {kanal}.", "hodnoty": { "kanal": "vybraný kanál" } },
   "prichod.nastaveno_ping": { "popis": "Nastavený kanál i role k označení", "text": "Když se někdo připojí, do minuty to napíšu do {kanal} a označím {role}.", "hodnoty": { "kanal": "vybraný kanál", "role": "role, kterou označí" } },
   "prichod.bez_pingu": { "popis": "Nastaveno, ale roli bot označit nesmí", "text": "Když se někdo připojí, do minuty to napíšu do {kanal}. Roli {role} ale označit nesmím, nikomu by to necinklo. V Nastavení serveru → Role zapni mojí roli právo zmiňovat @everyone, @here a všechny role.", "hodnoty": { "kanal": "vybraný kanál", "role": "role, kterou označit nesmí" } },
+  "prichod.tlacitko": { "popis": "Co udělá tlačítko pod zprávou", "text": "Tlačítko pod zprávou mu dá roli {role} a starou odebere, fungovat bude jen tobě.", "hodnoty": { "role": "role, kterou tlačítko dá" } },
   "prichod.vypnuto": { "popis": "Zprávy o příchodu jsou vypnuté", "text": "Když se někdo připojí, nikam to psát nebudu." },
   "prichod.bez_kanalu": { "popis": "Vybraná role, ale chybí kanál", "text": "Vyber i kanál, kam to mám psát." },
   "prichod.selhalo": { "popis": "Zprávy o příchodu nešlo nastavit", "text": "Nenastavilo se to." },
@@ -127,6 +129,8 @@
   "help.novacek_role": { "popis": "Role u /novacek", "text": "jakou roli dostane (prázdné = vypnout)", "max": 100 },
   "help.prichod": { "popis": "Popis /prichod", "text": "Napíše do kanálu, když se někdo připojí na server", "max": 100 },
   "help.prichod_kanal": { "popis": "Kanál u /prichod", "text": "kam to má psát (prázdné = vypnout)", "max": 100 },
-  "help.prichod_ping": { "popis": "Role u /prichod", "text": "kterou roli má označit", "max": 100 },
+  "help.prichod_ping": { "popis": "Označená role u /prichod", "text": "kterou roli má označit", "max": 100 },
+  "help.prichod_role": { "popis": "Role na tlačítko u /prichod", "text": "kterou roli dá nováčkovi tlačítko pod zprávou", "max": 100 },
+  "help.nic": { "popis": "V kanálu nejde žádný příkaz", "text": "V tomhle kanálu nejde žádný příkaz." },
   "help.help": { "popis": "Popis /help", "text": "Vypíše, co bot umí", "max": 100 }
 }
