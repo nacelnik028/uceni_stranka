@@ -20,7 +20,8 @@ function network(answers) {
   };
   return { calls, fetch, sleep: async () => {} };
 }
-const PERMISSIONS = '536939536'; // vidět, psát a zakládat kanály, číst historii, spravovat webhooky
+const PERMISSIONS = '805374992'; // vidět, psát a zakládat kanály, číst historii, spravovat webhooky a role
+const MEMBERS = 1 << 15; // přístup k seznamu členů
 const cf = result => ({ success: true, result });
 
 test('příprava zjistí klíč a majitele z Discordu a najde účet i adresu na Cloudflare', async () => {
@@ -32,7 +33,7 @@ test('příprava zjistí klíč a majitele z Discordu a najde účet i adresu na
   });
   const { note, ...result } = await prepare({ env, ...net });
   assert.deepEqual(result, {
-    account: 'ucet', url: 'https://skolni-bot.vit.workers.dev', secrets: { PUBLIC_KEY: 'ab12', OWNER_ID: '111', NOTION_TOKEN: 'n' },
+    account: 'ucet', url: 'https://skolni-bot.vit.workers.dev', secrets: { PUBLIC_KEY: 'ab12', OWNER_ID: '111', NOTION_TOKEN: 'n', DISCORD_TOKEN: 'd' }, // bez tokenu bot nesmí měnit role
   });
   assert.match(note, /není na tvém serveru/);
   assert.equal(net.calls[0].headers.Authorization, 'Bot d');
@@ -78,27 +79,44 @@ test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odk
     'GET discord.com/api/v10/applications/@me': app,
     'GET skolni-bot.vit.workers.dev': [new Response('ještě ne', { status: 404 }), new Response('Bot běží.')],
     'PUT discord.com/api/v10/applications/9/commands': [],
-    'PATCH discord.com/api/v10/applications/@me': [Response.json({ message: 'Invalid Form Body' }, { status: 400 }), Response.json({})],
+    'PATCH discord.com/api/v10/applications/@me': [Response.json({ message: 'Invalid Form Body' }, { status: 400 }), Response.json({}), Response.json({})],
   });
   net.fetch = (real => async (url, init) => (init?.method === 'PUT' ? (await real(url, init), Response.json([])) : real(url, init)))(net.fetch);
   assert.deepEqual(await enable({ env, url: 'https://skolni-bot.vit.workers.dev', ...net }), {
     ucet: 'https://discord.com/oauth2/authorize?client_id=9&integration_type=1&scope=applications.commands',
     server: `https://discord.com/oauth2/authorize?client_id=9&integration_type=0&scope=bot+applications.commands&permissions=${PERMISSIONS}`,
+    note: '',
   });
   const commands = net.calls.find(c => c.key.startsWith('PUT')).body;
-  assert.deepEqual(commands.map(c => [c.name, c.options[0]?.name, c.options[0]?.required]), [['zapis', 'co', true], ['pridej', 'co', true], ['kdy', 'co', false], ['smaz', 'co', false], ['help', undefined, undefined]]);
+  assert.deepEqual(commands.map(c => [c.name, c.options[0]?.name, c.options[0]?.required]), [['zapis', 'co', true], ['pridej', 'co', true], ['kdy', 'co', false], ['smaz', 'co', false], ['role', 'clovek', true], ['novacek', 'role', false], ['help', undefined, undefined]]);
   for (const command of commands) {
-    // na serveru je mají všichni, mazání vidí jen správci (a provede ho jen majitel)
-    assert.deepEqual([command.integration_types, command.contexts, command.default_member_permissions], command.name === 'smaz' ? [[0], [0], '0'] : [[0, 1], [0, 1, 2], undefined]);
+    // na serveru je mají všichni, mazání a role vidí jen správci (a provede je jen majitel)
+    assert.deepEqual([command.integration_types, command.contexts, command.default_member_permissions], ['smaz', 'role', 'novacek'].includes(command.name) ? [[0], [0], '0'] : [[0, 1], [0, 1, 2], undefined]);
     for (const { description } of [command, ...command.options]) assert.ok(description.length <= 100);
   }
   const patches = net.calls.filter(c => c.key.startsWith('PATCH'));
-  assert.equal(patches.length, 2); // první ověření nestihlo novou adresu
+  assert.equal(patches.length, 3); // první ověření nestihlo novou adresu
   assert.equal(patches[1].body.interactions_endpoint_url, 'https://skolni-bot.vit.workers.dev');
   assert.deepEqual(patches[1].body.integration_types_config, {
     0: { oauth2_install_params: { scopes: ['bot', 'applications.commands'], permissions: PERMISSIONS } },
     1: { oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } },
   });
+  assert.deepEqual(patches[2].body, { flags: MEMBERS }); // bez toho Discord botovi neřekne, kdo se připojil
+});
+
+test('přístup k seznamu členů zapne jen jednou, ostatní přístupy nechá a neúspěch jen ohlásí', async () => {
+  const run = async (flags, answer = {}) => {
+    const net = network({
+      'GET discord.com/api/v10/applications/@me': { ...app, flags }, 'GET skolni-bot.vit.workers.dev': new Response('Bot běží.'),
+      'PUT discord.com/api/v10/applications/9/commands': Response.json([]), 'PATCH discord.com/api/v10/applications/@me': [Response.json({}), Response.json(answer, { status: answer.message ? 400 : 200 })],
+    });
+    const { note } = await enable({ env, url: 'https://skolni-bot.vit.workers.dev', ...net });
+    return { note, sent: net.calls.filter(c => c.key.startsWith('PATCH')).slice(1).map(c => c.body) };
+  };
+  const MESSAGES = 1 << 19, BADGE = 1 << 23;
+  assert.deepEqual(await run(MEMBERS), { note: '', sent: [] });
+  assert.deepEqual((await run(MESSAGES | BADGE)).sent, [{ flags: MESSAGES | MEMBERS }]); // odznak se přes API měnit nedá
+  assert.match((await run(0, { message: 'Invalid flags' })).note, /Server Members Intent.*Invalid flags/);
 });
 
 const base = {

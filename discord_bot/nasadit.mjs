@@ -8,7 +8,9 @@ import { commands } from './src/prikazy.mjs';
 
 const NAME = 'skolni-bot'; // stejně jako ve wrangler.jsonc
 const CHANNEL = 'kalendář';
-const PERMISSIONS = '536939536'; // vidět, psát a zakládat kanály, číst historii, spravovat webhooky
+const PERMISSIONS = '805374992'; // vidět, psát a zakládat kanály, číst historii, spravovat webhooky a role
+/* K čemu má aplikace na Discordu přístup. Přes API jdou měnit jen tyhle tři: stav lidí, seznam členů a obsah zpráv. */
+const MEMBERS = 1 << 15, INTENTS = 1 << 13 | MEMBERS | 1 << 19;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function call(fetch, service, url, { method, token, body }) {
@@ -78,8 +80,19 @@ export async function prepare({ env, fetch }) {
     note,
     account: account.id,
     url: `https://${NAME}.${subdomain}.workers.dev`,
-    secrets: { PUBLIC_KEY: app.verify_key, OWNER_ID: owner, NOTION_TOKEN: env.NOTION_TOKEN, ...(env.GEMINI_API_KEY && { GEMINI_API_KEY: env.GEMINI_API_KEY }), ...(env.DISCORD_WEBHOOK_CHYBY && { CHYBY: env.DISCORD_WEBHOOK_CHYBY.trim() }), ...server },
+    secrets: { PUBLIC_KEY: app.verify_key, OWNER_ID: owner, NOTION_TOKEN: env.NOTION_TOKEN, DISCORD_TOKEN: env.DISCORD_TOKEN, ...(env.GEMINI_API_KEY && { GEMINI_API_KEY: env.GEMINI_API_KEY }), ...(env.DISCORD_WEBHOOK_CHYBY && { CHYBY: env.DISCORD_WEBHOOK_CHYBY.trim() }), ...server },
   };
+}
+
+/* Bez seznamu členů se bot nedozví, že se někdo připojil. Zbytek bota běží i bez něj, proto se jen vrátí upozornění. */
+async function openMembers(discordCall, flags = 0) {
+  if (flags & MEMBERS) return '';
+  try {
+    await discordCall('PATCH', 'applications/@me', { flags: flags & INTENTS | MEMBERS });
+    return '';
+  } catch (error) {
+    return `Role po připojení nepůjde: na discord.com/developers zapni aplikaci v části Bot Server Members Intent. ${error.message}`;
+  }
 }
 
 export async function enable({ env, url, fetch, sleep = wait }) {
@@ -96,18 +109,19 @@ export async function enable({ env, url, fetch, sleep = wait }) {
     const response = await fetch(url);
     if (await response.text() !== 'Bot běží.') throw new Error(`Bot na Cloudflare neodpovídá (${response.status}).`);
   });
-  const { id } = await discord(fetch, env, 'GET', 'applications/@me');
+  const { id, flags } = await discord(fetch, env, 'GET', 'applications/@me');
   await discord(fetch, env, 'PUT', `applications/${id}/commands`, commands());
   // Discord si při tom sám ověří, že bot odmítá zprávy bez platného podpisu
   await retry(() => discord(fetch, env, 'PATCH', 'applications/@me', {
     interactions_endpoint_url: url,
     integration_types_config: {
-      0: { oauth2_install_params: { scopes: ['bot', 'applications.commands'], permissions: PERMISSIONS } }, // server: příkazy pro všechny a kalendář
+      0: { oauth2_install_params: { scopes: ['bot', 'applications.commands'], permissions: PERMISSIONS } }, // server: příkazy pro všechny, kalendář a role
       1: { oauth2_install_params: { scopes: ['applications.commands'], permissions: '0' } }, // účet: příkazy majitele kdekoliv
     },
   }));
+  const note = await openMembers((...args) => discord(fetch, env, ...args), flags);
   const link = `https://discord.com/oauth2/authorize?client_id=${id}`;
-  return { ucet: `${link}&integration_type=1&scope=applications.commands`, server: `${link}&integration_type=0&scope=bot+applications.commands&permissions=${PERMISSIONS}` };
+  return { note, ucet: `${link}&integration_type=1&scope=applications.commands`, server: `${link}&integration_type=0&scope=bot+applications.commands&permissions=${PERMISSIONS}` };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -122,10 +136,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       writeFileSync(env.TAJNE, JSON.stringify(secrets), { mode: 0o600 });
       appendFileSync(env.GITHUB_ENV, `CLOUDFLARE_ACCOUNT_ID=${account}\nBOT_URL=${url}\n`);
     } else {
-      const { ucet, server } = await enable({ env, url: env.BOT_URL, fetch });
+      const { ucet, server, note } = await enable({ env, url: env.BOT_URL, fetch });
+      if (note) console.log(`::warning::${note}`);
       const secrets = JSON.parse(readFileSync(env.TAJNE, 'utf8'));
       if (secrets.KALENDAR) console.log(await refreshCalendar(secrets) ? 'Kalendář je přepsaný.' : '::warning::Kalendář se nepřepsal, důvod je výš.');
-      console.log(`Hotovo. Přidej si bota na Discord: ${ucet}\nA na svůj server (mazání a kalendář): ${server}`);
+      console.log(`Hotovo. Přidej si bota na Discord: ${ucet}\nA na svůj server (mazání, kalendář a role): ${server}`);
     }
   } catch (error) {
     console.error(`::error::${error.message}`);

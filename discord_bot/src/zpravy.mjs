@@ -86,3 +86,21 @@ export function offerMessage(items, question) {
 export const removing = () => ({ content: t('smaz.mazu'), components: [] });
 export const removed = title => ({ content: t('smaz.smazano', { nazev: escape(title) }), components: [] });
 export const removeFailed = id => ({ content: t('smaz.selhalo'), components: [retry(`s|${id}`, 4)] });
+
+/* ---------- /role a /novacek ---------- */
+
+const person = id => `<@${id}>`;
+const names = roles => roles.map(id => `<@&${id}>`).join(', ');
+
+/* { removed, kept } ze swapRole */
+export const roleChanged = (id, role, { removed, kept }) => ({
+  content: clip([
+    t('role.zmeneno', { clovek: person(id), nova: names([role]) }),
+    ...(removed.length ? [t('role.odebrano', { stare: names(removed) })] : []),
+    ...(kept.length ? [t('role.zustala', { stare: names(kept) })] : []),
+  ].join(' '), 2000),
+});
+export const roleFailed = () => ({ content: t('role.selhalo') });
+export const notHere = id => ({ content: t('role.neni_tu', { clovek: person(id) }) });
+export const roleRefused = key => ({ content: t(key) });
+export const newcomerSet = role => ({ content: role ? t('novacek.nastaveno', { role: names([role]) }) : t('novacek.vypnuto') });

@@ -80,11 +80,23 @@
   "smaz.selhalo": { "popis": "Smazání se nepovedlo", "text": "Nesmazalo se to." },
   "smaz.bez_prava": { "popis": "Důvod: bot nesmí mazat", "text": "Bot nemá v Notionu právo mazat. U integrace „Bot na uceni“ zapni Update content." },
 
+  "role.zmeneno": { "popis": "Role je vyměněná", "text": "{clovek} má teď roli {nova}.", "hodnoty": { "clovek": "komu", "nova": "nová role" } },
+  "role.odebrano": { "popis": "Která role se odebrala", "text": "Odebráno: {stare}.", "hodnoty": { "stare": "odebraná role, může jich být i víc" } },
+  "role.zustala": { "popis": "Starou roli nešlo odebrat", "text": "Starou roli {stare} se odebrat nepovedlo.", "hodnoty": { "stare": "role, která zůstala" } },
+  "role.selhalo": { "popis": "Roli nešlo změnit", "text": "Role se nezměnila." },
+  "role.bez_prava": { "popis": "Důvod: bot tu roli nesmí měnit", "text": "Bot na to nemá právo. V Nastavení serveru → Role zapni jeho roli Spravovat role a přetáhni ji nad role, které má měnit." },
+  "role.bez_clenu": { "popis": "Důvod: bot nevidí, kdo se připojil", "text": "Bot nevidí seznam členů. Na discord.com/developers otevři aplikaci a v části Bot zapni Server Members Intent." },
+  "role.nejde": { "popis": "Role patří Discordu nebo botovi", "text": "Tuhle roli rozdávat nejde, patří Discordu nebo některému botovi." },
+  "role.spravcovska": { "popis": "Role po připojení má správcovská práva", "text": "Tahle role má správcovská práva, dostal by je každý, kdo se připojí. Vyber jinou." },
+  "role.neni_tu": { "popis": "Člověk na serveru není", "text": "{clovek} na serveru není.", "hodnoty": { "clovek": "koho jsi vybral" } },
+  "novacek.nastaveno": { "popis": "Role po připojení je nastavená", "text": "Kdo se odteď připojí, dostane do minuty roli {role}.", "hodnoty": { "role": "vybraná role" } },
+  "novacek.vypnuto": { "popis": "Role po připojení je vypnutá", "text": "Kdo se připojí, žádnou roli od bota nedostane." },
+
   "spolecne.zrusit": { "popis": "Tlačítko na zrušení", "text": "Zrušit", "max": 80 },
   "spolecne.zruseno": { "popis": "Po kliknutí na Zrušit", "text": "Zrušeno, nic se nezměnilo." },
   "spolecne.znovu": { "popis": "Tlačítko po chybě", "text": "Zkusit znovu", "max": 80 },
   "spolecne.notion_nejde": { "popis": "Notion neodpovídá", "text": "Notion teď neodpovídá, zkus to za chvíli." },
-  "spolecne.jen_majitel": { "popis": "Mazat zkusil někdo jiný", "text": "Tohle smí jen majitel bota." },
+  "spolecne.jen_majitel": { "popis": "Mazat nebo měnit role zkusil někdo jiný", "text": "Tohle smí jen majitel bota." },
   "spolecne.jen_server": { "popis": "Příkaz zkusil někdo mimo tvůj server", "text": "Bot funguje jen na serveru svého majitele." },
   "spolecne.cizi_tlacitko": { "popis": "Kliknutí na tlačítko někoho jiného", "text": "Kliknout sem může jen ten, kdo příkaz napsal." },
 
@@ -97,5 +109,11 @@
   "help.kdy_priklad": { "popis": "Příklad u /kdy", "text": "třeba: píšeme ze PSI (prázdné = všechno, co tě čeká)", "max": 100 },
   "help.smaz": { "popis": "Popis /smaz", "text": "Smaže test nebo úkol z Notionu", "max": 100 },
   "help.smaz_priklad": { "popis": "Příklad u /smaz", "text": "třeba: test z MAT (prázdné = vybereš ze všeho)", "max": 100 },
+  "help.role": { "popis": "Popis /role", "text": "Dá člověku roli a odebere tu starou od bota", "max": 100 },
+  "help.role_clovek": { "popis": "Člověk u /role", "text": "komu", "max": 100 },
+  "help.role_nova": { "popis": "Nová role u /role", "text": "jakou roli dostane", "max": 100 },
+  "help.role_stara": { "popis": "Stará role u /role", "text": "jen když má odebrat i roli, kterou nedal bot", "max": 100 },
+  "help.novacek": { "popis": "Popis /novacek", "text": "Nastaví roli, kterou dostane každý, kdo se připojí", "max": 100 },
+  "help.novacek_role": { "popis": "Role u /novacek", "text": "jakou roli dostane (prázdné = vypnout)", "max": 100 },
   "help.help": { "popis": "Popis /help", "text": "Vypíše, co bot umí", "max": 100 }
 }

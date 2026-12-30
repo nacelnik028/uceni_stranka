@@ -1,4 +1,4 @@
-/* Discord bot na Cloudflare Workers: posílá odkazy na zápisy, zapisuje testy a úkoly do Notionu, hledá v nich, maže je a drží kalendář. */
+/* Discord bot na Cloudflare Workers: posílá odkazy na zápisy, zapisuje testy a úkoly do Notionu, hledá v nich, maže je, drží kalendář a rozdává role. */
 import { sendMessage } from '../../bot/discord.mjs';
 import { describeDate, pragueNow } from './cas.mjs';
 import { chooser } from './gemini.mjs';
@@ -7,10 +7,11 @@ import { refreshCalendar } from './kalendar.mjs';
 import { pack, parse, preview, unpack } from './nahled.mjs';
 import { openNotion, titleOf } from './notion.mjs';
 import { help } from './prikazy.mjs';
+import { assignable, checkNewcomer, greetNewcomers, powerful, setNewcomer, swapRole } from './role.mjs';
 import { clip, plain } from './text.mjs';
 import {
-  askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, noteLinks, notionDown, notYours, offerMessage, ownerOnly,
-  removed, removeFailed, removing, savedMessage, saveFailed, saving, serverOnly, upcomingMessage,
+  askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
+  removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, upcomingMessage,
 } from './zpravy.mjs';
 
 export { pragueNow };
@@ -126,6 +127,40 @@ async function remove(interaction, env, id) {
   return refreshCalendar(env, { removed: id });
 }
 
+/* ---------- /role a /novacek ---------- */
+
+const optionsOf = ({ data }) => Object.fromEntries((data.options ?? []).map(({ name, value }) => [name, value]));
+
+async function changeRole(interaction, env) {
+  const { clovek, nova, stara } = optionsOf(interaction);
+  const { members, roles } = interaction.data.resolved;
+  if (!members?.[clovek]) return edit(interaction, notHere(clovek));
+  if (!assignable(env, roles[nova])) return edit(interaction, roleRefused('role.nejde'));
+  try {
+    const result = await swapRole(env, { id: clovek, roles: members[clovek].roles }, nova, stara);
+    await edit(interaction, roleChanged(clovek, nova, result));
+    return result.error && await report(env, 'role', result.error, 'role.bez_prava');
+  } catch (error) {
+    await edit(interaction, roleFailed());
+    return report(env, 'role', error, 'role.bez_prava');
+  }
+}
+
+async function changeNewcomer(interaction, env) {
+  const { role: id } = optionsOf(interaction);
+  const role = id && interaction.data.resolved.roles[id];
+  if (role && !assignable(env, role)) return edit(interaction, roleRefused('role.nejde'));
+  if (role && powerful(role)) return edit(interaction, roleRefused('role.spravcovska'));
+  try {
+    if (role) await checkNewcomer(env, role, interaction.application_id);
+    await setNewcomer(env, id);
+  } catch (error) {
+    await edit(interaction, roleFailed());
+    return report(env, 'novacek', error, error.text ?? 'role.bez_prava');
+  }
+  return edit(interaction, newcomerSet(id));
+}
+
 /* ---------- příjem zpráv z Discordu ---------- */
 
 const isOwner = ({ member, user }, env) => (member?.user ?? user)?.id === env.OWNER_ID;
@@ -133,19 +168,25 @@ const isOwner = ({ member, user }, env) => (member?.user ?? user)?.id === env.OW
 /* Co smí i ostatní: příkazy a tlačítka od /pridej (nahled.mjs, zpravy.mjs). Nový příkaz je jen majitele, dokud sem nepřibude. */
 const OPEN_COMMANDS = ['zapis', 'pridej', 'kdy', 'help'];
 const OPEN_BUTTONS = ['p', 't', 'u', 'i', 'z'];
+const ROLE_COMMANDS = { role: changeRole, novacek: changeNewcomer }; // i majitel jen na svém serveru
 
 /* Majitel smí všechno. Ostatní jen na jeho serveru, bez mazání, a klikat jen pod svým vlastním příkazem:
    tlačítka v kanálu vidí každý. Vrátí odmítnutí, nebo nic, když je to v pořádku. */
 function refusal(interaction, env) {
-  if (isOwner(interaction, env)) return undefined;
   const { type, member, guild_id: guild, data, message } = interaction;
-  if (!env.GUILD_ID || guild !== env.GUILD_ID) return serverOnly();
+  const home = env.GUILD_ID && guild === env.GUILD_ID;
+  if (isOwner(interaction, env)) return home || !Object.hasOwn(ROLE_COMMANDS, data.name ?? '') ? undefined : serverOnly();
+  if (!home) return serverOnly();
   if (!(type === 2 ? OPEN_COMMANDS.includes(data.name) : OPEN_BUTTONS.includes(data.custom_id.split('|')[0]))) return ownerOnly();
   return type === 2 || message.interaction_metadata?.user?.id === member?.user?.id ? undefined : notYours();
 }
 
 function command(interaction, env, ctx) {
   if (interaction.data.name === 'help') return { type: 4, data: help(isOwner(interaction, env) ? undefined : OPEN_COMMANDS) };
+  if (Object.hasOwn(ROLE_COMMANDS, interaction.data.name)) {
+    ctx.waitUntil(ROLE_COMMANDS[interaction.data.name](interaction, env));
+    return { type: 5 };
+  }
   const text = (interaction.data.options?.[0]?.value ?? '').replace(/\s+/g, ' ').trim();
   const now = pragueNow(Date.now());
   if (interaction.data.name === 'zapis') {
@@ -200,8 +241,9 @@ export default {
     return Response.json(reply);
   },
 
-  /* Pravidelně podle wrangler.jsonc: do kalendáře se dostane i to, co se změní přímo v Notionu. */
+  /* Pravidelně podle wrangler.jsonc: každou minutu role pro nováčky, jednou za pět minut kalendář,
+     ať se do něj dostane i to, co se změní přímo v Notionu. */
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(refreshCalendar(env));
+    ctx.waitUntil(event.cron === '* * * * *' ? greetNewcomers(env) : refreshCalendar(env));
   },
 };

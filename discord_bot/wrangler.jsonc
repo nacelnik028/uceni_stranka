@@ -1,10 +1,11 @@
 {
-  // Discord bot na zapisování testů a úkolů, viz README.md. Nasazuje ho .github/workflows/discord-bot.yml.
+  // Discord bot na zapisování testů a úkolů a rozdávání rolí, viz README.md. Nasazuje ho .github/workflows/discord-bot.yml.
   "name": "skolni-bot",
   "main": "src/index.mjs",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "triggers": { "crons": ["*/5 * * * *"] }, // přepsání kalendáře
+  "triggers": { "crons": ["*/5 * * * *", "* * * * *"] }, // přepsání kalendáře a role pro nováčky (src/index.mjs)
+  "kv_namespaces": [{ "binding": "ROLE" }], // nastavení rolí; úložiště založí první nasazení, další ho poznají podle jména
   "observability": { "enabled": true }
 }
