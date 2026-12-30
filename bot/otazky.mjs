@@ -118,11 +118,13 @@ export function usableNotes({ test, assignment, notes }) {
 }
 
 /* have = témata, která už stránka má. Pak se dělají jen otázky z nových řádků zápisů
-   (note.marked, note.fresh) a prázdný výsledek je v pořádku. */
-export async function prepareTopics(ai, { test, assignment, notes: usable, since, have = null }) {
+   (note.marked, note.fresh) a prázdný výsledek je v pořádku.
+   onPicked dostane zápisy, které model k testu vybral, ještě než se z nich dělají otázky. */
+export async function prepareTopics(ai, { test, assignment, notes: usable, since, have = null, onPicked = async () => {} }) {
   if (!usable.length) throw new NoNotesError('žádné textové zápisy');
 
   const plan = await ai.json(planPrompt({ test, assignment, notes: usable, since, have }), PLAN_SCHEMA);
+  await onPicked([...new Set((plan.temata || []).slice(0, MAX_TOPICS).flatMap(topic => topic.zapisy))].map(index => usable[index]).filter(Boolean));
   const topics = [];
   const seen = new Set((have || []).flatMap(topic => topic.qs.map(question => key(toPlain(question.q)))));
   const lastId = Math.max(0, ...(have || []).map(topic => Number(topic.id.slice(1))));

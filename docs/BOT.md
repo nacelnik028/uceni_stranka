@@ -16,13 +16,15 @@ Každý den kolem 16:30 (v létě 17:30) projde v Notionu databázi „Testy & �
 
 Testy jsou položky se štítkem `Test`, úkoly se štítkem `Úkol` nebo `Projekt`, vždy jen ty, které nejsou `Hotovo`. Názvy úkolů uvidí každý, kdo vidí ten kanál na Discordu. Předmět pozná podle propojení `Předmět`, jinak podle zkratky v názvu („Test z HW“). Téma bere z názvu a z textu ve stránce testu. Když téma chybí, použije zápisy vytvořené od minulého testu z předmětu.
 
+Když bot dělá stránku na procvičování, přidá zároveň na konec stránky testu v Notionu odkazy na zápisy, které k tématu patří (test na VLANy → stránka o VLANech). Vybírá je Gemini ve stejném dotazu jako témata, takže to z limitu nebere nic navíc. Když později přibude zápis, ze kterého bot dodělá otázky, přidá i odkaz na něj. Co už na stránce je, podruhé nepřidá.
+
 Otázky píše Gemini jen ze zápisů a u každé je na zápis odkaz. Otázky s jasnou odpovědí pak Gemini znovu vyřeší bez klíče a ty, kde se odpovědi neshodnou, bot zahodí. Chyba se přesto může objevit, proto ty odkazy.
 
 ## Nastavení (jednou)
 
 Na GitHubu v repozitáři otevři **Settings → Secrets and variables → Actions → New repository secret** a přidej tři položky. Klíče nikdy nepatří do souborů v repozitáři, je veřejný.
 
-1. **`NOTION_TOKEN`**: na <https://www.notion.so/profile/integrations> vytvoř interní integraci, stačí jí číst obsah. Pak v Notionu otevři „Testy & úkoly“ a „Zápisy 2.D“ a u obou dej **••• → Connections** a integraci přidej. Token z aplikace Školní plánovač funguje taky, pokud má přístup k oběma.
+1. **`NOTION_TOKEN`**: na <https://www.notion.so/profile/integrations> vytvoř interní integraci a povol jí číst obsah a **Insert content** (odkazy na zápisy ve stránce testu; bez něj vznikne jen procvičování). Pak v Notionu otevři „Testy & úkoly“ a „Zápisy 2.D“ a u obou dej **••• → Connections** a integraci přidej. Token z aplikace Školní plánovač funguje taky, pokud má přístup k oběma.
 2. **`GEMINI_API_KEY`**: na <https://aistudio.google.com/apikey> vytvoř klíč. Platební kartu nepřidávej, zůstaneš v bezplatné verzi.
 3. **`DISCORD_WEBHOOK`**: na vlastním serveru otevři **Upravit kanál → Integrace → Webhooky → Nový webhook → Kopírovat URL**.
 

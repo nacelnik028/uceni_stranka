@@ -135,10 +135,20 @@ function describePage(subject, topics) {
   };
 }
 
+/* Vybrané zápisy odkáže ve stránce testu v Notionu. Když to nejde, procvičování vznikne i tak. */
+const linkPicked = ({ test, subject, notion, log }) => async notes => {
+  try {
+    const added = await notion.linkNotes(test.id, notes.map(note => note.id).filter(Boolean));
+    if (added) log(`${subject.code} ${test.date}: do stránky testu přibylo odkazů na zápisy: ${added}`);
+  } catch (error) {
+    log(`${subject.code} ${test.date}: odkazy na zápisy se nepřidaly. ${error.message}`);
+  }
+};
+
 async function createPage({ root, test, subject, notion, ai, auto, memory, since, log }) {
   const material = await readMaterial({ test, subject, notion });
   log(`${subject.code} ${test.date}: ${material.notes.length} zápisů s textem, zadání ${material.assignment.length} znaků`);
-  const topics = await prepareTopics(ai, { test, assignment: material.assignment, notes: material.notes, since });
+  const topics = await prepareTopics(ai, { test, assignment: material.assignment, notes: material.notes, since, onPicked: linkPicked({ test, subject, notion, log }) });
   const file = pageFileName(subject.code, test.date, name => existsSync(path.join(root, name)));
   writeFileSync(path.join(root, file), buildPage({ test, subject, topics, file }));
   const { nazev, popis, otazek, karticek } = describePage(subject, topics);
@@ -170,7 +180,7 @@ async function updatePage({ root, entry, test, subject, notion, ai, auto, memory
     log(`${subject.code} ${test.date}: něco nového v ${notes.length} zápisech`);
     if (!ai) return { failed: true };
     try {
-      topics = await prepareTopics(ai, { test, assignment: material.assignment, notes, since, have });
+      topics = await prepareTopics(ai, { test, assignment: material.assignment, notes, since, have, onPicked: linkPicked({ test, subject, notion, log }) });
     } catch (error) {
       log(`${subject.code} ${test.date}: ${error.message}`);
       return { failed: true, quota: error instanceof QuotaError || error instanceof SetupError };

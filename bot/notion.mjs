@@ -1,4 +1,4 @@
-/* Čtení z Notionu: seznam testů a zápisy předmětu včetně podstránek. Nic nezapisuje. */
+/* Čtení z Notionu: seznam testů a zápisy předmětu včetně podstránek. Zapisuje jen odkazy na zápisy do stránky testu. */
 import { pragueDate } from './vyber.mjs';
 import { SetupError } from './chyby.mjs';
 
@@ -69,6 +69,7 @@ export class NotionClient {
         continue;
       }
       if (response.status === 401) throw new SetupError('Notion odmítl token. Zkontroluj secret NOTION_TOKEN.');
+      if (response.status === 403 && method === 'PATCH') throw new SetupError('Notion integrace nesmí zapisovat. V jejím nastavení (Configuration → Capabilities) zapni Insert content.');
       if (response.status === 403) throw new SetupError('Notion integrace nesmí číst. V jejím nastavení (Configuration → Capabilities) zapni Read content.');
       if (response.status === 404) throw new SetupError('Notion integrace nemá přístup. V jejím nastavení (Content access) přidej „Testy & úkoly“ a „Zápisy 2.D“.');
       throw new Error(`Chyba Notion API (${response.status}).`);
@@ -116,6 +117,18 @@ export class NotionClient {
       cursor = page.has_more ? page.next_cursor : null;
     } while (cursor);
     return results;
+  }
+
+  /* Na konec stránky přidá odkazy na jiné stránky; co už na ní je (i jako odkaz v textu), podruhé nepřidá. Vrátí počet přidaných.
+     Schválně bez nadpisu: ten by se četl jako zadání testu. */
+  async linkNotes(pageId, ids) {
+    const bare = id => id.replaceAll('-', '');
+    const present = bare(JSON.stringify(await this.children(pageId)));
+    const missing = [...new Set(ids)].filter(id => !present.includes(bare(id))).slice(0, 100);
+    if (missing.length) {
+      await this.request('PATCH', `/blocks/${pageId}/children`, { children: missing.map(id => ({ type: 'link_to_page', link_to_page: { type: 'page_id', page_id: id } })) });
+    }
+    return missing.length;
   }
 
   /* Vlastní text stránky + všechny podstránky jako samostatné zápisy. */

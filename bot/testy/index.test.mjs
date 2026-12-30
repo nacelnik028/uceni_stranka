@@ -19,7 +19,8 @@ function root(manual = '[]') {
   writeFileSync(path.join(dir, 'data/test_prep.js'), `window.TEST_PREP = ${manual};`);
   return dir;
 }
-const notion = tests => ({
+const notion = (tests, linked = []) => ({
+  linkNotes: async (testId, ids) => { linked.push([testId, ids]); return ids.length; },
   tests: async () => tests,
   subjects: async () => [{ id: 'psi', name: 'PSI' }],
   readTree: async id => (id === 'psi' ? { text: '', notes: [note] } : { text: 'Téma: VLANy', notes: [] }),
@@ -260,4 +261,33 @@ test('paměť proběhlých testů smaže', async () => {
   assert.deepEqual(Object.keys(memory(dir)), ['aaaa-1']);
   await prepare({ root: dir, today: '2027-01-07', notion: withNotes([note]), ai: noAi, settings });
   assert.deepEqual(memory(dir), {});
+});
+
+/* ---------- odkazy na zápisy ve stránce testu ---------- */
+test('do stránky testu dá odkazy na zápisy, které k tématu vybral Gemini, a na nic jiného', async () => {
+  const dir = root(), linked = [];
+  const { linkNotes } = notion([], linked);
+  await prepare({ root: dir, today: '2027-01-01', notion: { ...withNotes([note, arp]), linkNotes }, ai: ai(), settings });
+  assert.deepEqual(linked, [['aaaa-1', ['vlan']]]);
+  await prepare({ root: dir, today: '2027-01-02', notion: { ...withNotes([note, arp]), linkNotes }, ai: noAi, settings });
+  assert.equal(linked.length, 1); // další den už nic
+  const third = { ...arp, id: 'stp', title: 'STP', url: 'https://app.notion.com/p/stp', text: 'STP brání smyčkám. '.repeat(10) };
+  await prepare({ root: dir, today: '2027-01-03', notion: { ...withNotes([note, arp, third]), linkNotes }, ai: updateAi(), settings });
+  assert.deepEqual(linked[1], ['aaaa-1', ['stp']]);
+});
+
+test('odkazy přidá, i když pak na otázky nezbude limit', async () => {
+  const linked = [];
+  const short = { json: async prompt => { if (prompt.includes('Vyber, které zápisy')) return ai().json(prompt); throw new QuotaError('limit'); } };
+  const items = await prepare({ root: root(), today: '2027-01-01', notion: notion([psi()], linked), ai: short, settings });
+  assert.deepEqual([items.map(i => i.kind), linked], [['limit'], [['aaaa-1', ['vlan']]]]);
+});
+
+test('když odkazy do Notionu nejdou zapsat, stránka na procvičování vznikne i tak', async () => {
+  const lines = [];
+  const denied = { ...notion([psi()]), linkNotes: async () => { throw new SetupError('zapni Insert content'); } };
+  const items = await prepare({ root: root(), today: '2027-01-01', notion: denied, ai: ai(), settings, log: line => lines.push(line) });
+  assert.deepEqual(items.map(i => i.kind), ['nova']);
+  assert.ok(lines.some(line => line.includes('Insert content')));
+  assert.ok(!lines.join().includes('VLAN')); // výpis běhu je veřejný
 });

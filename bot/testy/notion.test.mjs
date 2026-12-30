@@ -110,3 +110,26 @@ test('odliší vypnuté právo číst od databáze, ke které integrace nemá p�
   await assert.rejects(failing(403), error => error instanceof SetupError && /Capabilities.*Read content/.test(error.message));
   await assert.rejects(failing(404), error => error instanceof SetupError && /Content access.*Testy & úkoly/.test(error.message));
 });
+
+test('do stránky testu přidá odkazy na zápisy, které tam ještě nejsou', async () => {
+  const log = [];
+  const client = new NotionClient({ token: 't', sleep: async () => {}, fetch: fakeFetch({
+    '/blocks/test-1/children?page_size=100': { results: [
+      block('link_to_page', { type: 'page_id', page_id: 'aa-1' }),
+      block('paragraph', { rich_text: [{ plain_text: 'ARP', href: 'https://app.notion.com/p/bb2' }] }),
+    ], has_more: false },
+    '/blocks/test-1/children': {},
+  }, log) });
+  assert.equal(await client.linkNotes('test-1', ['aa-1', 'bb-2', 'cc-3', 'cc-3']), 1);
+  assert.deepEqual([log[1].options.method, JSON.parse(log[1].options.body)], ['PATCH', { children: [{ type: 'link_to_page', link_to_page: { type: 'page_id', page_id: 'cc-3' } }] }]);
+  assert.equal(await client.linkNotes('test-1', ['aa-1']), 0);
+  assert.equal(log.length, 3); // podruhé nic nezapisuje
+});
+
+test('když integrace nesmí zapisovat, řekne co zapnout', async () => {
+  const client = new NotionClient({ token: 't', sleep: async () => {}, fetch: fakeFetch({
+    '/blocks/t/children?page_size=100': { results: [], has_more: false },
+    '/blocks/t/children': () => new Response('{}', { status: 403 }),
+  }) });
+  await assert.rejects(client.linkNotes('t', ['a']), /Insert content/);
+});
