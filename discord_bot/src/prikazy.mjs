@@ -5,7 +5,8 @@ const command = (name, description, example, required) => ({
 });
 
 export const COMMANDS = [
-  command('zapis', 'Zapíše test nebo úkol do Notionu', 'další hodinu PSI píšu test z DHCP', true),
+  command('zapis', 'Pošle odkaz na zápis z Notionu', 'PSI porty (jen předmět = celá jeho stránka)', true),
+  command('pridej', 'Přidá test nebo úkol do Notionu', 'další hodinu PSI píšu test z DHCP', true),
   command('kdy', 'Řekne, kdy a na co píšeme', 'píšeme ze PSI (prázdné = všechno, co tě čeká)', false),
   {
     ...command('smaz', 'Smaže test nebo úkol z Notionu', 'test z MAT (prázdné = vybereš ze všeho)', false),

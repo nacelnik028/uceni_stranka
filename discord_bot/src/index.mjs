@@ -1,5 +1,7 @@
-/* Discord bot na Cloudflare Workers: zapisuje testy a úkoly do Notionu, hledá v nich, maže je a drží kalendář. */
+/* Discord bot na Cloudflare Workers: posílá odkazy na zápisy, zapisuje testy a úkoly do Notionu, hledá v nich, maže je a drží kalendář. */
 import { describeDate, pragueNow } from './cas.mjs';
+import { chooser } from './gemini.mjs';
+import { searchWords } from './hledani.mjs';
 import { refreshCalendar } from './kalendar.mjs';
 import { button, cancel, menu, pack, parse, preview, row, unpack } from './nahled.mjs';
 import { openNotion, titleOf } from './notion.mjs';
@@ -31,6 +33,30 @@ async function edit({ application_id, token }, message) {
 }
 
 /* ---------- /zapis ---------- */
+
+const MAX_NOTES = 5;
+
+async function sendNotes(interaction, env, text, now) {
+  const items = parse(text, { now, picks: [] });
+  const subject = items.find(item => item.predmet);
+  const words = searchWords(subject ? items.map(item => item.tema).join(' ') : text);
+  let content;
+  if (!subject && !words.length) content = 'Napiš, jaký zápis hledáš, třeba „PSI porty“.';
+  else try {
+    const { missing, found } = await openNotion(env.NOTION_TOKEN).notes({
+      subject, words, limit: MAX_NOTES + 1, choose: env.GEMINI_API_KEY && chooser(env.GEMINI_API_KEY, text, MAX_NOTES),
+    });
+    const lines = found.slice(0, MAX_NOTES).map(({ title, url, path }) => `[${escape(clip(title, 100))}](<${url}>)${path.length ? ` – ${escape(clip(path.join(' › '), 120))}` : ''}`);
+    if (found.length > MAX_NOTES) lines.push('Je jich víc, přidej předmět nebo další slovo.');
+    content = missing ? `${subject.predmet} v zápisech v Notionu není.`
+      : lines.join('\n') || `${subject ? `${subject.predmet}: takový` : 'Takový'} zápis v Notionu není. Testy a úkoly se přidávají přes /pridej.`;
+  } catch (error) {
+    content = `Notion teď neodpovídá, zkus to za chvíli. (${error.message})`;
+  }
+  return edit(interaction, { content: clip(content, 2000) });
+}
+
+/* ---------- /pridej ---------- */
 
 async function save(interaction, env, text, state, force) {
   const content = `> ${text}\n`;
@@ -130,6 +156,10 @@ function command(interaction, env, ctx) {
   if (interaction.data.name === 'help') return { type: 4, data: help() };
   const text = (interaction.data.options?.[0]?.value ?? '').replace(/\s+/g, ' ').trim();
   const now = pragueNow(Date.now());
+  if (interaction.data.name === 'zapis') {
+    ctx.waitUntil(sendNotes(interaction, env, text, now));
+    return { type: 5 };
+  }
   if (interaction.data.name === 'smaz') {
     ctx.waitUntil(offerRemoval(interaction, env, text, now));
     return { type: 5 };

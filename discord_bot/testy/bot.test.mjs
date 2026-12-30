@@ -15,7 +15,7 @@ const page = (id, name, extra = {}) => ({ id, url: `https://notion.so/${id}`, pr
 const SUBJECTS = [page('psi-1', 'PSI'), page('cjl-1', 'ČJL'), page('nej-1', 'NEJ')];
 
 /* Pošle botovi podepsanou zprávu; síť je nahrazená: Notion a úprava zprávy na Discordu. */
-async function send(body, { existing = [], blocks = {}, queryFails, create, trash, sitePages = '', parent = '27dbceb1-e413-8051-83ab-000bcbd409cc', now = NOW, with: setup = env, signWith = keys.privateKey } = {}) {
+async function send(body, { existing = [], notes = [], inBlock = {}, blocks = {}, queryFails, create, trash, sitePages = '', gemini, parent = '27dbceb1-e413-8051-83ab-000bcbd409cc', now = NOW, with: setup = env, signWith = keys.privateKey } = {}) {
   const timestamp = '1', text = JSON.stringify({ application_id: '9', token: 'zeton', user: { id: OWNER }, ...body });
   const signature = hex(await crypto.subtle.sign('Ed25519', signWith, new TextEncoder().encode(timestamp + text)));
   const calls = [], jobs = [], realFetch = globalThis.fetch, realNow = Date.now;
@@ -24,8 +24,14 @@ async function send(body, { existing = [], blocks = {}, queryFails, create, tras
     const call = { url: String(url), method: init.method ?? 'GET', headers: init.headers, body: init.body && JSON.parse(init.body) };
     calls.push(call);
     if (call.url.includes('discord.com')) return Response.json({});
+    if (call.url.includes('generativelanguage')) return gemini(call);
     if (call.url.includes('github.io')) return new Response(call.url.endsWith('auto.js') ? sitePages : '');
     if (call.url.includes('692bceb1')) return Response.json({ results: SUBJECTS });
+    if (call.url.includes('/v1/search') && !queryFails) {
+      const from = Number(call.body.start_cursor ?? 0), to = from + call.body.page_size;
+      return Response.json({ results: notes.slice(from, to), has_more: to < notes.length, next_cursor: to < notes.length ? String(to) : null });
+    }
+    if (/\/v1\/blocks\/[^/]+$/.test(call.url)) return Response.json({ parent: inBlock[call.url.split('/').at(-1)] });
     if (call.url.endsWith('/query') && !queryFails) return Response.json({ results: existing });
     if (call.url.includes('/children')) return Response.json({ results: (blocks[call.url.split('/').at(-2)] ?? []).map(text => ({ type: 'paragraph', paragraph: { rich_text: [{ plain_text: text }] } })) });
     if (queryFails) return new Response('ne', { status: 500 });
@@ -46,7 +52,7 @@ async function send(body, { existing = [], blocks = {}, queryFails, create, tras
     return { status: response.status, reply, data: reply?.data, calls, edit, calendar, trashed, created };
   } finally { globalThis.fetch = realFetch; Date.now = realNow; }
 }
-const write = (text, options) => send({ type: 2, data: { name: 'zapis', options: [{ name: 'co', value: text }] } }, options);
+const write = (text, options) => send({ type: 2, data: { name: 'pridej', options: [{ name: 'co', value: text }] } }, options);
 const click = (data, label, { values, by, ...options } = {}) => {
   const parts = data.components.flatMap(row => row.components);
   const part = values ? parts.find(p => p.type === 3) : parts.find(p => p.label === label);
@@ -71,7 +77,7 @@ test('otevření adresy v prohlížeči nic neprozradí', async () => {
 });
 
 test('cizí člověk zapisovat nemůže', async () => {
-  const foreign = await send({ type: 2, user: undefined, member: { user: { id: '222' } }, data: { name: 'zapis', options: [{ name: 'co', value: 'zítra test z PSI' }] } });
+  const foreign = await send({ type: 2, user: undefined, member: { user: { id: '222' } }, data: { name: 'pridej', options: [{ name: 'co', value: 'zítra test z PSI' }] } });
   assert.match(foreign.data.content, /majitel/);
   assert.equal(foreign.data.flags, 64);
   const button = await send({ type: 3, user: { id: '222' }, message: { content: '> zítra test z PSI' }, data: { custom_id: 'u|abc|' } });
@@ -243,10 +249,126 @@ test('/kdy řekne, že téma nebo test v Notionu chybí', async () => {
   assert.match((await ask('píšeme z PSI', { queryFails: true })).edit.body.content, /Notion teď neodpovídá.*500/);
 });
 
-test('otázka napsaná omylem do /zapis se nezapisuje, ale zodpoví', async () => {
+test('otázka napsaná omylem do /pridej se nezapisuje, ale zodpoví', async () => {
   const { reply, edit } = await write('kdy píšeme ze PSI', { existing: [planned('b', 'Test z PSI – DHCP', '2027-01-06')] });
   assert.equal(reply.type, 5);
   assert.match(edit.body.content, /^\*\*st 6\. 1\.\*\* \(za 2 dny\)/);
+});
+
+/* ---------- /zapis ---------- */
+
+const look = (text, options, who = {}) => send({ type: 2, ...who, data: { name: 'zapis', options: [{ name: 'co', value: text }] } }, options);
+const note = (id, name, parent, type = 'page_id') => ({ ...page(id, name), parent: { type, [type]: parent } });
+const SUBJECTS_ID = '692bceb1-e413-838f-9884-0786552534d0', TESTS_ID = '27dbceb1-e413-8051-83ab-000bcbd409cc';
+const NOTES = [
+  note('boot', 'Bootování UEFI – EFI oddíl, boot manager a BCD', 'psi-1'),
+  note('pojmy', 'UEFI a základní pojmy', 'uefi'),
+  note('uefi', 'UEFI', 'cjl-1'),
+  note('porty', 'Porty a sockety – služby', 'psi-1'),
+  note('vlan', 'VLAN a porty – access, trunk', 'switche'),
+  note('switche', 'Síťové přepínače', 'psi-1'),
+  note('test', 'Test z UEFI a portů', TESTS_ID, 'data_source_id'),
+  note('stary', 'BIOS a UEFI', 'archiv'),
+  note('archiv', 'Zápisy 1.D', true, 'workspace'),
+  note('psi-1', 'PSI', SUBJECTS_ID, 'data_source_id'),
+];
+const lines = result => result.edit.body.content.split('\n');
+
+test('/zapis pošle všem odkazy na zápisy s tím slovem v názvu, nejlepší shodu první', async () => {
+  const found = await look('uefi', { notes: NOTES });
+  assert.deepEqual(found.reply, { type: 5 }); // vidí všichni
+  assert.deepEqual(lines(found), [ // bez testu a bez loňského archivu
+    '[UEFI](<https://notion.so/uefi>) – ČJL',
+    '[UEFI a základní pojmy](<https://notion.so/pojmy>) – ČJL › UEFI',
+    '[Bootování UEFI – EFI oddíl, boot manager a BCD](<https://notion.so/boot>) – PSI',
+  ]);
+  assert.equal(found.created.length, 0);
+});
+
+test('/zapis s předmětem hledá jen v něm a samotný předmět pošle jeho stránku', async () => {
+  assert.deepEqual(lines(await look('uefi z PSI', { notes: NOTES })), ['[Bootování UEFI – EFI oddíl, boot manager a BCD](<https://notion.so/boot>) – PSI']);
+  assert.deepEqual(lines(await look('PSI', { notes: NOTES })), ['[PSI](<https://notion.so/psi-1>)']);
+  assert.deepEqual(lines(await look('zápis z češtiny', { notes: NOTES })), ['[ČJL](<https://notion.so/cjl-1>)']);
+  assert.equal((await look('zápis z matiky o funkcích', { notes: NOTES })).edit.body.content, 'MAT v zápisech v Notionu není.');
+});
+
+test('/zapis nehledí na háčky, velikost písmen ani koncovky', async () => {
+  for (const text of ['PREPINACE', 'zápis o přepínačích', 'přepínačů']) assert.match(lines(await look(text, { notes: NOTES }))[0], /switche/, text);
+  assert.deepEqual(lines(await look('o portech', { notes: NOTES })).map(line => line.match(/so\/(\w+)/)[1]), ['porty', 'vlan']);
+});
+
+test('/zapis dá přednost zápisu, kde sedí víc slov', async () => {
+  assert.deepEqual(lines(await look('porty vlan', { notes: NOTES })), ['[VLAN a porty – access, trunk](<https://notion.so/vlan>) – PSI › Síťové přepínače']);
+});
+
+test('/zapis najde i zápis schovaný v rozbalovacím bloku a až na druhé stránce výsledků', async () => {
+  const notes = [...Array.from({ length: 120 }, (_, i) => note(`x${i}`, `Výklad ${i}`, 'psi-1')), note('dhcp', 'DHCP', 'blok-1', 'block_id')];
+  const found = await look('dhcp', { notes, inBlock: { 'blok-1': { type: 'block_id', block_id: 'blok-2' }, 'blok-2': { type: 'page_id', page_id: 'psi-1' } } });
+  assert.deepEqual(lines(found), ['[DHCP](<https://notion.so/dhcp>) – PSI']);
+});
+
+test('/zapis pošle nejvýš pět odkazů a řekne, že je jich víc', async () => {
+  const notes = Array.from({ length: 60 }, (_, i) => note(`x${i}`, `Výklad ${i}`, 'psi-1'));
+  const many = lines(await look('výklad', { notes }));
+  assert.equal(many.length, 6);
+  assert.match(many[5], /víc/);
+  // Cloudflare zdarma dovolí 50 dotazů na jednu zprávu
+  const nested = Array.from({ length: 90 }, (_, i) => note(`x${i}`, `Výklad ${i}`, `b${i}`, 'block_id'));
+  const inBlock = Object.fromEntries(nested.map((_, i) => [`b${i}`, { type: 'workspace', workspace: true }]));
+  assert.ok((await look('výklad', { notes: nested, inBlock, with: { ...env, GEMINI_API_KEY: 'g' }, gemini: () => new Response('', { status: 500 }) })).calls.length <= 50);
+});
+
+test('/zapis řekne, když nic nenajde nebo Notion neodpovídá', async () => {
+  assert.match((await look('kvantová fyzika', { notes: NOTES })).edit.body.content, /^Takový zápis v Notionu není\..*\/pridej/);
+  assert.match((await look('sinus z PSI', { notes: NOTES })).edit.body.content, /^PSI: takový zápis v Notionu není\./);
+  assert.match((await look('o', { notes: NOTES })).edit.body.content, /Napiš/);
+  assert.match((await look('uefi', { queryFails: true })).edit.body.content, /Notion teď neodpovídá.*500/);
+});
+
+const smart = { ...env, GEMINI_API_KEY: 'klic-g' };
+const picks = zapisy => () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ zapisy }) }] } }] });
+const prompt = result => result.calls.find(c => c.url.includes('generativelanguage'))?.body.contents[0].parts[0].text;
+
+test('/zapis nechá vybrat Gemini, takže najde i zápis, který se jmenuje jinak', async () => {
+  const seen = [];
+  const found = await look('oddělení sítí na switchi', { notes: NOTES, with: smart, gemini: call => {
+    seen.push(call);
+    const list = call.body.contents[0].parts[0].text;
+    return picks([Number(list.match(/\[(\d+)\] PSI › Síťové přepínače › VLAN/)[1]), 999, 'x'])();
+  } });
+  assert.deepEqual(lines(found), ['[VLAN a porty – access, trunk](<https://notion.so/vlan>) – PSI › Síťové přepínače']);
+  assert.equal(seen.length, 1); // jeden dotaz na jedno hledání
+  assert.equal(seen[0].headers['x-goog-api-key'], 'klic-g');
+  assert.ok(!seen[0].url.includes('klic-g'));
+});
+
+test('/zapis dá Gemini vybírat jen ze Zápisů 2.D a u předmětu jen z něj', async () => {
+  const all = prompt(await look('uefi', { notes: NOTES, with: smart, gemini: picks([]) }));
+  assert.ok(all.includes('ČJL › UEFI') && !all.includes('BIOS a UEFI') && !all.includes('Test z UEFI'));
+  const psi = prompt(await look('uefi z PSI', { notes: NOTES, with: smart, gemini: picks([]) }));
+  assert.ok(psi.includes('Bootování UEFI') && !psi.includes('ČJL'));
+  assert.equal(prompt(await look('PSI', { notes: NOTES, with: smart, gemini: picks([]) })), undefined); // na stránku předmětu AI netřeba
+});
+
+test('/zapis bez Gemini rozhodne podle názvů: vyčerpaný limit, výpadek, nesmysl i prázdný výběr', async () => {
+  const plainAnswer = lines(await look('uefi', { notes: NOTES }));
+  const broken = [
+    () => Response.json({ error: { status: 'RESOURCE_EXHAUSTED' } }, { status: 429 }),
+    () => { throw new Error('síť'); },
+    () => Response.json({ candidates: [{ content: { parts: [{ text: 'nevím' }] } }] }),
+    picks([]),
+  ];
+  for (const gemini of broken) assert.deepEqual(lines(await look('uefi', { notes: NOTES, with: smart, gemini })), plainAnswer);
+});
+
+test('/zapis najde Wi-Fi i jako wifi', async () => {
+  for (const text of ['wifi', 'Wi-Fi']) assert.match(lines(await look(text, { notes: [note('w', 'Připojení – Wi-Fi a hosté', 'psi-1')] }))[0], /so\/w/, text);
+});
+
+test('/zapis smí jen majitel', async () => {
+  const foreign = await look('uefi', { notes: NOTES }, { user: undefined, member: { user: { id: '222' } } });
+  assert.match(foreign.data.content, /majitel/);
+  assert.equal(foreign.calls.length, 0);
 });
 
 /* ---------- /help ---------- */
@@ -255,7 +377,7 @@ test('/help vypíše všechny příkazy', async () => {
   const { reply, data, calls } = await send({ type: 2, data: { name: 'help' } });
   assert.equal(reply.type, 4);
   assert.equal(data.flags, undefined);
-  for (const name of ['zapis', 'kdy', 'smaz', 'help']) assert.ok(data.embeds[0].description.includes(`**/${name}**`), name);
+  for (const name of ['zapis', 'pridej', 'kdy', 'smaz', 'help']) assert.ok(data.embeds[0].description.includes(`**/${name}**`), name);
   assert.equal(calls.length, 0);
 });
 
@@ -310,7 +432,7 @@ test('mazat smí majitel a ten, komu to na serveru dovolila role', async () => {
   const early = await remove('test z MAT', { existing, with: noServer }, { user: { id: '222' }, authorizing_integration_owners: {} });
   assert.match(early.data.content, /majitel/);
   // role na mazání nedovoluje zapisovat
-  assert.match((await send({ type: 2, ...member(), data: { name: 'zapis', options: [{ name: 'co', value: 'zítra test z PSI' }] } })).data.content, /majitel/);
+  assert.match((await send({ type: 2, ...member(), data: { name: 'pridej', options: [{ name: 'co', value: 'zítra test z PSI' }] } })).data.content, /majitel/);
 });
 
 test('/smaz nesmaže stránku mimo Testy a úkoly a chybějící právo pojmenuje', async () => {

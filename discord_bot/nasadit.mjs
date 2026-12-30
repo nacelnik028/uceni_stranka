@@ -78,7 +78,7 @@ export async function prepare({ env, fetch }) {
     note,
     account: account.id,
     url: `https://${NAME}.${subdomain}.workers.dev`,
-    secrets: { PUBLIC_KEY: app.verify_key, OWNER_ID: owner, NOTION_TOKEN: env.NOTION_TOKEN, ...server },
+    secrets: { PUBLIC_KEY: app.verify_key, OWNER_ID: owner, NOTION_TOKEN: env.NOTION_TOKEN, ...(env.GEMINI_API_KEY && { GEMINI_API_KEY: env.GEMINI_API_KEY }), ...server },
   };
 }
 

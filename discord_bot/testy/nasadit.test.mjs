@@ -13,7 +13,7 @@ function network(answers) {
     const answer = answers[key];
     const value = Array.isArray(answer) ? answer.shift() : answer;
     if (!value) return Response.json({ message: `nečekané ${key}` }, { status: 404 });
-    return value instanceof Response ? value : Response.json(value);
+    return value instanceof Response ? value.clone() : Response.json(value);
   };
   return { calls, fetch, sleep: async () => {} };
 }
@@ -34,6 +34,7 @@ test('příprava zjistí klíč a majitele z Discordu a najde účet i adresu na
   assert.match(note, /není na tvém serveru/);
   assert.equal(net.calls[0].headers.Authorization, 'Bot d');
   assert.equal(net.calls[1].headers.Authorization, 'Bearer c');
+  assert.equal((await prepare({ env: { ...env, GEMINI_API_KEY: 'g' }, ...net })).secrets.GEMINI_API_KEY, 'g');
 });
 
 test('nový účet bez adresy ji dostane a u týmové aplikace platí majitel týmu', async () => {
@@ -48,6 +49,7 @@ test('nový účet bez adresy ji dostane a u týmové aplikace platí majitel t�
   assert.match(url, /^https:\/\/skolni-bot\.uceni-[0-9a-f]{8}\.workers\.dev$/);
   assert.equal(`https://skolni-bot.${net.calls.find(c => c.key.startsWith('PUT')).body.subdomain}.workers.dev`, url);
   assert.equal(secrets.OWNER_ID, '777');
+  assert.ok(!('GEMINI_API_KEY' in secrets)); // bez něj /zapis hledá podle názvů
 });
 
 test('špatný nebo chybějící klíč pojmenuje, hodnotu nikdy nevypíše', async () => {
@@ -80,7 +82,7 @@ test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odk
     server: `https://discord.com/oauth2/authorize?client_id=9&integration_type=0&scope=bot+applications.commands&permissions=${PERMISSIONS}`,
   });
   const commands = net.calls.find(c => c.key.startsWith('PUT')).body;
-  assert.deepEqual(commands.map(c => [c.name, c.options[0]?.name, c.options[0]?.required]), [['zapis', 'co', true], ['kdy', 'co', false], ['smaz', 'co', false], ['help', undefined, undefined]]);
+  assert.deepEqual(commands.map(c => [c.name, c.options[0]?.name, c.options[0]?.required]), [['zapis', 'co', true], ['pridej', 'co', true], ['kdy', 'co', false], ['smaz', 'co', false], ['help', undefined, undefined]]);
   for (const command of commands) {
     // mazání jen na serveru a dokud majitel neurčí roli, tak jen pro správce
     assert.deepEqual([command.integration_types, command.contexts, command.default_member_permissions], command.name === 'smaz' ? [[0], [0], '0'] : [[1], [0, 1, 2], undefined]);
