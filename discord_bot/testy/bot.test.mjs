@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import worker, { pragueNow } from '../src/index.mjs';
 import { calendarMessage } from '../src/kalendar.mjs';
@@ -13,7 +14,7 @@ const hex = bytes => Buffer.from(bytes).toString('hex');
 const PUBLIC_KEY = hex(await crypto.subtle.exportKey('raw', keys.publicKey));
 const KALENDAR = 'https://discord.com/api/v10/webhooks/5/klic/messages/7';
 const CHYBY = 'https://discord.com/api/webhooks/6/klic';
-const env = { PUBLIC_KEY, OWNER_ID: OWNER, NOTION_TOKEN: 'tajne', DISCORD_TOKEN: 'token-bota', GUILD_ID: '500', KALENDAR, CHYBY };
+const env = { PUBLIC_KEY, OWNER_ID: OWNER, NOTION_TOKEN: 'tajne', DISCORD_TOKEN: 'token-bota', GUILD_ID: '500', KALENDAR, CHYBY, LIMIT: { limit: async () => ({ success: true }) } };
 
 const page = (id, name, extra = {}) => ({ id, url: `https://notion.so/${id}`, properties: { Name: { type: 'title', title: [{ plain_text: name }] }, ...extra } });
 const SUBJECTS = [page('psi-1', 'PSI'), page('cjl-1', 'ČJL'), page('nej-1', 'NEJ')];
@@ -119,6 +120,49 @@ test('na cizí tlačítko kliknout nejde, majitel smí', async () => {
   assert.match(other.data.content, /kdo příkaz napsal/);
   assert.deepEqual([other.data.flags, other.calls.length], [64, 0]);
   assert.equal((await click(data, 'Uložit', { by: { ...member(OWNER), invoker: '222' } })).created.length, 1);
+});
+
+/* Počítadlo jako na Cloudflare, s limitem z wrangler.jsonc: každý klíč má svoje. */
+function limited() {
+  const { ratelimits: [{ name, simple }] } = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''));
+  const used = new Map();
+  const limit = async ({ key }) => {
+    const count = used.get(key) ?? 0;
+    if (count < simple.limit) used.set(key, count + 1);
+    return { success: count < simple.limit };
+  };
+  return { max: simple.limit, used, setup: { ...env, [name]: { limit } } };
+}
+
+test('kdo píše moc příkazů, chvíli počká, ostatním bot odpovídá dál', async () => {
+  const { max, setup } = limited(), type = 2, options = { with: setup };
+  const ask = (who, name) => send({ type, ...who, data: { name, options: [{ name: 'co', value: 'porty' }] } }, options);
+  for (let i = 0; i < max; i += 1) assert.equal((await ask(member(), ['zapis', 'kdy', 'pridej', 'help'][i % 4])).data?.flags, undefined);
+  for (const name of ['zapis', 'kdy', 'pridej', 'help']) { // limit je na všechny příkazy dohromady
+    const refused = await ask(member(), name);
+    assert.match(refused.data.content, /Moc příkazů/);
+    assert.deepEqual([refused.reply.type, refused.data.flags, refused.calls.length], [4, 64, 0]); // vidí to jen on a na Notion ani Gemini se nesáhne
+  }
+  for (const who of [member('333'), member(OWNER), {}]) assert.equal((await ask(who, 'zapis')).reply.type, 5);
+});
+
+test('limit platí i pro majitele, i když píše jednou na serveru a jednou do soukromé zprávy', async () => {
+  const { max, setup } = limited();
+  for (let i = 0; i < max; i += 1) await send({ type: 2, ...(i % 2 ? member(OWNER) : {}), data: { name: 'help' } }, { with: setup });
+  assert.match((await send({ type: 2, data: { name: 'help' } }, { with: setup })).data.content, /Moc příkazů/);
+});
+
+test('tlačítka, příkazy jen pro majitele a odmítnuté příkazy se do limitu nepočítají', async () => {
+  const { max, used, setup } = limited(), options = { with: setup };
+  const { data } = await send({ type: 2, ...member(), data: { name: 'pridej', options: [{ name: 'co', value: 'další hodinu PSI píšu test z DHCP' }] } }, options);
+  for (let i = 1; i < max; i += 1) await send({ type: 2, ...member(), data: { name: 'help' } }, options);
+  assert.equal(used.get('222'), max);
+  assert.equal((await click(data, 'Uložit', { by: { ...member(), invoker: '222' }, ...options })).created.length, 1); // rozdělané jde dokončit
+  for (let i = 0; i <= max; i += 1) {
+    assert.equal((await send({ type: 2, data: { name: 'smaz', options: [] } }, options)).reply.type, 5);
+    assert.match((await send({ type: 2, ...member('333'), data: { name: 'smaz' } }, options)).data.content, /jen majitel/);
+  }
+  assert.deepEqual([...used.keys()], ['222']);
 });
 
 test('věta se ukáže jako veřejný návrh a nic se zatím neuloží', async () => {

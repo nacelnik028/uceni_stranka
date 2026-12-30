@@ -111,6 +111,7 @@
   "spolecne.jen_majitel": { "popis": "Mazat nebo měnit role zkusil někdo jiný", "text": "Tohle smí jen majitel bota." },
   "spolecne.jen_server": { "popis": "Příkaz zkusil někdo mimo tvůj server", "text": "Bot funguje jen na serveru svého majitele." },
   "spolecne.cizi_tlacitko": { "popis": "Kliknutí na tlačítko někoho jiného", "text": "Kliknout sem může jen ten, kdo příkaz napsal." },
+  "spolecne.moc_prikazu": { "popis": "Někdo napsal moc příkazů za minutu", "text": "Moc příkazů najednou, zkus to za minutu." },
 
   "help.nadpis": { "popis": "Nadpis nápovědy", "text": "Co umím", "max": 150 },
   "help.zapis": { "popis": "Popis /zapis", "text": "Pošle odkaz na zápis z Notionu", "max": 100 },

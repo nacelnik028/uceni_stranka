@@ -12,7 +12,7 @@ import { assignable, checkNewcomer, powerful, setNewcomer, swapRole } from './ro
 import { clip, plain } from './text.mjs';
 import {
   arrivalDone, arrivalsFailed, arrivalsNeedChannel, arrivalsSet, askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
-  removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, upcomingMessage,
+  removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, tooMany, upcomingMessage,
 } from './zpravy.mjs';
 
 export { pragueNow };
@@ -218,7 +218,8 @@ async function sendHelp(interaction, env, names) {
 
 /* ---------- příjem zpráv z Discordu ---------- */
 
-const isOwner = ({ member, user }, env) => (member?.user ?? user)?.id === env.OWNER_ID;
+const authorId = ({ member, user }) => (member?.user ?? user)?.id;
+const isOwner = (interaction, env) => authorId(interaction) === env.OWNER_ID;
 
 /* Co smí i ostatní: příkazy a tlačítka od /pridej (nahled.mjs, zpravy.mjs). Nový příkaz je jen majitele, dokud sem nepřibude. */
 const OPEN_COMMANDS = ['zapis', 'pridej', 'kdy', 'help'];
@@ -234,6 +235,13 @@ function refusal(interaction, env) {
   if (!home) return serverOnly();
   if (!(type === 2 ? OPEN_COMMANDS.includes(data.name) : OPEN_BUTTONS.includes(data.custom_id.split('|')[0]))) return ownerOnly();
   return type === 2 || message.interaction_metadata?.user?.id === member?.user?.id ? undefined : notYours();
+}
+
+/* Každý člověk má vlastní počítadlo, limit je ve wrangler.jsonc. Příkazy jen pro majitele se nepočítají
+   a tlačítka taky ne, ať jde rozdělané /pridej dokončit. */
+async function overLimit(interaction, env) {
+  if (interaction.type !== 2 || !OPEN_COMMANDS.includes(interaction.data.name)) return false;
+  return !(await env.LIMIT.limit({ key: authorId(interaction) })).success;
 }
 
 function command(interaction, env, ctx) {
@@ -298,7 +306,7 @@ export default {
     if (!await signed(request, body, env.PUBLIC_KEY)) return new Response('Neplatný podpis.', { status: 401 });
     const interaction = JSON.parse(body);
     if (interaction.type === 1) return Response.json({ type: 1 });
-    const refused = refusal(interaction, env);
+    const refused = refusal(interaction, env) ?? (await overLimit(interaction, env) ? tooMany() : undefined);
     if (refused) return Response.json({ type: 4, data: { ...refused, flags: PRIVATE } });
     const reply = interaction.type === 3 ? component(interaction, env, ctx) : command(interaction, env, ctx);
     if (reply.data) reply.data.allowed_mentions = { parse: [] }; // zprávy vidí všichni, nikoho neoznačovat

@@ -24,6 +24,8 @@ Co z věty nejde poznat (předmět, hodina), na to se bot zeptá nabídkou. V je
 
 Majitel je majitel aplikace na Discordu, server je ten, který vlastní a kam bota přidal. `/smaz`, `/role`, `/novacek` a `/prichod` v nabídce vidí i správci serveru, bot je ale nikomu jinému neprovede. Tlačítka fungují jen tomu, kdo příkaz napsal, a majiteli. Tlačítko pod zprávou o příchodu jen majiteli.
 
+Každý, i majitel, smí za minutu poslat 5 příkazů `/zapis`, `/kdy`, `/pridej` a `/help` dohromady. Další bot odmítne zprávou, kterou vidí jen on, a ostatních se to netýká. Tlačítka a příkazy jen pro majitele se nepočítají. Číslo změníš ve `wrangler.jsonc` (`ratelimits`). Počítá to Cloudflare a jen přibližně, takže občas projde i o pár víc.
+
 Kdo má příkazy používat, omezíš v **Nastavení serveru → Integrace → bot** (třeba `/pridej` jen pro jednu roli). Stejně tam omezíš příkazy na kanály a `/help` pak v kanálu ukáže jen to, co v něm jde.
 
 ## Co se dá přes bota z Notionu zjistit

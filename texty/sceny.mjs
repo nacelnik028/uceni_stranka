@@ -104,7 +104,8 @@ export const SCENY = [
     ['notion', 'Notion neodpovídá', () => odpovedi.notionDown(), '/kdy'],
     ['cizi-smaz', 'Mazat nebo měnit role zkusí někdo jiný', () => odpovedi.ownerOnly(), '/smaz test z MAT'],
     ['cizi-server', 'Příkaz mimo tvůj server', () => odpovedi.serverOnly(), '/kdy'],
-    ['cizi-tlacitko', 'Klik na cizí tlačítko', () => odpovedi.notYours()]),
+    ['cizi-tlacitko', 'Klik na cizí tlačítko', () => odpovedi.notYours()],
+    ['moc-prikazu', 'Moc příkazů za minutu', () => odpovedi.tooMany(), '/zapis porty']),
 ];
 
 const KLICE = Object.keys(VYCHOZI);

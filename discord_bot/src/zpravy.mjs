@@ -16,6 +16,7 @@ export const commandFailed = (prikaz, error, bezPrava) => ({
 export const ownerOnly = () => ({ content: t('spolecne.jen_majitel') });
 export const serverOnly = () => ({ content: t('spolecne.jen_server') });
 export const notYours = () => ({ content: t('spolecne.cizi_tlacitko') });
+export const tooMany = () => ({ content: t('spolecne.moc_prikazu') });
 export const canceled = () => ({ content: t('spolecne.zruseno'), embeds: [], components: [] });
 
 /* ---------- /zapis ---------- */
