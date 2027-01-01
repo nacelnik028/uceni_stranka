@@ -88,10 +88,10 @@ test('zapnutí počká na web, zapíše příkazy, nastaví adresu a vrátí odk
     note: '',
   });
   const commands = net.calls.find(c => c.key.startsWith('PUT')).body;
-  assert.deepEqual(commands.map(c => [c.name, c.options[0]?.name, c.options[0]?.required]), [['zapis', 'co', true], ['pridej', 'co', true], ['kdy', 'co', false], ['smaz', 'co', false], ['role', 'clovek', true], ['novacek', 'role', false], ['prichod', 'kanal', false], ['help', undefined, undefined]]);
+  assert.deepEqual(commands.map(c => [c.name, c.options[0]?.name, c.options[0]?.required]), [['zapis', 'co', true], ['pridej', 'co', true], ['kdy', 'co', false], ['zebricek', undefined, undefined], ['smaz', 'co', false], ['role', 'clovek', true], ['novacek', 'role', false], ['prichod', 'kanal', false], ['kviz', 'kanal', false], ['help', undefined, undefined]]);
   for (const command of commands) {
     // na serveru je mají všichni, mazání a role vidí jen správci (a provede je jen majitel)
-    assert.deepEqual([command.integration_types, command.contexts, command.default_member_permissions], ['smaz', 'role', 'novacek', 'prichod'].includes(command.name) ? [[0], [0], '0'] : [[0, 1], [0, 1, 2], undefined]);
+    assert.deepEqual([command.integration_types, command.contexts, command.default_member_permissions], ['smaz', 'role', 'novacek', 'prichod', 'kviz'].includes(command.name) ? [[0], [0], '0'] : [[0, 1], [0, 1, 2], undefined]);
     for (const { description } of [command, ...command.options]) assert.ok(description.length <= 100);
   }
   const patches = net.calls.filter(c => c.key.startsWith('PATCH'));

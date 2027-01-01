@@ -104,6 +104,25 @@
   "prichod.selhalo": { "popis": "Zprávy o příchodu nešlo nastavit", "text": "Nenastavilo se to." },
   "prichod.bez_prava": { "popis": "Důvod: bot nesmí psát do kanálu", "text": "Bot do toho kanálu nesmí. V Upravit kanál → Oprávnění ho přidej a povol mu Zobrazit kanál a Posílat zprávy." },
 
+  "kviz.uvod": { "popis": "První zpráva v kanálu po zapnutí", "text": "Každý den v {hodina} sem dám jednu otázku z IT. Odpovídá se tlačítkem, výsledek uvidíš jen ty a počítá se první kliknutí. Za správnou odpověď máš bod do žebříčku, a když odpovídáš správně každý den, roste ti série.", "hodnoty": { "hodina": "kdy otázka chodí: 7:00" } },
+  "kviz.nadpis": { "popis": "Nadpis denní otázky", "text": "## 🧠 Otázka dne: {predmet}", "max": 100, "hodnoty": { "predmet": "z čeho otázka je: Hardware" } },
+  "kviz.zebricek": { "popis": "Tlačítko na žebříček", "text": "🏆 Žebříček", "max": 80 },
+  "kviz.web": { "popis": "Tlačítko s odkazem na web", "text": "Procvičit víc", "max": 80 },
+  "kviz.spravne": { "popis": "Správná odpověď", "text": "✅ Správně!", "max": 200 },
+  "kviz.spatne": { "popis": "Špatná odpověď", "text": "❌ Vedle. Správně je {odpoved}", "max": 200, "hodnoty": { "odpoved": "správná možnost: B) RAM" } },
+  "kviz.stav": { "popis": "Série a body pod výsledkem", "text": "🔥 Série: {serie} · správně {spravne} z {celkem}", "max": 200, "hodnoty": { "serie": "kolik dní po sobě správně", "spravne": "počet správných odpovědí", "celkem": "počet všech odpovědí" } },
+  "kviz.uz_mas": { "popis": "Druhé kliknutí na stejnou otázku", "text": "Na tuhle otázku už máš odpovězeno, počítá se první kliknutí.", "max": 200 },
+  "kviz.skoncila": { "popis": "Kliknutí na starou otázku", "text": "Tahle otázka už skončila, odpovídej na nejnovější.", "max": 200 },
+  "kviz.nastaveno": { "popis": "Kvíz je zapnutý", "text": "Každý den v {hodina} dám do {kanal} otázku z IT.", "hodnoty": { "hodina": "kdy otázka chodí: 7:00", "kanal": "vybraný kanál" } },
+  "kviz.vypnuto": { "popis": "Kvíz je vypnutý", "text": "Denní otázka je vypnutá. Body v žebříčku zůstávají." },
+  "kviz.nenastaveno": { "popis": "Kvíz nešlo zapnout nebo vypnout", "text": "Nenastavilo se to." },
+  "kviz.selhalo": { "popis": "Odpověď nešlo uložit nebo žebříček ukázat", "text": "Teď to nejde, zkus to za chvíli znovu." },
+
+  "zebricek.nadpis": { "popis": "Nadpis žebříčku", "text": "🏆 Žebříček", "max": 150 },
+  "zebricek.radek": { "popis": "Jeden člověk v žebříčku", "text": "{misto} **{jmeno}** – {spravne} správně z {celkem}", "max": 100, "hodnoty": { "misto": "medaile nebo pořadí: 🥇, 4.", "jmeno": "přezdívka na serveru", "spravne": "počet správných odpovědí", "celkem": "počet všech odpovědí" } },
+  "zebricek.serie": { "popis": "Série u člověka v žebříčku", "text": "🔥 {serie}", "max": 60, "hodnoty": { "serie": "kolik dní po sobě správně" } },
+  "zebricek.prazdny": { "popis": "Ještě nikdo neodpověděl", "text": "Zatím nikdo neodpověděl." },
+
   "spolecne.zrusit": { "popis": "Tlačítko na zrušení", "text": "Zrušit", "max": 80 },
   "spolecne.zruseno": { "popis": "Po kliknutí na Zrušit", "text": "Zrušeno, nic se nezměnilo." },
   "spolecne.znovu": { "popis": "Tlačítko po chybě", "text": "Zkusit znovu", "max": 80 },
@@ -120,6 +139,7 @@
   "help.pridej_priklad": { "popis": "Příklad u /pridej", "text": "třeba: další hodinu PSI píšu test z DHCP", "max": 100 },
   "help.kdy": { "popis": "Popis /kdy", "text": "Řekne, kdy a na co píšeme", "max": 100 },
   "help.kdy_priklad": { "popis": "Příklad u /kdy", "text": "třeba: píšeme ze PSI (prázdné = všechno, co tě čeká)", "max": 100 },
+  "help.zebricek": { "popis": "Popis /zebricek", "text": "Ukáže, kdo má nejvíc správných odpovědí v denním kvízu", "max": 100 },
   "help.smaz": { "popis": "Popis /smaz", "text": "Smaže test nebo úkol z Notionu", "max": 100 },
   "help.smaz_priklad": { "popis": "Příklad u /smaz", "text": "třeba: test z MAT (prázdné = vybereš ze všeho)", "max": 100 },
   "help.role": { "popis": "Popis /role", "text": "Dá člověku roli a odebere tu starou od bota", "max": 100 },
@@ -132,6 +152,8 @@
   "help.prichod_kanal": { "popis": "Kanál u /prichod", "text": "kam to má psát (prázdné = vypnout)", "max": 100 },
   "help.prichod_ping": { "popis": "Označená role u /prichod", "text": "kterou roli má označit", "max": 100 },
   "help.prichod_role": { "popis": "Role na tlačítko u /prichod", "text": "kterou roli dá nováčkovi tlačítko pod zprávou", "max": 100 },
+  "help.kviz": { "popis": "Popis /kviz", "text": "Zapne v kanálu denní otázku z IT", "max": 100 },
+  "help.kviz_kanal": { "popis": "Kanál u /kviz", "text": "kam ji má posílat (prázdné = vypnout)", "max": 100 },
   "help.nic": { "popis": "V kanálu nejde žádný příkaz", "text": "V tomhle kanálu nejde žádný příkaz." },
   "help.help": { "popis": "Popis /help", "text": "Vypíše, co bot umí", "max": 100 }
 }

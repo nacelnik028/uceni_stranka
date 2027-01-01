@@ -3,7 +3,7 @@
    V úložišti env.ROLE: „novacek“ = „role čas“ a „prichod“ = „kanál čas ping role název role“
    (role na tlačítko, může chybět i ping), čas = od kdy to platí.
    „od“ a „od_zprava“ = „čas člověk člověk…“: vyřízení jsou všichni, kdo přišli do té doby, a k nim tihle. */
-import { api, botRights, discord, fromBot, giveRole } from './role.mjs';
+import { api, botRights, discord, fromBot, giveRole, lasting } from './role.mjs';
 import { arrived, channelTest } from './zpravy.mjs';
 
 const PAGE = 1000;
@@ -70,8 +70,8 @@ export async function greetNewcomers(env, report) {
           // stejnou značku Discord během pár minut nepošle podruhé, kdyby zápis v úložišti nebyl hned vidět
           await say(env, channel, { ...arrived(user.id, { ping, role: offered, name: name.join(' ') }), nonce: user.id, enforce_nonce: true });
         } catch (error) {
-          if (!(error.status >= 400 && error.status < 500) || error.status === 429) throw error;
-          await report(env, 'prichod', error, 'prichod.bez_prava'); // samo se to nespraví, tak to neopakovat
+          if (!lasting(error)) throw error;
+          await report(env, 'prichod', error, 'prichod.bez_prava');
         }
       },
     }));

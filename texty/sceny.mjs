@@ -22,6 +22,9 @@ const PSI = { predmet: 'PSI' };
 const chyba = Object.assign(new Error('Notion vrátil chybu 502.'), { status: 502 });
 const zakaz = Object.assign(new Error('Notion vrátil chybu 403.'), { status: 403 });
 
+const otazka = { subject: 'Hardware', scenario: 'Počítač se pokouší startovat z připojeného USB média místo interního systémového disku.', text: 'Které nastavení je třeba nejprve zkontrolovat?', choices: ['Jas obrazovky', 'Pořadí bootování', 'Barevný profil tiskárny', 'Citlivost mikrofonu'], right: 1, why: 'Volba zaváděcího zařízení souvisí s pořadím bootování nebo jednorázovou boot nabídkou.' };
+const hrac = (id, name, right, total, streak) => ({ id, name, right, total, streak });
+
 const skupina = (nazev, ...sceny) => sceny.map(([id, jmeno, zprava, prikaz]) => ({ id, skupina: nazev, nazev: jmeno, zprava, prikaz }));
 
 export const SCENY = [
@@ -96,6 +99,19 @@ export const SCENY = [
     ['prichod-vypnuto', 'Vypnuto', () => odpovedi.arrivalsSet(), '/prichod'],
     ['prichod-kanal', 'Chybí kanál', () => odpovedi.arrivalsNeedChannel(), '/prichod @Žák'],
     ['prichod-selhalo', 'Nenastavilo se', () => odpovedi.arrivalsFailed(), '/prichod #oznameni @Žák']),
+  ...skupina('Denní otázka: /kviz a /zebricek',
+    ['kviz', 'Otázka v kanálu', () => odpovedi.quizQuestion(1, otazka)],
+    ['kviz-spravne', 'Správná odpověď', () => odpovedi.quizResult({ question: otazka, correct: true, streak: 5, right: 12, total: 14 })],
+    ['kviz-spatne', 'Špatná odpověď', () => odpovedi.quizResult({ question: otazka, correct: false, streak: 0, right: 11, total: 14 })],
+    ['kviz-znovu', 'Druhé kliknutí', () => odpovedi.quizResult({ question: otazka, repeated: true, correct: true, streak: 5, right: 12, total: 14 })],
+    ['kviz-stara', 'Kliknutí na starou otázku', () => odpovedi.quizResult({ late: true })],
+    ['zebricek', 'Žebříček', () => odpovedi.quizBoard([hrac('1', 'Petr', 12, 14, 5), hrac('2', 'Jana', 11, 14, 0), hrac('3', 'Adam', 9, 10, 2), hrac('4', 'Eva', 7, 14, 1)]), '/zebricek'],
+    ['zebricek-prazdny', 'Žebříček, když nikdo neodpověděl', () => odpovedi.quizBoard([]), '/zebricek'],
+    ['kviz-uvod', 'První zpráva v kanálu', () => odpovedi.quizIntro(7)],
+    ['kviz-zapnuto', 'Zapnuto', () => odpovedi.quizSet('3', 7), '/kviz #kviz'],
+    ['kviz-vypnuto', 'Vypnuto', () => odpovedi.quizSet(), '/kviz'],
+    ['kviz-nenastaveno', 'Nenastavilo se', () => odpovedi.quizNotSet(), '/kviz #kviz'],
+    ['kviz-selhalo', 'Body teď nejdou uložit', () => odpovedi.quizDown()]),
   ...skupina('Ostatní',
     ['help', 'Nápověda', () => help(), '/help'],
     ['help-kanal', 'Nápověda v kanálu, kde jde jen /pridej', () => help(undefined, ['pridej']), '/help'],

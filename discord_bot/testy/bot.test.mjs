@@ -30,7 +30,7 @@ async function send(body, { existing = [], notes = [], inBlock = {}, blocks = {}
     calls.push(call);
     if (call.url.includes('/applications/')) { // příkazy bota a kde jsou povolené
       assert.equal(call.headers.Authorization, 'Bot token-bota');
-      if (call.url.endsWith('/applications/9/commands')) return Response.json(['zapis', 'pridej', 'kdy', 'smaz', 'role', 'novacek', 'prichod', 'help'].map(name => ({ id: `id-${name}`, name })));
+      if (call.url.endsWith('/applications/9/commands')) return Response.json(['zapis', 'pridej', 'kdy', 'zebricek', 'smaz', 'role', 'novacek', 'prichod', 'kviz', 'help'].map(name => ({ id: `id-${name}`, name })));
       assert.ok(call.url.endsWith('/applications/9/guilds/500/commands/permissions'), call.url);
       return rights === 'výpadek' ? Response.json({ message: 'Výpadek' }, { status: 500 }) : Response.json(rights);
     }
@@ -518,10 +518,10 @@ const TESTY = { id: '70', type: 0, parent_id: '60' }, JINY = { id: '71', type: 0
 const majitel = { user: undefined, member: { user: { id: OWNER } }, guild_id: '500' };
 
 test('/help na serveru bez omezení ukáže všechno, co člověk smí', async () => {
-  assert.deepEqual((await helpIn(TESTY, [])).names, ['zapis', 'pridej', 'kdy', 'help']);
-  assert.deepEqual((await helpIn(TESTY, [], majitel)).names, ['zapis', 'pridej', 'kdy', 'smaz', 'role', 'novacek', 'prichod', 'help']);
+  assert.deepEqual((await helpIn(TESTY, [])).names, ['zapis', 'pridej', 'kdy', 'zebricek', 'help']);
+  assert.deepEqual((await helpIn(TESTY, [], majitel)).names, ['zapis', 'pridej', 'kdy', 'zebricek', 'smaz', 'role', 'novacek', 'prichod', 'kviz', 'help']);
   // omezení podle role nebo člověka se kanálu netýká
-  assert.equal((await helpIn(TESTY, [{ ...rule('id-kdy', {}), permissions: [{ id: '70', type: 1, permission: false }] }])).names.length, 4);
+  assert.equal((await helpIn(TESTY, [{ ...rule('id-kdy', {}), permissions: [{ id: '70', type: 1, permission: false }] }])).names.length, 5);
 });
 
 test('/help v kanálu, kde jde jen /pridej, ukáže jen /pridej, i majiteli', async () => {
@@ -535,14 +535,14 @@ test('/help v kanálu, kde jde jen /pridej, ukáže jen /pridej, i majiteli', as
 test('/help se řídí nejdřív nastavením příkazu, pak celého bota, a kanálem dřív než všemi kanály', async () => {
   // bot je vypnutý všude kromě kanálu 70, /kdy naopak
   const rights = [rule(BOT, { [VSUDE]: false, 70: true }), rule('id-kdy', { [VSUDE]: true, 70: false })];
-  assert.deepEqual((await helpIn(TESTY, rights)).names, ['zapis', 'pridej']);
+  assert.deepEqual((await helpIn(TESTY, rights)).names, ['zapis', 'pridej', 'zebricek']);
   assert.deepEqual((await helpIn(JINY, rights)).names, ['kdy']);
 });
 
 test('/help ve vlákně platí podle kanálu, ve kterém vlákno je', async () => {
   const rights = [rule(BOT, { 70: false }), rule('id-pridej', { 70: true })];
   assert.deepEqual((await helpIn({ id: '80', type: 11, parent_id: '70' }, rights)).names, ['pridej']);
-  assert.equal((await helpIn({ id: '81', type: 0, parent_id: '70' }, rights)).names.length, 4); // u kanálu je parent_id kategorie
+  assert.equal((await helpIn({ id: '81', type: 0, parent_id: '70' }, rights)).names.length, 5); // u kanálu je parent_id kategorie
 });
 
 test('/help v kanálu, kde nejde nic, to řekne', async () => {
@@ -553,7 +553,7 @@ test('/help v kanálu, kde nejde nic, to řekne', async () => {
 
 test('když Discord neřekne, co je kde povolené, /help ukáže všechno a důvod jde do kanálu pro chyby', async () => {
   const { names, errors } = await helpIn(TESTY, 'výpadek');
-  assert.deepEqual(names, ['zapis', 'pridej', 'kdy', 'help']);
+  assert.deepEqual(names, ['zapis', 'pridej', 'kdy', 'zebricek', 'help']);
   assert.match(errors[0], /\/help.*Výpadek/);
 });
 

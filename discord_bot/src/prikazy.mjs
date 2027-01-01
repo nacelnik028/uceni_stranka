@@ -15,10 +15,12 @@ export const commands = () => [
   command('zapis', true),
   command('pridej', true),
   command('kdy', false),
+  command('zebricek'),
   { ...command('smaz', false), ...ownerOnly },
   { ...command('role'), ...ownerOnly, options: [option(6, 'clovek', 'help.role_clovek', true), option(8, 'nova', 'help.role_nova', true), option(8, 'stara', 'help.role_stara', false)] },
   { ...command('novacek'), ...ownerOnly, options: [option(8, 'role', 'help.novacek_role', false)] },
   { ...command('prichod'), ...ownerOnly, options: [{ ...option(7, 'kanal', 'help.prichod_kanal', false), channel_types: [0, 5] }, option(8, 'ping', 'help.prichod_ping', false), option(8, 'role', 'help.prichod_role', false)] }, // 0 a 5 = textový kanál a oznámení
+  { ...command('kviz'), ...ownerOnly, options: [{ ...option(7, 'kanal', 'help.kviz_kanal', false), channel_types: [0, 5] }] },
   command('help'),
 ];
 

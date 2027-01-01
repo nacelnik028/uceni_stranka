@@ -126,3 +126,48 @@ export function arrivalsSet(channel, { ping, loud, role } = {}) {
 }
 export const arrivalsFailed = () => ({ content: t('prichod.selhalo') });
 export const arrivalsNeedChannel = () => ({ content: t('prichod.bez_kanalu') });
+
+/* ---------- /kviz a /zebricek ---------- */
+
+const WEB = 'https://nacelnik028.github.io/uceni_stranka/';
+const MAX_ROWS = 10;
+const letter = i => 'ABCDE'[i];
+/* Text otázky z webu: `kód` zůstane kódem, ostatní znaky nemají nic formátovat. */
+const rich = text => text.split(/(`[^`\n]+`)/).map((part, i) => (i % 2 ? part : escape(part))).join('');
+
+export const quizIntro = hodina => ({ content: t('kviz.uvod', { hodina: `${hodina}:00` }), allowed_mentions: { parse: [] } });
+/* Otázka je prostý text, na kartu (embed) by bot v kanálu potřeboval další právo. n = kolikátá je, podle toho se pozná stará. */
+export const quizQuestion = (n, { subject, scenario, text, choices }) => ({
+  content: [
+    t('kviz.nadpis', { predmet: subject }), ...(scenario ? [rich(scenario)] : []), `**${rich(text)}**`, '',
+    ...choices.map((choice, i) => `**${letter(i)})** ${rich(choice)}`),
+  ].join('\n'),
+  flags: 1 << 2, // odkaz v otázce neukáže náhled stránky
+  allowed_mentions: { parse: [] },
+  components: [
+    row(...choices.map((_, i) => button(letter(i), `k|${n}|${i}`, 1))),
+    row(button(t('kviz.zebricek'), 'b', 2), { type: 2, style: 5, label: t('kviz.web'), url: WEB }),
+  ],
+});
+/* Vidí ho jen ten, kdo klikl. */
+export function quizResult({ late, repeated, correct, question, streak, right, total }) {
+  if (late) return { content: t('kviz.skoncila') };
+  return {
+    content: [
+      ...(repeated ? [t('kviz.uz_mas')] : []),
+      correct ? t('kviz.spravne') : t('kviz.spatne', { odpoved: `**${letter(question.right)})** ${rich(question.choices[question.right])}` }),
+      rich(question.why), '', t('kviz.stav', { serie: streak, spravne: right, celkem: total }),
+    ].join('\n'),
+  };
+}
+/* players od nejlepšího; me = kdo se ptá, ten se ukáže, i když mezi nejlepšími není */
+export function quizBoard(players, me) {
+  const rows = players.map(({ id, name, right, total, streak }, i) => ({
+    id, text: [t('zebricek.radek', { misto: ['🥇', '🥈', '🥉'][i] ?? `${i + 1}\\.`, jmeno: escape(name), spravne: right, celkem: total }), ...(streak ? [t('zebricek.serie', { serie: streak })] : [])].join(' · '),
+  }));
+  const shown = rows.filter(({ id }, i) => i < MAX_ROWS || id === me);
+  return { embeds: [{ color: 0xfee75c, title: t('zebricek.nadpis'), description: shown.map(({ text }) => text).join('\n') || t('zebricek.prazdny') }] };
+}
+export const quizSet = (channel, hodina) => ({ content: channel ? t('kviz.nastaveno', { kanal: place(channel), hodina: `${hodina}:00` }) : t('kviz.vypnuto') });
+export const quizNotSet = () => ({ content: t('kviz.nenastaveno') });
+export const quizDown = () => ({ content: t('kviz.selhalo') });

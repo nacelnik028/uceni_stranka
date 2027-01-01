@@ -1,9 +1,10 @@
-/* Discord bot na Cloudflare Workers: posílá odkazy na zápisy, zapisuje testy a úkoly do Notionu, hledá v nich, maže je, drží kalendář a rozdává role. */
+/* Discord bot na Cloudflare Workers: posílá odkazy na zápisy, zapisuje testy a úkoly do Notionu, hledá v nich, maže je, drží kalendář, rozdává role a každý den dá otázku z IT. */
 import { sendMessage } from '../../bot/discord.mjs';
 import { describeDate, pragueNow } from './cas.mjs';
 import { chooser } from './gemini.mjs';
 import { searchWords } from './hledani.mjs';
 import { refreshCalendar } from './kalendar.mjs';
+import { answerQuiz, HOUR, Kviz, postQuestion, quizPlayers, setQuiz } from './kviz.mjs';
 import { pack, parse, preview, unpack } from './nahled.mjs';
 import { openNotion, titleOf } from './notion.mjs';
 import { allowedIn, help } from './prikazy.mjs';
@@ -12,10 +13,10 @@ import { assignable, checkNewcomer, powerful, setNewcomer, swapRole } from './ro
 import { clip, plain } from './text.mjs';
 import {
   arrivalDone, arrivalsFailed, arrivalsNeedChannel, arrivalsSet, askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
-  removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, tooMany, upcomingMessage,
+  quizBoard, quizDown, quizNotSet, quizResult, quizSet, removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, tooMany, upcomingMessage,
 } from './zpravy.mjs';
 
-export { pragueNow };
+export { Kviz, pragueNow }; // Kviz si odtud bere Cloudflare (wrangler.jsonc)
 
 const PRIVATE = 64;
 
@@ -202,6 +203,44 @@ async function giveByButton(interaction, env, id, role) {
   }
 }
 
+/* ---------- /kviz a /zebricek ---------- */
+
+async function changeQuiz(interaction, env) {
+  const { kanal } = optionsOf(interaction);
+  try {
+    await setQuiz(env, kanal);
+  } catch (error) {
+    await edit(interaction, quizNotSet());
+    return report(env, 'kviz', error, 'prichod.bez_prava');
+  }
+  await edit(interaction, quizSet(kanal, HOUR));
+  return postQuestion(env, report);
+}
+
+const nameOf = ({ nick, user }) => nick ?? user.global_name ?? user.username;
+
+async function takeAnswer(interaction, env, n, chosen) {
+  let result;
+  try {
+    result = await answerQuiz(env, n, chosen, { id: authorId(interaction), name: nameOf(interaction.member) });
+  } catch (error) {
+    await edit(interaction, quizDown());
+    return report(env, 'kviz', error);
+  }
+  return edit(interaction, quizResult(result));
+}
+
+async function showBoard(interaction, env) {
+  let players;
+  try {
+    players = await quizPlayers(env);
+  } catch (error) {
+    await edit(interaction, quizDown());
+    return report(env, 'zebricek', error);
+  }
+  return edit(interaction, quizBoard(players, authorId(interaction)));
+}
+
 /* ---------- /help ---------- */
 
 /* Na serveru ukáže jen to, co jde v kanálu, kde se člověk ptá. */
@@ -222,17 +261,19 @@ const authorId = ({ member, user }) => (member?.user ?? user)?.id;
 const isOwner = (interaction, env) => authorId(interaction) === env.OWNER_ID;
 
 /* Co smí i ostatní: příkazy a tlačítka od /pridej (nahled.mjs, zpravy.mjs). Nový příkaz je jen majitele, dokud sem nepřibude. */
-const OPEN_COMMANDS = ['zapis', 'pridej', 'kdy', 'help'];
+const OPEN_COMMANDS = ['zapis', 'pridej', 'kdy', 'zebricek', 'help'];
 const OPEN_BUTTONS = ['p', 't', 'u', 'i', 'z'];
-const SERVER_COMMANDS = { role: changeRole, novacek: changeNewcomer, prichod: changeArrivals }; // i majitel jen na svém serveru
+const QUIZ_BUTTONS = ['k', 'b']; // pod denní otázkou, kliká každý sám za sebe
+const SERVER_COMMANDS = { role: changeRole, novacek: changeNewcomer, prichod: changeArrivals, kviz: changeQuiz }; // i majitel jen na svém serveru
 
-/* Majitel smí všechno. Ostatní jen na jeho serveru, bez mazání, a klikat jen pod svým vlastním příkazem:
-   tlačítka v kanálu vidí každý. Vrátí odmítnutí, nebo nic, když je to v pořádku. */
+/* Majitel smí všechno. Ostatní jen na jeho serveru, bez mazání, a klikat jen pod svým vlastním příkazem
+   (tlačítka v kanálu vidí každý) a pod denní otázkou. Vrátí odmítnutí, nebo nic, když je to v pořádku. */
 function refusal(interaction, env) {
   const { type, member, guild_id: guild, data, message } = interaction;
   const home = env.GUILD_ID && guild === env.GUILD_ID;
   if (isOwner(interaction, env)) return home || !Object.hasOwn(SERVER_COMMANDS, data.name ?? '') ? undefined : serverOnly();
   if (!home) return serverOnly();
+  if (type === 3 && QUIZ_BUTTONS.includes(data.custom_id.split('|')[0])) return undefined;
   if (!(type === 2 ? OPEN_COMMANDS.includes(data.name) : OPEN_BUTTONS.includes(data.custom_id.split('|')[0]))) return ownerOnly();
   return type === 2 || message.interaction_metadata?.user?.id === member?.user?.id ? undefined : notYours();
 }
@@ -253,6 +294,10 @@ function command(interaction, env, ctx) {
   }
   if (Object.hasOwn(SERVER_COMMANDS, interaction.data.name)) {
     ctx.waitUntil(SERVER_COMMANDS[interaction.data.name](interaction, env));
+    return { type: 5 };
+  }
+  if (interaction.data.name === 'zebricek') {
+    ctx.waitUntil(showBoard(interaction, env));
     return { type: 5 };
   }
   const text = (interaction.data.options?.[0]?.value ?? '').replace(/\s+/g, ' ').trim();
@@ -276,6 +321,10 @@ function component(interaction, env, ctx) {
   const { data, message } = interaction;
   const [action, time, picks = '', index] = data.custom_id.split('|');
   if (action === 'z') return { type: 7, data: canceled() };
+  if (action === 'k' || action === 'b') {
+    ctx.waitUntil(action === 'k' ? takeAnswer(interaction, env, Number(time), Number(picks)) : showBoard(interaction, env));
+    return { type: 5, data: { flags: PRIVATE } };
+  }
   if (action === 'r') {
     ctx.waitUntil(giveByButton(interaction, env, time, picks));
     return { type: 6 };
@@ -314,8 +363,8 @@ export default {
   },
 
   /* Pravidelně podle wrangler.jsonc: každou minutu nováčci (role a zpráva), jednou za pět minut kalendář,
-     ať se do něj dostane i to, co se změní přímo v Notionu. */
+     ať se do něj dostane i to, co se změní přímo v Notionu, a denní otázka, když je její čas. */
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(event.cron === '* * * * *' ? greetNewcomers(env, report) : refreshCalendar(env));
+    ctx.waitUntil(event.cron === '* * * * *' ? greetNewcomers(env, report) : Promise.all([refreshCalendar(env), postQuestion(env, report)]));
   },
 };

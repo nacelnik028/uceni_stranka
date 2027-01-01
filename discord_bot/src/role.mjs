@@ -14,6 +14,8 @@ export async function api(env, method, route, body) {
   const { message = '', code } = await response.json().catch(() => ({}));
   throw Object.assign(new Error(`Discord odpověděl ${response.status}: ${message}`), { status: response.status, code });
 }
+/* Chyba, která se sama nespraví: chybí právo nebo kanál. Opakovat ji nemá smysl. */
+export const lasting = ({ status }) => status >= 400 && status < 500 && status !== 429;
 export const discord = (env, method, route) => api(env, method, `guilds/${env.GUILD_ID}/${route}`);
 export const giveRole = (env, member, role) => discord(env, 'PUT', `members/${member}/roles/${role}`);
 

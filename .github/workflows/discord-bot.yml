@@ -3,7 +3,7 @@ name: Discord bot
 on:
   push:
     branches: [main]
-    paths: ["discord_bot/**", "texty/**", "bot/vyber.mjs", "bot/discord.mjs", "bot/chyby.mjs", ".github/workflows/discord-bot.yml"]
+    paths: ["discord_bot/**", "texty/**", "bot/vyber.mjs", "bot/discord.mjs", "bot/chyby.mjs", "data/*exercises.js", ".github/workflows/discord-bot.yml"]
   workflow_dispatch:
 
 permissions:
