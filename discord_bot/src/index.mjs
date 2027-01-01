@@ -4,7 +4,7 @@ import { describeDate, pragueNow } from './cas.mjs';
 import { chooser } from './gemini.mjs';
 import { searchWords } from './hledani.mjs';
 import { refreshCalendar } from './kalendar.mjs';
-import { answerQuiz, HOUR, Kviz, postQuestion, quizPlayers, setQuiz } from './kviz.mjs';
+import { announceStreak, answerQuiz, dailyQuiz, HOUR, Kviz, quizPlayers, setBoards, setQuiz, setStreaks, STREAK_STEP } from './kviz.mjs';
 import { pack, parse, preview, unpack } from './nahled.mjs';
 import { openNotion, titleOf } from './notion.mjs';
 import { allowedIn, help } from './prikazy.mjs';
@@ -12,8 +12,8 @@ import { canPing, greetNewcomers, memberRoles, setArrivals } from './prichod.mjs
 import { assignable, checkNewcomer, powerful, setNewcomer, swapRole } from './role.mjs';
 import { clip, plain } from './text.mjs';
 import {
-  arrivalDone, arrivalsFailed, arrivalsNeedChannel, arrivalsSet, askForNote, askSimilar, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
-  quizBoard, quizDown, quizNotSet, quizResult, quizSet, removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, tooMany, upcomingMessage,
+  arrivalDone, arrivalsFailed, arrivalsNeedChannel, arrivalsSet, askForNote, askSimilar, boardsSet, canceled, commandFailed, confirmRemoval, MAX_NOTES, newcomerSet, noteLinks, notHere, notionDown, notYours, offerMessage, ownerOnly,
+  quizBoard, quizDown, quizNotSet, quizResult, quizSet, removed, removeFailed, removing, roleChanged, roleFailed, roleRefused, savedMessage, saveFailed, saving, serverOnly, streaksSet, tooMany, upcomingMessage,
 } from './zpravy.mjs';
 
 export { Kviz, pragueNow }; // Kviz si odtud bere Cloudflare (wrangler.jsonc)
@@ -203,19 +203,23 @@ async function giveByButton(interaction, env, id, role) {
   }
 }
 
-/* ---------- /kviz a /zebricek ---------- */
+/* ---------- /kviz, /serie, /zebricek_kanal a /zebricek ---------- */
 
-async function changeQuiz(interaction, env) {
+/* Příkaz, který k něčemu z kvízu nastaví kanál, a bez kanálu to vypne. save = uložení, answer = odpověď */
+const quizChannel = (save, answer) => async (interaction, env) => {
   const { kanal } = optionsOf(interaction);
   try {
-    await setQuiz(env, kanal);
+    await save(env, kanal);
   } catch (error) {
     await edit(interaction, quizNotSet());
-    return report(env, 'kviz', error, 'prichod.bez_prava');
+    return report(env, interaction.data.name, error, 'prichod.bez_prava');
   }
-  await edit(interaction, quizSet(kanal, HOUR));
-  return postQuestion(env, report);
-}
+  await edit(interaction, answer(kanal));
+  return dailyQuiz(env, report); // po zapnutí kvízu přijde první otázka hned
+};
+const changeQuiz = quizChannel(setQuiz, kanal => quizSet(kanal, HOUR));
+const changeStreaks = quizChannel(setStreaks, kanal => streaksSet(kanal, STREAK_STEP));
+const changeBoards = quizChannel(setBoards, kanal => boardsSet(kanal, HOUR));
 
 const nameOf = ({ nick, user }) => nick ?? user.global_name ?? user.username;
 
@@ -227,7 +231,8 @@ async function takeAnswer(interaction, env, n, chosen) {
     await edit(interaction, quizDown());
     return report(env, 'kviz', error);
   }
-  return edit(interaction, quizResult(result));
+  await edit(interaction, quizResult(result));
+  return announceStreak(env, report, authorId(interaction), result);
 }
 
 async function showBoard(interaction, env) {
@@ -264,7 +269,7 @@ const isOwner = (interaction, env) => authorId(interaction) === env.OWNER_ID;
 const OPEN_COMMANDS = ['zapis', 'pridej', 'kdy', 'zebricek', 'help'];
 const OPEN_BUTTONS = ['p', 't', 'u', 'i', 'z'];
 const QUIZ_BUTTONS = ['k', 'b']; // pod denní otázkou, kliká každý sám za sebe
-const SERVER_COMMANDS = { role: changeRole, novacek: changeNewcomer, prichod: changeArrivals, kviz: changeQuiz }; // i majitel jen na svém serveru
+const SERVER_COMMANDS = { role: changeRole, novacek: changeNewcomer, prichod: changeArrivals, kviz: changeQuiz, serie: changeStreaks, zebricek_kanal: changeBoards }; // i majitel jen na svém serveru
 
 /* Majitel smí všechno. Ostatní jen na jeho serveru, bez mazání, a klikat jen pod svým vlastním příkazem
    (tlačítka v kanálu vidí každý) a pod denní otázkou. Vrátí odmítnutí, nebo nic, když je to v pořádku. */
@@ -363,8 +368,8 @@ export default {
   },
 
   /* Pravidelně podle wrangler.jsonc: každou minutu nováčci (role a zpráva), jednou za pět minut kalendář,
-     ať se do něj dostane i to, co se změní přímo v Notionu, a denní otázka, když je její čas. */
+     ať se do něj dostane i to, co se změní přímo v Notionu, a ráno denní otázka se žebříčkem. */
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(event.cron === '* * * * *' ? greetNewcomers(env, report) : Promise.all([refreshCalendar(env), postQuestion(env, report)]));
+    ctx.waitUntil(event.cron === '* * * * *' ? greetNewcomers(env, report) : Promise.all([refreshCalendar(env), dailyQuiz(env, report)]));
   },
 };

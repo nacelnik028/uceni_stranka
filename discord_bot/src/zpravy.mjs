@@ -127,7 +127,7 @@ export function arrivalsSet(channel, { ping, loud, role } = {}) {
 export const arrivalsFailed = () => ({ content: t('prichod.selhalo') });
 export const arrivalsNeedChannel = () => ({ content: t('prichod.bez_kanalu') });
 
-/* ---------- /kviz a /zebricek ---------- */
+/* ---------- /kviz, /zebricek, /serie a /zebricek_kanal ---------- */
 
 const WEB = 'https://nacelnik028.github.io/uceni_stranka/';
 const MAX_ROWS = 10;
@@ -161,13 +161,22 @@ export function quizResult({ late, repeated, correct, question, streak, right, t
   };
 }
 /* players od nejlepšího; me = kdo se ptá, ten se ukáže, i když mezi nejlepšími není */
-export function quizBoard(players, me) {
+function boardRows(players, me) {
   const rows = players.map(({ id, name, right, total, streak }, i) => ({
     id, text: [t('zebricek.radek', { misto: ['🥇', '🥈', '🥉'][i] ?? `${i + 1}\\.`, jmeno: escape(name), spravne: right, celkem: total }), ...(streak ? [t('zebricek.serie', { serie: streak })] : [])].join(' · '),
   }));
-  const shown = rows.filter(({ id }, i) => i < MAX_ROWS || id === me);
-  return { embeds: [{ color: 0xfee75c, title: t('zebricek.nadpis'), description: shown.map(({ text }) => text).join('\n') || t('zebricek.prazdny') }] };
+  return rows.filter(({ id }, i) => i < MAX_ROWS || id === me).map(({ text }) => text).join('\n') || t('zebricek.prazdny');
 }
+export const quizBoard = (players, me) => ({ embeds: [{ color: 0xfee75c, title: t('zebricek.nadpis'), description: boardRows(players, me) }] });
+/* Do kanálu jde jako prostý text, ze stejného důvodu jako otázka. */
+export const boardPost = players => ({ content: clip(`## ${t('zebricek.nadpis')}\n${boardRows(players)}`, 2000), allowed_mentions: { parse: [] } });
+export const boardsSet = (channel, hodina) => ({ content: channel ? t('zebricek.nastaveno', { kanal: place(channel), hodina: `${hodina}:00` }) : t('zebricek.vypnuto') });
+
+/* „5, 10, 15“ */
+const steps = step => [1, 2, 3].map(i => i * step).join(', ');
+export const streaksIntro = step => ({ content: t('serie.uvod', { serie: steps(step) }), allowed_mentions: { parse: [] } });
+export const streakReached = (id, serie) => ({ content: t('serie.zprava', { clovek: person(id), serie }), allowed_mentions: { parse: [] } });
+export const streaksSet = (channel, step) => ({ content: channel ? t('serie.nastaveno', { kanal: place(channel), serie: steps(step) }) : t('serie.vypnuto') });
 export const quizSet = (channel, hodina) => ({ content: channel ? t('kviz.nastaveno', { kanal: place(channel), hodina: `${hodina}:00` }) : t('kviz.vypnuto') });
 export const quizNotSet = () => ({ content: t('kviz.nenastaveno') });
 export const quizDown = () => ({ content: t('kviz.selhalo') });

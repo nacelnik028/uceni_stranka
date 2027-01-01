@@ -115,13 +115,20 @@
   "kviz.skoncila": { "popis": "Kliknutí na starou otázku", "text": "Tahle otázka už skončila, odpovídej na nejnovější.", "max": 200 },
   "kviz.nastaveno": { "popis": "Kvíz je zapnutý", "text": "Každý den v {hodina} dám do {kanal} otázku z IT.", "hodnoty": { "hodina": "kdy otázka chodí: 7:00", "kanal": "vybraný kanál" } },
   "kviz.vypnuto": { "popis": "Kvíz je vypnutý", "text": "Denní otázka je vypnutá. Body v žebříčku zůstávají." },
-  "kviz.nenastaveno": { "popis": "Kvíz nešlo zapnout nebo vypnout", "text": "Nenastavilo se to." },
+  "kviz.nenastaveno": { "popis": "Kanál pro kvíz, série nebo žebříček nešel nastavit", "text": "Nenastavilo se to." },
   "kviz.selhalo": { "popis": "Odpověď nešlo uložit nebo žebříček ukázat", "text": "Teď to nejde, zkus to za chvíli znovu." },
 
   "zebricek.nadpis": { "popis": "Nadpis žebříčku", "text": "🏆 Žebříček", "max": 150 },
   "zebricek.radek": { "popis": "Jeden člověk v žebříčku", "text": "{misto} **{jmeno}** – {spravne} správně z {celkem}", "max": 100, "hodnoty": { "misto": "medaile nebo pořadí: 🥇, 4.", "jmeno": "přezdívka na serveru", "spravne": "počet správných odpovědí", "celkem": "počet všech odpovědí" } },
   "zebricek.serie": { "popis": "Série u člověka v žebříčku", "text": "🔥 {serie}", "max": 60, "hodnoty": { "serie": "kolik dní po sobě správně" } },
-  "zebricek.prazdny": { "popis": "Ještě nikdo neodpověděl", "text": "Zatím nikdo neodpověděl." },
+  "zebricek.prazdny": { "popis": "Ještě nikdo neodpověděl", "text": "Zatím nikdo neodpověděl.", "max": 200 },
+  "zebricek.nastaveno": { "popis": "Ranní žebříček je zapnutý", "text": "Každé ráno v {hodina} pošlu do {kanal} žebříček.", "hodnoty": { "hodina": "kdy chodí: 7:00", "kanal": "vybraný kanál" } },
+  "zebricek.vypnuto": { "popis": "Ranní žebříček je vypnutý", "text": "Žebříček už ráno posílat nebudu." },
+
+  "serie.uvod": { "popis": "První zpráva v kanálu po nastavení", "text": "Sem napíšu, když bude mít někdo v denním kvízu sérii {serie} a tak dál.", "hodnoty": { "serie": "které série se oznamují: 5, 10, 15" } },
+  "serie.zprava": { "popis": "Někdo dosáhl série", "text": "🔥 {clovek} má v denním kvízu sérii {serie}!", "hodnoty": { "clovek": "kdo ji má", "serie": "kolik dní po sobě správně: 5" } },
+  "serie.nastaveno": { "popis": "Oznamování sérií je zapnuté", "text": "Do {kanal} napíšu, když bude mít někdo sérii {serie} a tak dál.", "hodnoty": { "kanal": "vybraný kanál", "serie": "které série se oznamují: 5, 10, 15" } },
+  "serie.vypnuto": { "popis": "Oznamování sérií je vypnuté", "text": "Série už nikam psát nebudu." },
 
   "spolecne.zrusit": { "popis": "Tlačítko na zrušení", "text": "Zrušit", "max": 80 },
   "spolecne.zruseno": { "popis": "Po kliknutí na Zrušit", "text": "Zrušeno, nic se nezměnilo." },
@@ -154,6 +161,10 @@
   "help.prichod_role": { "popis": "Role na tlačítko u /prichod", "text": "kterou roli dá nováčkovi tlačítko pod zprávou", "max": 100 },
   "help.kviz": { "popis": "Popis /kviz", "text": "Zapne v kanálu denní otázku z IT", "max": 100 },
   "help.kviz_kanal": { "popis": "Kanál u /kviz", "text": "kam ji má posílat (prázdné = vypnout)", "max": 100 },
+  "help.serie": { "popis": "Popis /serie", "text": "Napíše do kanálu, když má někdo v kvízu sérii 5, 10, 15 a tak dál", "max": 100 },
+  "help.serie_kanal": { "popis": "Kanál u /serie", "text": "kam to má psát (prázdné = vypnout)", "max": 100 },
+  "help.zebricek_kanal": { "popis": "Popis /zebricek_kanal", "text": "Pošle do kanálu každé ráno žebříček kvízu", "max": 100 },
+  "help.zebricek_kanal_kanal": { "popis": "Kanál u /zebricek_kanal", "text": "kam ho má posílat (prázdné = vypnout)", "max": 100 },
   "help.nic": { "popis": "V kanálu nejde žádný příkaz", "text": "V tomhle kanálu nejde žádný příkaz." },
   "help.help": { "popis": "Popis /help", "text": "Vypíše, co bot umí", "max": 100 }
 }

@@ -32,7 +32,7 @@ function openKviz() {
 
 function openGuild() {
   const { saved, binding } = openKviz(), messages = [];
-  const guild = { saved, messages, now: RANO, mute: null }; // mute = odpověď Discordu místo odeslání zprávy
+  const guild = { saved, messages, now: RANO, mute: null, muted: {} }; // mute = odpověď Discordu místo odeslání zprávy, muted = totéž jen pro některé kanály
   const env = { PUBLIC_KEY, OWNER_ID: OWNER, GUILD_ID: GUILD, DISCORD_TOKEN: 'token-bota', NOTION_TOKEN: 'n', CHYBY, KVIZ: binding, LIMIT: { limit: async () => ({ success: true }) } };
 
   async function online(action) {
@@ -44,7 +44,8 @@ function openGuild() {
       calls.push(call);
       const [, channel] = call.url.match(/\/channels\/(\w+)\/messages$/) ?? [];
       if (!channel) return Response.json({});
-      if (guild.mute) return guild.mute();
+      const refuse = guild.mute ?? guild.muted[channel];
+      if (refuse) return refuse();
       messages.push({ channel, ...call.body });
       return Response.json({ id: '1' });
     };
@@ -301,12 +302,150 @@ test('v žebříčku je přezdívka ze serveru a nic nenaformátuje', async () =
   assert.match((await guild.board('1')).says, /\*\*Petr\*\* – 2/); // nová přezdívka, stejný člověk
 });
 
+/* ---------- /serie ---------- */
+
+const said = (guild, channel) => guild.messages.filter(message => message.channel === channel).map(({ content }) => content);
+
+test('/serie do vybraného kanálu napíše každou pátou správnou odpověď v řadě, a to jednou', async () => {
+  const guild = await running();
+  const { says } = await guild.command('serie', { kanal: 'slava' });
+  assert.match(says, /<#slava>/);
+  assert.match(said(guild, 'slava')[0], /5, 10, 15/); // hned se ukáže, že tam bot smí
+  for (let day = 1; day <= 11; day += 1) {
+    await guild.answer('1');
+    await guild.answer('1'); // druhé kliknutí nic neohlásí
+    await guild.answer('2', day !== 5); // v pátý den udělá chybu
+    await guild.nextDay();
+  }
+  const [, ...news] = guild.messages.filter(({ channel }) => channel === 'slava');
+  assert.deepEqual(news.map(({ content }) => content.match(/<@(\d)>.*?(\d+)/).slice(1)), [['1', '5'], ['1', '10'], ['2', '5']]);
+  for (const message of news) assert.deepEqual(message.allowed_mentions, { parse: [] }); // nikomu to necinkne
+  assert.equal(said(guild, 'kviz').filter(content => /<@/.test(content)).length, 0);
+});
+
+test('bez /serie ani po jeho vypnutí se série nikam nepíšou, kvíz běží dál', async () => {
+  const guild = await running();
+  const five = async () => { for (let i = 0; i < 5; i += 1) { await guild.answer('1'); await guild.nextDay(); } };
+  await five();
+  await guild.command('serie', { kanal: 'slava' });
+  assert.match((await guild.command('serie')).says, /nebudu/);
+  await five();
+  assert.equal(said(guild, 'slava').length, 1); // jen úvodní zpráva
+  assert.equal(guild.questions().length, 11);
+});
+
+test('/serie a /kviz se nastavují nezávisle', async () => {
+  const guild = openGuild();
+  await guild.command('serie', { kanal: 'slava' });
+  assert.equal(guild.questions().length, 0);
+  await guild.command('kviz', { kanal: 'kviz' });
+  await guild.command('kviz');
+  await guild.command('kviz', { kanal: 'jiny' });
+  assert.equal(guild.questions().length, 1); // dnešní otázka už byla
+  for (let i = 0; i < 5; i += 1) { await guild.answer('1'); await guild.nextDay(); }
+  assert.equal(said(guild, 'slava').length, 2);
+});
+
+test('když do kanálu se sériemi nejde psát, odpověď se započítá a důvod jde do kanálu pro chyby', async () => {
+  const guild = await running(), denied = () => Response.json({ message: 'Missing Access', code: 50001 }, { status: 403 });
+  guild.mute = denied;
+  const refused = await guild.command('serie', { kanal: 'tajny' });
+  assert.match(refused.says, /Nenastavilo/);
+  assert.match(refused.errors[0], /\/serie.*Oprávnění/);
+  guild.mute = null;
+  await guild.command('serie', { kanal: 'slava' });
+  for (let i = 0; i < 4; i += 1) { await guild.answer('1'); await guild.nextDay(); }
+  guild.mute = denied;
+  const fifth = await guild.answer('1');
+  assert.match(fifth.says, /Série: 5/);
+  assert.match(fifth.errors[0], /\/serie.*Oprávnění/);
+});
+
+/* ---------- /zebricek_kanal ---------- */
+
+test('/zebricek_kanal pošle žebříček hned a pak každé ráno po nové otázce', async () => {
+  const guild = await running();
+  await guild.answer('1');
+  const { says } = await guild.command('zebricek_kanal', { kanal: 'slava' });
+  assert.match(says, /<#slava>/);
+  assert.match(said(guild, 'slava')[0], /Žebříček\n🥇 \*\*člověk 1\*\* – 1 správně z 1 · 🔥 1$/);
+  await guild.tick();
+  assert.equal(said(guild, 'slava').length, 1); // dnes už byl
+
+  await guild.answer('2');
+  await guild.answer('3', false);
+  await guild.tick(RANO + DAY - 60000);
+  assert.equal(said(guild, 'slava').length, 1); // v 6:59 ještě ne
+  await guild.tick(RANO + DAY);
+  await guild.tick();
+  assert.equal(said(guild, 'slava').length, 2);
+  assert.equal(said(guild, 'slava')[1].match(/člověk/g).length, 3);
+  const [, morning] = guild.messages.filter(({ channel }) => channel === 'slava');
+  assert.deepEqual([morning.allowed_mentions, morning.embeds], [{ parse: [] }, undefined]); // na kartu by bot potřeboval další právo
+
+  await guild.nextDay(); // včera nikdo neodpověděl, série skončily
+  assert.doesNotMatch(said(guild, 'slava')[2], /🔥/);
+});
+
+test('ranní žebříček ukáže jen deset nejlepších', async () => {
+  const guild = await running();
+  for (let id = 1; id <= 12; id += 1) await guild.answer(String(id));
+  await guild.command('zebricek_kanal', { kanal: 'slava' });
+  assert.equal(said(guild, 'slava')[0].match(/člověk/g).length, 10);
+});
+
+test('bez odpovědí ranní žebříček nechodí, ani později během dne', async () => {
+  const guild = await running();
+  await guild.command('zebricek_kanal', { kanal: 'slava' });
+  assert.match(said(guild, 'slava')[0], /nikdo neodpověděl/);
+  await guild.nextDay();
+  await guild.answer('1');
+  await guild.tick();
+  assert.equal(said(guild, 'slava').length, 1);
+  await guild.nextDay();
+  assert.equal(said(guild, 'slava').length, 2);
+});
+
+test('prázdné /zebricek_kanal nebo vypnutý kvíz ranní žebříček zastaví', async () => {
+  const guild = await running();
+  await guild.answer('1');
+  await guild.command('zebricek_kanal', { kanal: 'slava' });
+  await guild.command('kviz');
+  await guild.nextDay();
+  assert.equal(said(guild, 'slava').length, 1);
+  await guild.command('kviz', { kanal: 'kviz' });
+  assert.equal(said(guild, 'slava').length, 2);
+  assert.match((await guild.command('zebricek_kanal')).says, /nebudu/);
+  await guild.nextDay();
+  assert.equal(said(guild, 'slava').length, 2);
+});
+
+test('výpadek ranní žebříček jen odloží, zakázaný kanál se ohlásí jednou denně a otázky chodí dál', async () => {
+  const guild = await running();
+  await guild.answer('1');
+  const broken = answer => { guild.muted = { slava: answer }; };
+  await guild.command('zebricek_kanal', { kanal: 'slava' });
+  broken(() => new Response('', { status: 502 }));
+  assert.deepEqual((await guild.nextDay()).errors, []);
+  assert.equal(guild.questions().length, 2);
+  guild.muted = {};
+  await guild.tick();
+  assert.equal(said(guild, 'slava').length, 2);
+
+  broken(() => Response.json({ message: 'Missing Access', code: 50001 }, { status: 403 }));
+  assert.match((await guild.nextDay()).errors[0], /\/zebricek_kanal.*Oprávnění/);
+  assert.equal((await guild.tick()).errors.length, 0);
+  assert.equal(guild.questions().length, 3);
+  assert.match((await guild.command('zebricek_kanal', { kanal: 'slava' })).says, /Nenastavilo/);
+});
+
 /* ---------- kdo to smí ---------- */
 
 test('kvíz zapíná jen majitel na svém serveru a mimo něj odpovídat nejde', async () => {
   const guild = openGuild();
   assert.match((await guild.command('kviz', { kanal: 'kviz' }, { by: '222' })).says, /majitel/);
   assert.match((await guild.command('kviz', { kanal: 'kviz' }, { where: '600' })).says, /na serveru/);
+  for (const name of ['serie', 'zebricek_kanal']) assert.match((await guild.command(name, { kanal: 'kviz' }, { by: '222' })).says, /majitel/);
   assert.match((await guild.command('zebricek', {}, { by: '222', where: '600' })).says, /na serveru/);
   assert.deepEqual([guild.saved.size, guild.messages.length], [0, 0]);
   await guild.command('kviz', { kanal: 'kviz' });

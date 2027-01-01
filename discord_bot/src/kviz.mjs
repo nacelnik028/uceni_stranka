@@ -1,12 +1,14 @@
 /* Denní otázka z IT: jednou denně ji pošle do kanálu z /kviz, počítá správné odpovědi a z nich žebříček a série.
+   Série oznamuje do kanálu ze /serie, žebříček posílá ráno po otázce do kanálu ze /zebricek_kanal.
    Body drží objekt Kviz (Durable Object). Úložiště ROLE na to nestačí: zápis v něm je vidět až za chvíli,
    takže by dvě rychlá kliknutí mohla dát dva body. */
 import { pragueNow } from './cas.mjs';
 import { QUESTIONS } from './otazky.mjs';
 import { api, lasting } from './role.mjs';
-import { quizIntro, quizQuestion } from './zpravy.mjs';
+import { boardPost, quizIntro, quizQuestion, streakReached, streaksIntro } from './zpravy.mjs';
 
 export const HOUR = 7; // v kolik ráno otázka přijde
+export const STREAK_STEP = 5; // po kolika správných odpovědích v řadě se série oznámí
 
 const SUBJECTS = [...QUESTIONS.keys()];
 const pick = count => Math.floor(Math.random() * count);
@@ -36,6 +38,7 @@ const streakOf = ({ streak, last }, n) => (last >= n - 1 ? streak : 0);
 
 /* „stav“ = { channel, n, day, open, waiting, used }: n = kolikátá otázka je open (ta poslední v kanálu), day = den,
    za který je hotovo, waiting = vybraná otázka, která v kanálu ještě není.
+   K tomu streaks = kanál ze /serie, boards = kanál ze /zebricek_kanal a boardDay = den, za který je žebříček hotový.
    „hrac:ID“ = { name, right, total, streak, last, chosen }: last a chosen = na kterou otázku naposled odpověděl a co. */
 export class Kviz {
   constructor({ storage }) { this.storage = storage; }
@@ -51,6 +54,8 @@ export class Kviz {
     const { day, ...state } = await this.state();
     await this.storage.put('stav', { ...state, channel, day: state.waiting ? undefined : day }); // co se dnes nepovedlo, zkusí se znovu
   }
+
+  async set(values) { await this.storage.put('stav', { ...await this.state(), ...values }); }
 
   /* Co poslat, nebo nic, když je kvíz vypnutý nebo je pro dnešek hotovo. */
   async next(day) {
@@ -71,7 +76,7 @@ export class Kviz {
 
   /* Počítá se jen první odpověď na poslední otázku. */
   async answer(n, chosen, { id, name }) {
-    const { n: current, open: question } = await this.state();
+    const { n: current, open: question, streaks } = await this.state();
     if (n !== current) return { late: true };
     const player = await this.storage.get(`hrac:${id}`) ?? { right: 0, total: 0, streak: 0, last: 0 };
     const repeated = player.last === n;
@@ -83,7 +88,13 @@ export class Kviz {
       await this.storage.put(`hrac:${id}`, player);
     }
     const { right, total, streak } = player;
-    return { question, repeated, correct: player.chosen === question.right, right, total, streak };
+    return { question, repeated, correct: player.chosen === question.right, right, total, streak, streaks };
+  }
+
+  /* Ranní žebříček, nebo nic: chodí jednou denně, až když je v kanálu dnešní otázka. */
+  async nextBoard(day) {
+    const { boards, boardDay, day: asked, waiting } = await this.state();
+    return boards && boardDay !== day && asked === day && !waiting ? { channel: boards, players: await this.board() } : undefined;
   }
 
   /* Od nejlepšího: správné odpovědi, pak série, pak míň pokusů. */
@@ -109,23 +120,59 @@ export async function setQuiz(env, channel) {
   return call(env, 'setChannel', channel);
 }
 
-/* Pošle dnešní otázku, pokud už je čas a v kanálu ještě není. Co se nepovede, zkusí se za pět minut znovu. */
-export async function postQuestion(env, report) {
+const today = () => pragueNow(Date.now()).slice(0, 10);
+
+/* Zapne oznamování sérií, bez kanálu ho vypne. */
+export async function setStreaks(env, channel) {
+  if (channel) await say(env, channel, streaksIntro(STREAK_STEP));
+  return call(env, 'set', { streaks: channel ?? null });
+}
+
+/* Zapne ranní žebříček, bez kanálu ho vypne. Dnešní pošle hned. */
+export async function setBoards(env, channel) {
+  if (channel) await say(env, channel, boardPost(await quizPlayers(env)));
+  return call(env, 'set', { boards: channel ?? null, boardDay: today() });
+}
+
+/* Po odpovědi: každou pátou správnou v řadě oznámí. result = výsledek z answerQuiz */
+export async function announceStreak(env, report, id, { repeated, streak, streaks: channel }) {
+  if (!channel || repeated || !streak || streak % STREAK_STEP) return;
+  await say(env, channel, streakReached(id, streak)).catch(error => report(env, 'serie', error, 'prichod.bez_prava'));
+}
+
+/* Pošle zprávu a vrátí, jestli v kanálu je. Když se to samo nespraví, ohlásí proč; jiná chyba letí dál a zkusí se to znovu.
+   Stejnou značku (nonce) Discord během pár minut nepošle podruhé. */
+async function deliver(env, report, name, channel, message, nonce) {
   try {
-    const now = pragueNow(Date.now()), day = now.slice(0, 10);
-    if (Number(now.slice(11, 13)) < HOUR) return;
-    const next = await call(env, 'next', day);
-    if (!next) return;
-    try {
-      // stejnou značku Discord během pár minut nepošle podruhé
-      await say(env, next.channel, { ...quizQuestion(next.n, next.question), nonce: `kviz-${next.n}`, enforce_nonce: true });
-    } catch (error) {
-      if (!lasting(error)) throw error;
-      await call(env, 'done', day, false);
-      await report(env, 'kviz', error, 'prichod.bez_prava');
-      return;
-    }
-    await call(env, 'done', day, true);
+    await say(env, channel, { ...message, nonce, enforce_nonce: true });
+    return true;
+  } catch (error) {
+    if (!lasting(error)) throw error;
+    await report(env, name, error, 'prichod.bez_prava');
+    return false;
+  }
+}
+
+async function postQuestion(env, report) {
+  const day = today();
+  const next = await call(env, 'next', day);
+  if (next) await call(env, 'done', day, await deliver(env, report, 'kviz', next.channel, quizQuestion(next.n, next.question), `kviz-${next.n}`));
+}
+
+async function postBoard(env, report) {
+  const day = today();
+  const next = await call(env, 'nextBoard', day);
+  if (!next) return;
+  if (next.players.length) await deliver(env, report, 'zebricek_kanal', next.channel, boardPost(next.players), `zebricek-${day}`);
+  await call(env, 'set', { boardDay: day });
+}
+
+/* Pošle dnešní otázku a po ní žebříček, pokud už je čas a v kanálu ještě nejsou. Co se nepovede, zkusí se za pět minut znovu. */
+export async function dailyQuiz(env, report) {
+  if (Number(pragueNow(Date.now()).slice(11, 13)) < HOUR) return;
+  try {
+    await postQuestion(env, report);
+    await postBoard(env, report);
   } catch (error) {
     console.error(`Kvíz: ${error.message}`);
   }

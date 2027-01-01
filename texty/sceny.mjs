@@ -24,6 +24,7 @@ const zakaz = Object.assign(new Error('Notion vrátil chybu 403.'), { status: 40
 
 const otazka = { subject: 'Hardware', scenario: 'Počítač se pokouší startovat z připojeného USB média místo interního systémového disku.', text: 'Které nastavení je třeba nejprve zkontrolovat?', choices: ['Jas obrazovky', 'Pořadí bootování', 'Barevný profil tiskárny', 'Citlivost mikrofonu'], right: 1, why: 'Volba zaváděcího zařízení souvisí s pořadím bootování nebo jednorázovou boot nabídkou.' };
 const hrac = (id, name, right, total, streak) => ({ id, name, right, total, streak });
+const hraci = [hrac('1', 'Petr', 12, 14, 5), hrac('2', 'Jana', 11, 14, 0), hrac('3', 'Adam', 9, 10, 2), hrac('4', 'Eva', 7, 14, 1)];
 
 const skupina = (nazev, ...sceny) => sceny.map(([id, jmeno, zprava, prikaz]) => ({ id, skupina: nazev, nazev: jmeno, zprava, prikaz }));
 
@@ -99,17 +100,24 @@ export const SCENY = [
     ['prichod-vypnuto', 'Vypnuto', () => odpovedi.arrivalsSet(), '/prichod'],
     ['prichod-kanal', 'Chybí kanál', () => odpovedi.arrivalsNeedChannel(), '/prichod @Žák'],
     ['prichod-selhalo', 'Nenastavilo se', () => odpovedi.arrivalsFailed(), '/prichod #oznameni @Žák']),
-  ...skupina('Denní otázka: /kviz a /zebricek',
+  ...skupina('Denní kvíz',
     ['kviz', 'Otázka v kanálu', () => odpovedi.quizQuestion(1, otazka)],
     ['kviz-spravne', 'Správná odpověď', () => odpovedi.quizResult({ question: otazka, correct: true, streak: 5, right: 12, total: 14 })],
     ['kviz-spatne', 'Špatná odpověď', () => odpovedi.quizResult({ question: otazka, correct: false, streak: 0, right: 11, total: 14 })],
     ['kviz-znovu', 'Druhé kliknutí', () => odpovedi.quizResult({ question: otazka, repeated: true, correct: true, streak: 5, right: 12, total: 14 })],
     ['kviz-stara', 'Kliknutí na starou otázku', () => odpovedi.quizResult({ late: true })],
-    ['zebricek', 'Žebříček', () => odpovedi.quizBoard([hrac('1', 'Petr', 12, 14, 5), hrac('2', 'Jana', 11, 14, 0), hrac('3', 'Adam', 9, 10, 2), hrac('4', 'Eva', 7, 14, 1)]), '/zebricek'],
+    ['zebricek', 'Žebříček', () => odpovedi.quizBoard(hraci), '/zebricek'],
     ['zebricek-prazdny', 'Žebříček, když nikdo neodpověděl', () => odpovedi.quizBoard([]), '/zebricek'],
     ['kviz-uvod', 'První zpráva v kanálu', () => odpovedi.quizIntro(7)],
     ['kviz-zapnuto', 'Zapnuto', () => odpovedi.quizSet('3', 7), '/kviz #kviz'],
     ['kviz-vypnuto', 'Vypnuto', () => odpovedi.quizSet(), '/kviz'],
+    ['zebricek-rano', 'Ranní žebříček v kanálu', () => odpovedi.boardPost(hraci)],
+    ['zebricek-zapnuto', 'Ranní žebříček zapnutý', () => odpovedi.boardsSet('3', 7), '/zebricek_kanal #kviz'],
+    ['zebricek-vypnuto', 'Ranní žebříček vypnutý', () => odpovedi.boardsSet(), '/zebricek_kanal'],
+    ['serie', 'Někdo dosáhl série', () => odpovedi.streakReached('1', 5)],
+    ['serie-uvod', 'První zpráva v kanálu se sériemi', () => odpovedi.streaksIntro(5)],
+    ['serie-zapnuto', 'Oznamování sérií zapnuté', () => odpovedi.streaksSet('3', 5), '/serie #kviz'],
+    ['serie-vypnuto', 'Oznamování sérií vypnuté', () => odpovedi.streaksSet(), '/serie'],
     ['kviz-nenastaveno', 'Nenastavilo se', () => odpovedi.quizNotSet(), '/kviz #kviz'],
     ['kviz-selhalo', 'Body teď nejdou uložit', () => odpovedi.quizDown()]),
   ...skupina('Ostatní',
