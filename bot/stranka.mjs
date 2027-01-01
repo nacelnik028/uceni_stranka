@@ -4,7 +4,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { examQuotas } from './otazky.mjs';
 
-const template = readFileSync(new URL('./sablona.html', import.meta.url), 'utf8');
+// Git na Windows stáhne šablonu s konci řádků CRLF, stránka má být všude stejná
+const template = readFileSync(new URL('./sablona.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const MANUAL = 'data/test_prep.js';
 const AUTO = 'data/test_prep_auto.js';
 
